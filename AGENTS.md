@@ -75,3 +75,9 @@ The claude.ai project "RiktigRefactor" holds the only to-do list, in its `claude
 It is the source of truth for open decisions and remaining work, across all repos.
 Update it as items are decided or done.
 Don't keep a copy in a repo, so there is only one list to keep current.
+
+
+- Think before coding. State assumptions, surface tradeoffs, push back when warranted.
+- Simplicity first. Minimum code that solves the problem. Nothing speculative.
+- Surgical changes. Touch only what you must. Clean up only your own mess.
+- Goal-driven execution. Define success criteria. Loop until verified.
