@@ -1,5 +1,7 @@
 # RiktigRefactor.Java
 
+**Safe refactoring, built for AI agents.**
+
 [![Build and test](https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/workflows/build-and-test.yml)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
