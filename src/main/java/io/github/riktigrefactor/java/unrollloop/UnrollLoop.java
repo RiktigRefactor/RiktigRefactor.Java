@@ -66,8 +66,10 @@ public final class UnrollLoop {
         new TreePathScanner<Void, Void>() {
             @Override
             public Void scan(Tree tree, Void unused) {
-                if (tree instanceof ForLoopTree || tree instanceof EnhancedForLoopTree
-                        || tree instanceof WhileLoopTree || tree instanceof DoWhileLoopTree) {
+                if (tree instanceof ForLoopTree
+                        || tree instanceof EnhancedForLoopTree
+                        || tree instanceof WhileLoopTree
+                        || tree instanceof DoWhileLoopTree) {
                     if (compilation.start(unit, tree) <= cursor && cursor <= compilation.end(unit, tree)) {
                         found[0] = new TreePath(getCurrentPath(), tree);
                     }
@@ -103,17 +105,23 @@ public final class UnrollLoop {
             if (!(each.getExpression() instanceof NewArrayTree array)
                     || array.getInitializers() == null
                     || array.getType() == null) {
-                return refuse(RefusalCodes.UNSUPPORTED_LOOP, "The loop is not over an array creation with an initializer.", file, start);
+                return refuse(
+                        RefusalCodes.UNSUPPORTED_LOOP,
+                        "The loop is not over an array creation with an initializer.",
+                        file,
+                        start);
             }
             for (var element : array.getInitializers()) {
                 if (!(element instanceof LiteralTree)) {
-                    return refuse(RefusalCodes.UNSUPPORTED_LOOP, "An element of the array is not a literal.", file, start);
+                    return refuse(
+                            RefusalCodes.UNSUPPORTED_LOOP, "An element of the array is not a literal.", file, start);
                 }
-                values.add(text.substring((int) compilation.start(unit, element), (int) compilation.end(unit, element)));
+                values.add(
+                        text.substring((int) compilation.start(unit, element), (int) compilation.end(unit, element)));
             }
             variable = compilation.trees.getElement(new TreePath(loop, each.getVariable()));
-            variableDeclaration = text.substring(
-                    (int) compilation.start(unit, each.getVariable()), (int) compilation.end(unit, each.getVariable()))
+            variableDeclaration = text.substring((int) compilation.start(unit, each.getVariable()), (int)
+                            compilation.end(unit, each.getVariable()))
                     + " = ";
         } else {
             return refuse(RefusalCodes.UNSUPPORTED_LOOP, "Only for and enhanced for loops are supported.", file, start);
@@ -123,7 +131,11 @@ public final class UnrollLoop {
         }
         if (!naive) {
             if (values.size() > MAXIMUM_ITERATIONS) {
-                return refuse(RefusalCodes.LOOP_TOO_LONG, "The loop runs more than " + MAXIMUM_ITERATIONS + " times.", file, start);
+                return refuse(
+                        RefusalCodes.LOOP_TOO_LONG,
+                        "The loop runs more than " + MAXIMUM_ITERATIONS + " times.",
+                        file,
+                        start);
             }
             if (loop.getParentPath().getLeaf() instanceof LabeledStatementTree) {
                 return refuse(RefusalCodes.LOOP_EXIT, "The loop has a label.", file, start);
@@ -133,13 +145,22 @@ public final class UnrollLoop {
                 return refuse(RefusalCodes.LOOP_EXIT, exit, file, start);
             }
             if (counting && assigns(compilation, new TreePath(loop, body), variable)) {
-                return refuse(RefusalCodes.LOOP_VARIABLE_ASSIGNED, "The body assigns the loop variable, and the next value depends on it.", file, start);
+                return refuse(
+                        RefusalCodes.LOOP_VARIABLE_ASSIGNED,
+                        "The body assigns the loop variable, and the next value depends on it.",
+                        file,
+                        start);
             }
             String header = text.substring(start, (int) compilation.start(unit, body));
             if (header.contains("//") || header.contains("/*")) {
-                return refuse(RefusalCodes.COMMENT_WOULD_BE_LOST, "A comment in the loop header would be deleted.", file, start);
+                return refuse(
+                        RefusalCodes.COMMENT_WOULD_BE_LOST,
+                        "A comment in the loop header would be deleted.",
+                        file,
+                        start);
             }
-            if (!(loop.getParentPath().getLeaf() instanceof BlockTree) && !(loop.getParentPath().getLeaf() instanceof com.sun.source.tree.CaseTree)) {
+            if (!(loop.getParentPath().getLeaf() instanceof BlockTree)
+                    && !(loop.getParentPath().getLeaf() instanceof com.sun.source.tree.CaseTree)) {
                 return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The loop is not directly in a block.", file, start);
             }
         }
@@ -156,8 +177,9 @@ public final class UnrollLoop {
                 inner = "\n" + indentation + "    " + inner.strip() + "\n" + indentation;
             }
         } else {
-            inner = "\n" + indentation + "    " + text.substring((int) compilation.start(unit, body), (int) compilation.end(unit, body))
-                    + "\n" + indentation;
+            inner = "\n" + indentation + "    "
+                    + text.substring((int) compilation.start(unit, body), (int) compilation.end(unit, body)) + "\n"
+                    + indentation;
         }
         StringBuilder copies = new StringBuilder();
         for (String value : values) {
@@ -167,8 +189,14 @@ public final class UnrollLoop {
             if (naive) {
                 copies.append(variableDeclaration).append(value).append(";").append(inner);
             } else {
-                copies.append("{\n").append(indentation).append("    ").append(variableDeclaration).append(value)
-                        .append(";").append(inner).append("}");
+                copies.append("{\n")
+                        .append(indentation)
+                        .append("    ")
+                        .append(variableDeclaration)
+                        .append(value)
+                        .append(";")
+                        .append(inner)
+                        .append("}");
             }
         }
         List<TextEdit> edits = List.of(new TextEdit(file, start, end, copies.toString()));
@@ -189,8 +217,10 @@ public final class UnrollLoop {
     }
 
     /** Fills {@code values} for {@code for (int i = A; i < B; i++)} and its variants; returns why not, or null. */
-    private static String countingValues(Compilation compilation, TreePath loop, ForLoopTree forLoop, List<String> values) {
-        if (forLoop.getInitializer().size() != 1 || !(forLoop.getInitializer().getFirst() instanceof VariableTree declared)
+    private static String countingValues(
+            Compilation compilation, TreePath loop, ForLoopTree forLoop, List<String> values) {
+        if (forLoop.getInitializer().size() != 1
+                || !(forLoop.getInitializer().getFirst() instanceof VariableTree declared)
                 || declared.getInitializer() == null) {
             return "The loop must declare exactly one counter in its header.";
         }

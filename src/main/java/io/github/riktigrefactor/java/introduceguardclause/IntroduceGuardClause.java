@@ -62,7 +62,8 @@ public final class IntroduceGuardClause {
             }
         }.scan(new TreePath(unit), null);
         if (found[0] == null) {
-            return Outcome.refuse(RefusalCodes.INVALID_SELECTION, "The cursor is not on an if statement.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.INVALID_SELECTION, "The cursor is not on an if statement.", file, cursor, cursor);
         }
         TreePath ifPath = found[0];
         IfTree tree = (IfTree) ifPath.getLeaf();
@@ -72,7 +73,8 @@ public final class IntroduceGuardClause {
             return refuse(RefusalCodes.INVALID_SELECTION, "The if statement has an else branch.", file, start);
         }
         if (!(ifPath.getParentPath().getLeaf() instanceof BlockTree block)) {
-            return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The if statement is not directly in a block.", file, start);
+            return refuse(
+                    RefusalCodes.NO_STATEMENT_CONTEXT, "The if statement is not directly in a block.", file, start);
         }
         TreePath blockPath = ifPath.getParentPath();
         Tree owner = blockPath.getParentPath().getLeaf();
@@ -89,13 +91,22 @@ public final class IntroduceGuardClause {
                 || owner instanceof DoWhileLoopTree) {
             exit = "continue;";
         } else {
-            return refuse(RefusalCodes.INVALID_SELECTION, "The block is not the body of a void method, a constructor, or a loop.", file, start);
+            return refuse(
+                    RefusalCodes.INVALID_SELECTION,
+                    "The block is not the body of a void method, a constructor, or a loop.",
+                    file,
+                    start);
         }
         if (!naive && block.getStatements().getLast() != tree) {
-            return refuse(RefusalCodes.INVALID_SELECTION, "Statements follow the if statement, so leaving early would skip them.", file, start);
+            return refuse(
+                    RefusalCodes.INVALID_SELECTION,
+                    "Statements follow the if statement, so leaving early would skip them.",
+                    file,
+                    start);
         }
-        List<? extends StatementTree> inner =
-                tree.getThenStatement() instanceof BlockTree thenBlock ? thenBlock.getStatements() : List.of(tree.getThenStatement());
+        List<? extends StatementTree> inner = tree.getThenStatement() instanceof BlockTree thenBlock
+                ? thenBlock.getStatements()
+                : List.of(tree.getThenStatement());
         if (inner.isEmpty()) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The if statement has an empty body.", file, start);
         }
@@ -104,10 +115,21 @@ public final class IntroduceGuardClause {
         String innerText = text.substring(innerStart, innerEnd);
         String indentation = indentationBefore(text, start);
         if (indentation == null) {
-            return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The if statement shares its line with other code.", file, start);
+            return refuse(
+                    RefusalCodes.NO_STATEMENT_CONTEXT,
+                    "The if statement shares its line with other code.",
+                    file,
+                    start);
         }
-        if (!naive && (innerText.contains("\"\"\"") || hasComment(text.substring(start, innerStart)) || hasComment(text.substring(innerEnd, end)))) {
-            return refuse(RefusalCodes.COMMENT_WOULD_BE_LOST, "A text block or a comment between the parts would be changed or lost.", file, start);
+        if (!naive
+                && (innerText.contains("\"\"\"")
+                        || hasComment(text.substring(start, innerStart))
+                        || hasComment(text.substring(innerEnd, end)))) {
+            return refuse(
+                    RefusalCodes.COMMENT_WOULD_BE_LOST,
+                    "A text block or a comment between the parts would be changed or lost.",
+                    file,
+                    start);
         }
         String condition = text.substring(
                 (int) compilation.start(unit, tree.getCondition()), (int) compilation.end(unit, tree.getCondition()));

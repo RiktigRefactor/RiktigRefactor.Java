@@ -65,15 +65,25 @@ public final class ReturnFromEachBranch {
     private Outcome rewrite(int cursor, boolean naive) {
         TreePath ifPath = findIf(cursor);
         if (ifPath == null) {
-            return refuse(RefusalCodes.INVALID_SELECTION, "The cursor is not on an if statement that is followed by a return.", cursor);
+            return refuse(
+                    RefusalCodes.INVALID_SELECTION,
+                    "The cursor is not on an if statement that is followed by a return.",
+                    cursor);
         }
-        List<? extends StatementTree> siblings = statementsOf(ifPath.getParentPath().getLeaf());
+        List<? extends StatementTree> siblings =
+                statementsOf(ifPath.getParentPath().getLeaf());
         int index = siblings == null ? -1 : siblings.indexOf(ifPath.getLeaf());
-        if (index < 0 || index + 1 >= siblings.size() || !(siblings.get(index + 1) instanceof ReturnTree finalReturn)
+        if (index < 0
+                || index + 1 >= siblings.size()
+                || !(siblings.get(index + 1) instanceof ReturnTree finalReturn)
                 || !(finalReturn.getExpression() instanceof IdentifierTree returned)) {
-            return refuse(RefusalCodes.INVALID_SELECTION, "The if statement must be followed directly by 'return name;'.", cursor);
+            return refuse(
+                    RefusalCodes.INVALID_SELECTION,
+                    "The if statement must be followed directly by 'return name;'.",
+                    cursor);
         }
-        variable = compilation.trees.getElement(new TreePath(new TreePath(ifPath.getParentPath(), finalReturn), returned));
+        variable =
+                compilation.trees.getElement(new TreePath(new TreePath(ifPath.getParentPath(), finalReturn), returned));
         if (variable == null || variable.getKind() != ElementKind.LOCAL_VARIABLE) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The returned name is not a local variable.", cursor);
         }
@@ -93,7 +103,8 @@ public final class ReturnFromEachBranch {
         int ifEnd = (int) compilation.end(unit, ifPath.getLeaf());
         int returnStart = (int) compilation.start(unit, finalReturn);
         int returnEnd = (int) compilation.end(unit, finalReturn);
-        boolean onlyWhitespaceBetween = compilation.sources.get(file).substring(ifEnd, returnStart).isBlank();
+        boolean onlyWhitespaceBetween =
+                compilation.sources.get(file).substring(ifEnd, returnStart).isBlank();
         edits.add(new TextEdit(file, onlyWhitespaceBetween ? ifEnd : returnStart, returnEnd, ""));
         if (naive) {
             return new Outcome.Success(edits, List.of());
@@ -125,9 +136,11 @@ public final class ReturnFromEachBranch {
         for (TreePath p = ifPath; p != null; p = p.getParentPath()) {
             Tree leaf = p.getLeaf();
             if (leaf instanceof TryTree tryTree && tryTree.getFinallyBlock() != null) {
-                return refuse(RefusalCodes.EVALUATION_ORDER, "A finally block could observe the variable's value.", cursor);
+                return refuse(
+                        RefusalCodes.EVALUATION_ORDER, "A finally block could observe the variable's value.", cursor);
             }
-            if (leaf instanceof com.sun.source.tree.LambdaExpressionTree || leaf instanceof com.sun.source.tree.ClassTree) {
+            if (leaf instanceof com.sun.source.tree.LambdaExpressionTree
+                    || leaf instanceof com.sun.source.tree.ClassTree) {
                 break;
             }
             if (leaf instanceof MethodTree) {
@@ -136,17 +149,22 @@ public final class ReturnFromEachBranch {
             }
         }
         if (methodPath == null
-                || !(compilation.trees.getElement(methodPath) instanceof javax.lang.model.element.ExecutableElement method)) {
+                || !(compilation.trees.getElement(methodPath)
+                        instanceof javax.lang.model.element.ExecutableElement method)) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The if statement is not directly in a method.", cursor);
         }
         TreePath declaration = compilation.trees.getPath(variable);
         if (declaration == null
                 || !(declaration.getLeaf() instanceof VariableTree declared)
                 || declared.getType() == null) {
-            return refuse(RefusalCodes.TYPE_NOT_NAMEABLE, "The variable's type is not written in its declaration.", cursor);
+            return refuse(
+                    RefusalCodes.TYPE_NOT_NAMEABLE, "The variable's type is not written in its declaration.", cursor);
         }
         if (!compilation.types.isSameType(variable.asType(), method.getReturnType())) {
-            return refuse(RefusalCodes.TARGET_TYPED_EXPRESSION, "The variable's type differs from the method's return type, so the conversion of the value could change.", cursor);
+            return refuse(
+                    RefusalCodes.TARGET_TYPED_EXPRESSION,
+                    "The variable's type differs from the method's return type, so the conversion of the value could change.",
+                    cursor);
         }
         return null;
     }

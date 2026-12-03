@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
 /** Deletes the import declaration at the cursor when nothing in the workspace depends on it. */
 public final class RemoveUnusedImport {
     private static final Pattern DOCUMENTATION_COMMENT = Pattern.compile("/\\*\\*.*?\\*/", Pattern.DOTALL);
-    private static final Pattern DOCUMENTATION_REFERENCE = Pattern.compile("@(link|linkplain|see|throws|exception|value|snippet)");
+    private static final Pattern DOCUMENTATION_REFERENCE =
+            Pattern.compile("@(link|linkplain|see|throws|exception|value|snippet)");
 
     private RemoveUnusedImport() {}
 
@@ -45,7 +46,8 @@ public final class RemoveUnusedImport {
             }
         }
         if (target == null) {
-            return Outcome.refuse(RefusalCodes.NO_SYMBOL, "The cursor is not on an import declaration.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.NO_SYMBOL, "The cursor is not on an import declaration.", file, cursor, cursor);
         }
         int start = (int) compilation.start(unit, target);
         int end = (int) compilation.end(unit, target);
@@ -57,7 +59,9 @@ public final class RemoveUnusedImport {
                 String comment = comments.group();
                 boolean mentions = simpleName.equals("*")
                         ? DOCUMENTATION_REFERENCE.matcher(comment).find()
-                        : Pattern.compile("\\b" + Pattern.quote(simpleName) + "\\b").matcher(comment).find();
+                        : Pattern.compile("\\b" + Pattern.quote(simpleName) + "\\b")
+                                .matcher(comment)
+                                .find();
                 if (mentions) {
                     return Outcome.refuse(
                             RefusalCodes.IMPORT_USED_IN_DOCUMENTATION,
@@ -72,7 +76,9 @@ public final class RemoveUnusedImport {
         int removeEnd = end;
         int lineStart = text.lastIndexOf('\n', start - 1) + 1;
         int lineEnd = text.indexOf('\n', end);
-        if (lineEnd >= 0 && text.substring(lineStart, start).isBlank() && text.substring(end, lineEnd).isBlank()) {
+        if (lineEnd >= 0
+                && text.substring(lineStart, start).isBlank()
+                && text.substring(end, lineEnd).isBlank()) {
             removeStart = lineStart;
             removeEnd = lineEnd + 1;
         }

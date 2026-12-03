@@ -13,7 +13,6 @@ import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
-import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.EvaluationOrder;
 import io.github.riktigrefactor.java.analysis.Expressions;
@@ -54,7 +53,8 @@ public final class ExtractVariable {
         Compilation compilation = prepared.compilation();
         TreePath expression = Expressions.find(compilation, file, start, end);
         if (expression == null) {
-            return refuse(RefusalCodes.INVALID_SELECTION, "The selection is not exactly one expression.", file, start, end);
+            return refuse(
+                    RefusalCodes.INVALID_SELECTION, "The selection is not exactly one expression.", file, start, end);
         }
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
         String text = sources.get(file);
@@ -71,13 +71,22 @@ public final class ExtractVariable {
             if (refusal != null) {
                 return refusal;
             }
-            if (!SourceVersion.isIdentifier(name) || SourceVersion.isKeyword(name) || name.equals("var")
-                    || name.equals("yield") || name.equals("record")) {
-                return refuse(RefusalCodes.INVALID_IDENTIFIER, "'" + name + "' is not a valid variable name.", file, selectionStart, selectionEnd);
+            if (!SourceVersion.isIdentifier(name)
+                    || SourceVersion.isKeyword(name)
+                    || name.equals("var")
+                    || name.equals("yield")
+                    || name.equals("record")) {
+                return refuse(
+                        RefusalCodes.INVALID_IDENTIFIER,
+                        "'" + name + "' is not a valid variable name.",
+                        file,
+                        selectionStart,
+                        selectionEnd);
             }
             EvaluationOrder.Result order = EvaluationOrder.check(compilation, expression);
             if (order.problem() != null) {
-                String code = order.problem().contains("block") || order.problem().contains("first statement")
+                String code = order.problem().contains("block")
+                                || order.problem().contains("first statement")
                                 || order.problem().contains("declarator")
                         ? RefusalCodes.NO_STATEMENT_CONTEXT
                         : RefusalCodes.EVALUATION_ORDER;
@@ -87,7 +96,12 @@ public final class ExtractVariable {
             bareName = expression.getLeaf() instanceof IdentifierTree;
             TreePath method = Names.enclosingMethod(statement);
             if (method == null) {
-                return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The statement is not inside a method.", file, selectionStart, selectionEnd);
+                return refuse(
+                        RefusalCodes.NO_STATEMENT_CONTEXT,
+                        "The statement is not inside a method.",
+                        file,
+                        selectionStart,
+                        selectionEnd);
             }
             if (Names.written(
                     compilation,
@@ -95,11 +109,21 @@ public final class ExtractVariable {
                     compilation.start(unit, method.getLeaf()),
                     compilation.end(unit, method.getLeaf()),
                     name)) {
-                return refuse(RefusalCodes.CONFLICTING_DECLARATION, "The name '" + name + "' is already used in the method.", file, selectionStart, selectionEnd);
+                return refuse(
+                        RefusalCodes.CONFLICTING_DECLARATION,
+                        "The name '" + name + "' is already used in the method.",
+                        file,
+                        selectionStart,
+                        selectionEnd);
             }
             typeText = Expressions.writableType(compilation.trees.getTypeMirror(expression));
             if (typeText == null) {
-                return refuse(RefusalCodes.TYPE_NOT_NAMEABLE, "The type of the expression can't be written.", file, selectionStart, selectionEnd);
+                return refuse(
+                        RefusalCodes.TYPE_NOT_NAMEABLE,
+                        "The type of the expression can't be written.",
+                        file,
+                        selectionStart,
+                        selectionEnd);
             }
         }
         int statementStart = (int) compilation.start(unit, statement.getLeaf());
@@ -108,7 +132,12 @@ public final class ExtractVariable {
             if (naive) {
                 indentation = "";
             } else {
-                return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The statement shares its line with other code.", file, selectionStart, selectionEnd);
+                return refuse(
+                        RefusalCodes.NO_STATEMENT_CONTEXT,
+                        "The statement shares its line with other code.",
+                        file,
+                        selectionStart,
+                        selectionEnd);
             }
         }
         final boolean bareNameFinal = bareName;
@@ -136,7 +165,10 @@ public final class ExtractVariable {
                 error -> RefusalCodes.WOULD_INTRODUCE_ERRORS,
                 Verification.Mode.STRUCTURAL,
                 old -> {
-                    if (bareNameFinal && old.file().equals(file) && old.start() == selectionStartFinal && old.end() == selectionEndFinal
+                    if (bareNameFinal
+                            && old.file().equals(file)
+                            && old.start() == selectionStartFinal
+                            && old.end() == selectionEndFinal
                             && old.binding().contains(" : ")) {
                         // A bare name selection is both copied into the declaration and replaced by the variable.
                         String typePart = old.binding().substring(old.binding().indexOf(" : "));
@@ -162,19 +194,31 @@ public final class ExtractVariable {
         Tree tree = path.getLeaf();
         Tree parent = path.getParentPath().getLeaf();
         Element element = compilation.trees.getElement(path);
-        if (element instanceof TypeElement || element instanceof PackageElement
+        if (element instanceof TypeElement
+                || element instanceof PackageElement
                 || (parent instanceof MethodInvocationTree call && call.getMethodSelect() == tree)
                 || (tree instanceof IdentifierTree id && (id.getName().contentEquals("super")))) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The selection does not denote a value.", file, start, end);
         }
-        if (tree instanceof LambdaExpressionTree || tree instanceof MemberReferenceTree
+        if (tree instanceof LambdaExpressionTree
+                || tree instanceof MemberReferenceTree
                 || tree instanceof SwitchExpressionTree
                 || (tree instanceof NewArrayTree array && array.getType() == null)
                 || (tree instanceof LiteralTree literal && literal.getKind() == Tree.Kind.NULL_LITERAL)) {
-            return refuse(RefusalCodes.TARGET_TYPED_EXPRESSION, "The expression's type depends on where it is used.", file, start, end);
+            return refuse(
+                    RefusalCodes.TARGET_TYPED_EXPRESSION,
+                    "The expression's type depends on where it is used.",
+                    file,
+                    start,
+                    end);
         }
         if (Expressions.isConstant(compilation, path)) {
-            return refuse(RefusalCodes.CONSTANT_EXPRESSION, "The expression is a constant expression, which a variable would no longer be.", file, start, end);
+            return refuse(
+                    RefusalCodes.CONSTANT_EXPRESSION,
+                    "The expression is a constant expression, which a variable would no longer be.",
+                    file,
+                    start,
+                    end);
         }
         if (parent instanceof AssignmentTree assignment && assignment.getVariable() == tree) {
             return refuse(RefusalCodes.SELECTION_IS_VARIABLE, "The expression is assigned to.", file, start, end);

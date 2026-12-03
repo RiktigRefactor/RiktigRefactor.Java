@@ -8,26 +8,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import io.github.riktigrefactor.java.Outcome;
-import io.github.riktigrefactor.java.protocol.SourceText;
 import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
 import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
-import io.github.riktigrefactor.java.extractvariable.ExtractVariable;
-import io.github.riktigrefactor.java.inlinevariable.InlineVariable;
-import io.github.riktigrefactor.java.removedeadassignment.RemoveDeadAssignment;
-import io.github.riktigrefactor.java.introduceguardclause.IntroduceGuardClause;
-import io.github.riktigrefactor.java.unrollloop.UnrollLoop;
-import io.github.riktigrefactor.java.replaceparameter.ReplaceParameterWithValue;
-import io.github.riktigrefactor.java.replaceduplicate.ReplaceDuplicateMethod;
-import io.github.riktigrefactor.java.inlinefunction.InlineFunction;
 import io.github.riktigrefactor.java.extractobject.ExtractObjectFromArguments;
-import io.github.riktigrefactor.java.removeunusedimport.RemoveUnusedImport;
-import io.github.riktigrefactor.java.returnfromeachbranch.ReturnFromEachBranch;
+import io.github.riktigrefactor.java.extractvariable.ExtractVariable;
+import io.github.riktigrefactor.java.inlinefunction.InlineFunction;
+import io.github.riktigrefactor.java.inlinevariable.InlineVariable;
+import io.github.riktigrefactor.java.introduceguardclause.IntroduceGuardClause;
 import io.github.riktigrefactor.java.makestatic.MakeMethodStatic;
 import io.github.riktigrefactor.java.movestatic.MoveStaticMember;
+import io.github.riktigrefactor.java.protocol.SourceText;
+import io.github.riktigrefactor.java.removedeadassignment.RemoveDeadAssignment;
+import io.github.riktigrefactor.java.removeunusedimport.RemoveUnusedImport;
 import io.github.riktigrefactor.java.rename.Rename;
+import io.github.riktigrefactor.java.replaceduplicate.ReplaceDuplicateMethod;
+import io.github.riktigrefactor.java.replaceparameter.ReplaceParameterWithValue;
+import io.github.riktigrefactor.java.returnfromeachbranch.ReturnFromEachBranch;
+import io.github.riktigrefactor.java.unrollloop.UnrollLoop;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -114,25 +114,43 @@ class CaseTests {
                 String name = testCase.options().path("name").asText();
                 yield naive
                         ? ExtractConstant.runNaive(
-                                testCase.input(), testCase.markedFile(), testCase.selectionStart(), testCase.selectionEnd(), name)
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                testCase.selectionEnd(),
+                                name)
                         : ExtractConstant.run(
-                                testCase.input(), testCase.markedFile(), testCase.selectionStart(), testCase.selectionEnd(), name);
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                testCase.selectionEnd(),
+                                name);
             }
             case "remove-unused-import" ->
                 naive
-                        ? RemoveUnusedImport.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart())
+                        ? RemoveUnusedImport.runNaive(
+                                testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : RemoveUnusedImport.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "return-from-each-branch" ->
                 naive
-                        ? ReturnFromEachBranch.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart())
+                        ? ReturnFromEachBranch.runNaive(
+                                testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : ReturnFromEachBranch.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "extract-variable" -> {
                 String name = testCase.options().path("name").asText();
                 yield naive
                         ? ExtractVariable.runNaive(
-                                testCase.input(), testCase.markedFile(), testCase.selectionStart(), testCase.selectionEnd(), name)
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                testCase.selectionEnd(),
+                                name)
                         : ExtractVariable.run(
-                                testCase.input(), testCase.markedFile(), testCase.selectionStart(), testCase.selectionEnd(), name);
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                testCase.selectionEnd(),
+                                name);
             }
             case "inline-variable" ->
                 naive
@@ -140,11 +158,13 @@ class CaseTests {
                         : InlineVariable.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "remove-dead-assignment" ->
                 naive
-                        ? RemoveDeadAssignment.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart())
+                        ? RemoveDeadAssignment.runNaive(
+                                testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : RemoveDeadAssignment.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "introduce-guard-clause" ->
                 naive
-                        ? IntroduceGuardClause.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart())
+                        ? IntroduceGuardClause.runNaive(
+                                testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : IntroduceGuardClause.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "unroll-loop" ->
                 naive
@@ -152,22 +172,35 @@ class CaseTests {
                         : UnrollLoop.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "replace-parameter-with-value" ->
                 naive
-                        ? ReplaceParameterWithValue.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart())
-                        : ReplaceParameterWithValue.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
+                        ? ReplaceParameterWithValue.runNaive(
+                                testCase.input(), testCase.markedFile(), testCase.selectionStart())
+                        : ReplaceParameterWithValue.run(
+                                testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "inline-function" ->
                 naive
                         ? InlineFunction.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : InlineFunction.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "replace-duplicate-method" -> {
                 String duplicateFile = testCase.options().path("duplicateFile").asText(testCase.markedFile());
-                String[] position = testCase.options().path("duplicateAt").asText().split(":");
+                String[] position =
+                        testCase.options().path("duplicateAt").asText().split(":");
                 int duplicateAt = SourceText.offset(
-                        testCase.input().get(duplicateFile), Integer.parseInt(position[0]), Integer.parseInt(position[1]));
+                        testCase.input().get(duplicateFile),
+                        Integer.parseInt(position[0]),
+                        Integer.parseInt(position[1]));
                 yield naive
                         ? ReplaceDuplicateMethod.runNaive(
-                                testCase.input(), testCase.markedFile(), testCase.selectionStart(), duplicateFile, duplicateAt)
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                duplicateFile,
+                                duplicateAt)
                         : ReplaceDuplicateMethod.run(
-                                testCase.input(), testCase.markedFile(), testCase.selectionStart(), duplicateFile, duplicateAt);
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                duplicateFile,
+                                duplicateAt);
             }
             case "extract-object-from-arguments" -> {
                 List<String> grouped = new java.util.ArrayList<>();
@@ -176,9 +209,19 @@ class CaseTests {
                 String parameterName = testCase.options().path("parameterName").asText();
                 yield naive
                         ? ExtractObjectFromArguments.runNaive(
-                                testCase.input(), testCase.markedFile(), testCase.selectionStart(), grouped, typeName, parameterName)
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                grouped,
+                                typeName,
+                                parameterName)
                         : ExtractObjectFromArguments.run(
-                                testCase.input(), testCase.markedFile(), testCase.selectionStart(), grouped, typeName, parameterName);
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                grouped,
+                                typeName,
+                                parameterName);
             }
             default -> throw new IllegalStateException("Unknown refactoring " + testCase.refactoring());
         };

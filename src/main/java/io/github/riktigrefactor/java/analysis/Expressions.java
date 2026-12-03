@@ -100,7 +100,10 @@ public final class Expressions {
             return null;
         }
         String text = type.toString();
-        if (text.contains("capture") || text.contains("<anonymous") || text.contains("&") || text.contains("<none>")
+        if (text.contains("capture")
+                || text.contains("<anonymous")
+                || text.contains("&")
+                || text.contains("<none>")
                 || text.contains("<nulltype>")) {
             return null;
         }

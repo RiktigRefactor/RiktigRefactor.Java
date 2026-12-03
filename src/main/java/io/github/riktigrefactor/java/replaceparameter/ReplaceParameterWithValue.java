@@ -26,10 +26,8 @@ import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Modifier;
 import javax.lang.model.element.VariableElement;
 
 /**
@@ -56,14 +54,23 @@ public final class ReplaceParameterWithValue {
         Compilation compilation = prepared.compilation();
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
         VariableElement parameter = parameterAt(compilation, unit, cursor);
-        if (parameter == null || parameter.getKind() != ElementKind.PARAMETER
+        if (parameter == null
+                || parameter.getKind() != ElementKind.PARAMETER
                 || !(parameter.getEnclosingElement() instanceof ExecutableElement method)
                 || method.getKind() != ElementKind.METHOD) {
-            return Outcome.refuse(RefusalCodes.NO_SYMBOL, "The cursor is not on a parameter of a method.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.NO_SYMBOL, "The cursor is not on a parameter of a method.", file, cursor, cursor);
         }
         TreePath methodPath = compilation.trees.getPath(method);
-        if (methodPath == null || !(methodPath.getLeaf() instanceof MethodTree methodTree) || methodTree.getBody() == null) {
-            return Outcome.refuse(RefusalCodes.NOT_RENAMEABLE, "The method is not declared with a body in the workspace.", file, cursor, cursor);
+        if (methodPath == null
+                || !(methodPath.getLeaf() instanceof MethodTree methodTree)
+                || methodTree.getBody() == null) {
+            return Outcome.refuse(
+                    RefusalCodes.NOT_RENAMEABLE,
+                    "The method is not declared with a body in the workspace.",
+                    file,
+                    cursor,
+                    cursor);
         }
         String methodFile = compilation.fileOfUnit.get(methodPath.getCompilationUnit());
         CompilationUnitTree methodUnit = methodPath.getCompilationUnit();
@@ -73,22 +80,33 @@ public final class ReplaceParameterWithValue {
         int methodStart = (int) compilation.start(methodUnit, methodTree);
         if (!naive) {
             if (method.isVarArgs()) {
-                return refuse(RefusalCodes.INVALID_SELECTION, "The method has a varargs parameter.", methodFile, methodStart);
+                return refuse(
+                        RefusalCodes.INVALID_SELECTION, "The method has a varargs parameter.", methodFile, methodStart);
             }
             if (!parameterTree.getModifiers().getAnnotations().isEmpty()) {
-                return refuse(RefusalCodes.INVALID_SELECTION, "The parameter has an annotation.", methodFile, methodStart);
+                return refuse(
+                        RefusalCodes.INVALID_SELECTION, "The parameter has an annotation.", methodFile, methodStart);
             }
             Hierarchy.Result hierarchy = new Hierarchy(compilation).of(method);
             if (hierarchy.methods().size() != 1 || hierarchy.externalOverridden() != null) {
-                return refuse(RefusalCodes.DYNAMIC_DISPATCH, "The method overrides, or is overridden by, another method, so not every call can be found.", methodFile, methodStart);
+                return refuse(
+                        RefusalCodes.DYNAMIC_DISPATCH,
+                        "The method overrides, or is overridden by, another method, so not every call can be found.",
+                        methodFile,
+                        methodStart);
             }
         }
         Calls.Result calls = Calls.of(compilation, method);
         if (!naive && calls.other() != null) {
-            return refuse(RefusalCodes.UNFOLLOWABLE_REFERENCE, "The method is used other than by calling it, such as through a method reference.", calls.other().file(), (int) calls.other().start());
+            return refuse(
+                    RefusalCodes.UNFOLLOWABLE_REFERENCE,
+                    "The method is used other than by calling it, such as through a method reference.",
+                    calls.other().file(),
+                    (int) calls.other().start());
         }
         if (calls.calls().isEmpty()) {
-            return refuse(RefusalCodes.NO_CALLS, "The method has no calls to take the value from.", methodFile, methodStart);
+            return refuse(
+                    RefusalCodes.NO_CALLS, "The method has no calls to take the value from.", methodFile, methodStart);
         }
         String value = null;
         com.sun.source.tree.Tree.Kind valueKind = null;
@@ -99,7 +117,9 @@ public final class ReplaceParameterWithValue {
             CompilationUnitTree callUnit = site.invocation().getCompilationUnit();
             String callText = sources.get(site.file());
             if (call.getArguments().size() != method.getParameters().size()) {
-                return refuse(RefusalCodes.UNFOLLOWABLE_REFERENCE, "A call does not pass every parameter.", site.file(), (int) compilation.start(callUnit, call));
+                return refuse(
+                        RefusalCodes.UNFOLLOWABLE_REFERENCE, "A call does not pass every parameter.", site.file(), (int)
+                                compilation.start(callUnit, call));
             }
             ExpressionTree argument = call.getArguments().get(index);
             TreePath argumentPath = new TreePath(site.invocation(), argument);
@@ -108,34 +128,50 @@ public final class ReplaceParameterWithValue {
                             && (unary.getKind() == Tree.Kind.UNARY_MINUS || unary.getKind() == Tree.Kind.UNARY_PLUS)
                             && unary.getExpression() instanceof LiteralTree);
             if (!literal) {
-                return refuse(RefusalCodes.NOT_A_LITERAL, "A call passes something other than a literal.", site.file(), (int) compilation.start(callUnit, argument));
+                return refuse(
+                        RefusalCodes.NOT_A_LITERAL, "A call passes something other than a literal.", site.file(), (int)
+                                compilation.start(callUnit, argument));
             }
-            String argumentText = callText.substring((int) compilation.start(callUnit, argument), (int) compilation.end(callUnit, argument))
+            String argumentText = callText.substring(
+                            (int) compilation.start(callUnit, argument), (int) compilation.end(callUnit, argument))
                     .replaceAll("\\s+", "");
             var argumentType = compilation.trees.getTypeMirror(argumentPath);
             if (value == null) {
                 value = argumentText;
                 valueType = argumentType;
-            } else if (!naive && (!value.equals(argumentText) || !compilation.types.isSameType(valueType, argumentType))) {
-                return refuse(RefusalCodes.DIFFERENT_VALUES, "The calls do not all pass the same literal.", site.file(), (int) compilation.start(callUnit, argument));
+            } else if (!naive
+                    && (!value.equals(argumentText) || !compilation.types.isSameType(valueType, argumentType))) {
+                return refuse(
+                        RefusalCodes.DIFFERENT_VALUES, "The calls do not all pass the same literal.", site.file(), (int)
+                                compilation.start(callUnit, argument));
             }
             List<ListEdits.Item> items = new ArrayList<>();
             for (ExpressionTree each : call.getArguments()) {
-                items.add(new ListEdits.Item((int) compilation.start(callUnit, each), (int) compilation.end(callUnit, each)));
+                items.add(new ListEdits.Item(
+                        (int) compilation.start(callUnit, each), (int) compilation.end(callUnit, each)));
             }
             TextEdit removal = ListEdits.remove(site.file(), callText, items, index);
             if (removal == null) {
-                return refuse(RefusalCodes.COMMENT_WOULD_BE_LOST, "A comment next to an argument would be deleted.", site.file(), (int) compilation.start(callUnit, argument));
+                return refuse(
+                        RefusalCodes.COMMENT_WOULD_BE_LOST,
+                        "A comment next to an argument would be deleted.",
+                        site.file(),
+                        (int) compilation.start(callUnit, argument));
             }
             edits.add(removal);
         }
         List<ListEdits.Item> items = new ArrayList<>();
         for (VariableTree each : methodTree.getParameters()) {
-            items.add(new ListEdits.Item((int) compilation.start(methodUnit, each), (int) compilation.end(methodUnit, each)));
+            items.add(new ListEdits.Item(
+                    (int) compilation.start(methodUnit, each), (int) compilation.end(methodUnit, each)));
         }
         TextEdit parameterRemoval = ListEdits.remove(methodFile, methodText, items, index);
         if (parameterRemoval == null) {
-            return refuse(RefusalCodes.COMMENT_WOULD_BE_LOST, "A comment next to the parameter would be deleted.", methodFile, methodStart);
+            return refuse(
+                    RefusalCodes.COMMENT_WOULD_BE_LOST,
+                    "A comment next to the parameter would be deleted.",
+                    methodFile,
+                    methodStart);
         }
         edits.add(parameterRemoval);
         BlockTree body = methodTree.getBody();
@@ -144,12 +180,18 @@ public final class ReplaceParameterWithValue {
             String methodIndentation = Names.indentationBefore(methodText, methodStart);
             indentation = (methodIndentation == null ? "" : methodIndentation) + "    ";
         } else {
-            indentation = Names.indentationBefore(methodText, (int) compilation.start(methodUnit, body.getStatements().getFirst()));
+            indentation = Names.indentationBefore(methodText, (int)
+                    compilation.start(methodUnit, body.getStatements().getFirst()));
             if (indentation == null) {
-                return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The first statement shares its line with the opening brace.", methodFile, methodStart);
+                return refuse(
+                        RefusalCodes.NO_STATEMENT_CONTEXT,
+                        "The first statement shares its line with the opening brace.",
+                        methodFile,
+                        methodStart);
             }
         }
-        String parameterText = methodText.substring(items.get(index).start(), items.get(index).end());
+        String parameterText =
+                methodText.substring(items.get(index).start(), items.get(index).end());
         String literalText = callLiteralText(calls.calls().getFirst(), compilation, sources, index);
         edits.add(TextEdit.insert(
                 methodFile,
@@ -179,11 +221,13 @@ public final class ReplaceParameterWithValue {
         return new Outcome.Success(edits, List.of());
     }
 
-    private static String callLiteralText(Calls.Site site, Compilation compilation, Map<String, String> sources, int index) {
+    private static String callLiteralText(
+            Calls.Site site, Compilation compilation, Map<String, String> sources, int index) {
         MethodInvocationTree call = (MethodInvocationTree) site.invocation().getLeaf();
         var unit = site.invocation().getCompilationUnit();
         ExpressionTree argument = call.getArguments().get(index);
-        return sources.get(site.file()).substring((int) compilation.start(unit, argument), (int) compilation.end(unit, argument));
+        return sources.get(site.file())
+                .substring((int) compilation.start(unit, argument), (int) compilation.end(unit, argument));
     }
 
     private static VariableElement parameterAt(Compilation compilation, CompilationUnitTree unit, int cursor) {
@@ -196,7 +240,8 @@ public final class ReplaceParameterWithValue {
                         && v.getKind() == ElementKind.PARAMETER) {
                     String name = node.getName().toString();
                     int end = (int) compilation.end(unit, node);
-                    if (end >= name.length() && text.startsWith(name, end - name.length())
+                    if (end >= name.length()
+                            && text.startsWith(name, end - name.length())
                             && end - name.length() <= cursor
                             && cursor <= end) {
                         found[0] = v;

@@ -8,17 +8,11 @@ import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
 import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
-import io.github.riktigrefactor.java.extractvariable.ExtractVariable;
-import io.github.riktigrefactor.java.inlinevariable.InlineVariable;
-import io.github.riktigrefactor.java.removedeadassignment.RemoveDeadAssignment;
-import io.github.riktigrefactor.java.introduceguardclause.IntroduceGuardClause;
-import io.github.riktigrefactor.java.unrollloop.UnrollLoop;
-import io.github.riktigrefactor.java.replaceparameter.ReplaceParameterWithValue;
-import io.github.riktigrefactor.java.replaceduplicate.ReplaceDuplicateMethod;
-import io.github.riktigrefactor.java.inlinefunction.InlineFunction;
 import io.github.riktigrefactor.java.extractobject.ExtractObjectFromArguments;
-import io.github.riktigrefactor.java.removeunusedimport.RemoveUnusedImport;
-import io.github.riktigrefactor.java.returnfromeachbranch.ReturnFromEachBranch;
+import io.github.riktigrefactor.java.extractvariable.ExtractVariable;
+import io.github.riktigrefactor.java.inlinefunction.InlineFunction;
+import io.github.riktigrefactor.java.inlinevariable.InlineVariable;
+import io.github.riktigrefactor.java.introduceguardclause.IntroduceGuardClause;
 import io.github.riktigrefactor.java.makestatic.MakeMethodStatic;
 import io.github.riktigrefactor.java.movestatic.MoveStaticMember;
 import io.github.riktigrefactor.java.protocol.Json;
@@ -26,7 +20,13 @@ import io.github.riktigrefactor.java.protocol.ProtocolResult;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
 import io.github.riktigrefactor.java.protocol.SourceText;
 import io.github.riktigrefactor.java.protocol.UnifiedDiff;
+import io.github.riktigrefactor.java.removedeadassignment.RemoveDeadAssignment;
+import io.github.riktigrefactor.java.removeunusedimport.RemoveUnusedImport;
 import io.github.riktigrefactor.java.rename.Rename;
+import io.github.riktigrefactor.java.replaceduplicate.ReplaceDuplicateMethod;
+import io.github.riktigrefactor.java.replaceparameter.ReplaceParameterWithValue;
+import io.github.riktigrefactor.java.returnfromeachbranch.ReturnFromEachBranch;
+import io.github.riktigrefactor.java.unrollloop.UnrollLoop;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -212,27 +212,39 @@ public final class Main {
                 String name = required(options, "--name");
                 outcome = ExtractVariable.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
-                commit = commit("Extract variable " + name, "extract-variable", file, options.get("--range") + " " + name);
+                commit = commit(
+                        "Extract variable " + name, "extract-variable", file, options.get("--range") + " " + name);
             }
             case "inline-variable" -> {
                 outcome = InlineVariable.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit("Inline variable " + nameAt(text, offset(text, options.get("--at"))), "inline-variable", file, options.get("--at"));
+                commit = commit(
+                        "Inline variable " + nameAt(text, offset(text, options.get("--at"))),
+                        "inline-variable",
+                        file,
+                        options.get("--at"));
             }
             case "remove-dead-assignment" -> {
                 outcome = RemoveDeadAssignment.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit("Remove dead assignment in " + file, "remove-dead-assignment", file, options.get("--at"));
+                commit = commit(
+                        "Remove dead assignment in " + file, "remove-dead-assignment", file, options.get("--at"));
             }
             case "introduce-guard-clause" -> {
                 outcome = IntroduceGuardClause.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit("Introduce guard clause in " + file, "introduce-guard-clause", file, options.get("--at"));
+                commit = commit(
+                        "Introduce guard clause in " + file, "introduce-guard-clause", file, options.get("--at"));
             }
             case "unroll-loop" -> {
                 outcome = UnrollLoop.run(workspace.sources(), file, offset(text, required(options, "--at")));
                 commit = commit("Unroll loop in " + file, "unroll-loop", file, options.get("--at"));
             }
             case "replace-parameter-with-value" -> {
-                outcome = ReplaceParameterWithValue.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit("Replace parameter " + nameAt(text, offset(text, options.get("--at"))) + " with its value", "replace-parameter-with-value", file, options.get("--at"));
+                outcome = ReplaceParameterWithValue.run(
+                        workspace.sources(), file, offset(text, required(options, "--at")));
+                commit = commit(
+                        "Replace parameter " + nameAt(text, offset(text, options.get("--at"))) + " with its value",
+                        "replace-parameter-with-value",
+                        file,
+                        options.get("--at"));
             }
             case "replace-duplicate-method" -> {
                 String duplicateFile = options.containsKey("--duplicate-file")
@@ -248,11 +260,19 @@ public final class Main {
                         offset(text, required(options, "--at")),
                         duplicateFile,
                         offset(duplicateText, required(options, "--duplicate-at")));
-                commit = commit("Replace duplicate method with call of " + nameAt(text, offset(text, options.get("--at"))), "replace-duplicate-method", file, options.get("--at") + " " + options.get("--duplicate-at"));
+                commit = commit(
+                        "Replace duplicate method with call of " + nameAt(text, offset(text, options.get("--at"))),
+                        "replace-duplicate-method",
+                        file,
+                        options.get("--at") + " " + options.get("--duplicate-at"));
             }
             case "inline-function" -> {
                 outcome = InlineFunction.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit("Inline " + nameAt(text, offset(text, options.get("--at"))), "inline-function", file, options.get("--at"));
+                commit = commit(
+                        "Inline " + nameAt(text, offset(text, options.get("--at"))),
+                        "inline-function",
+                        file,
+                        options.get("--at"));
             }
             case "extract-object-from-arguments" -> {
                 outcome = ExtractObjectFromArguments.run(
@@ -262,7 +282,11 @@ public final class Main {
                         List.of(required(options, "--parameters").split(",")),
                         required(options, "--type-name"),
                         required(options, "--parameter-name"));
-                commit = commit("Extract " + options.get("--type-name") + " from arguments", "extract-object-from-arguments", file, options.get("--at"));
+                commit = commit(
+                        "Extract " + options.get("--type-name") + " from arguments",
+                        "extract-object-from-arguments",
+                        file,
+                        options.get("--at"));
             }
             default -> throw new UsageException("Unknown command: " + command + "\n" + USAGE);
         }

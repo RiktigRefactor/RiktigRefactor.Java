@@ -81,7 +81,8 @@ public final class InlineFunction {
             }
         }.scan(new TreePath(unit), null);
         if (found[0] == null) {
-            return Outcome.refuse(RefusalCodes.NO_SYMBOL, "The cursor is not on the name of a call.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.NO_SYMBOL, "The cursor is not on the name of a call.", file, cursor, cursor);
         }
         TreePath callPath = found[0];
         MethodInvocationTree call = (MethodInvocationTree) callPath.getLeaf();
@@ -92,7 +93,11 @@ public final class InlineFunction {
                 || compilation.trees.getPath(method) == null
                 || !(compilation.trees.getPath(method).getLeaf() instanceof MethodTree methodTree)
                 || methodTree.getBody() == null) {
-            return refuse(RefusalCodes.NOT_RENAMEABLE, "The called method is not declared with a body in the workspace.", file, callStart);
+            return refuse(
+                    RefusalCodes.NOT_RENAMEABLE,
+                    "The called method is not declared with a body in the workspace.",
+                    file,
+                    callStart);
         }
         TreePath methodPath = compilation.trees.getPath(method);
         CompilationUnitTree methodUnit = methodPath.getCompilationUnit();
@@ -100,8 +105,14 @@ public final class InlineFunction {
         String methodText = sources.get(methodFile);
         List<? extends StatementTree> statements = methodTree.getBody().getStatements();
         boolean isVoid = method.getReturnType().getKind() == TypeKind.VOID;
-        if (!method.getModifiers().contains(Modifier.STATIC) || !method.getTypeParameters().isEmpty() || method.isVarArgs()) {
-            return refuse(RefusalCodes.NOT_STATIC, "Only a static, non-generic method without varargs can be inlined.", file, callStart);
+        if (!method.getModifiers().contains(Modifier.STATIC)
+                || !method.getTypeParameters().isEmpty()
+                || method.isVarArgs()) {
+            return refuse(
+                    RefusalCodes.NOT_STATIC,
+                    "Only a static, non-generic method without varargs can be inlined.",
+                    file,
+                    callStart);
         }
         if (statements.isEmpty() && isVoid) {
             return refuse(RefusalCodes.NOT_SIMPLE_BODY, "The body is empty.", file, callStart);
@@ -109,8 +120,11 @@ public final class InlineFunction {
         ReturnTree finalReturn = null;
         List<? extends StatementTree> leading = statements;
         if (!isVoid) {
-            if (statements.isEmpty() || !(statements.getLast() instanceof ReturnTree last) || last.getExpression() == null) {
-                return refuse(RefusalCodes.NOT_SIMPLE_BODY, "The body must end with a return of a value.", file, callStart);
+            if (statements.isEmpty()
+                    || !(statements.getLast() instanceof ReturnTree last)
+                    || last.getExpression() == null) {
+                return refuse(
+                        RefusalCodes.NOT_SIMPLE_BODY, "The body must end with a return of a value.", file, callStart);
             }
             finalReturn = last;
             leading = statements.subList(0, statements.size() - 1);
@@ -123,13 +137,23 @@ public final class InlineFunction {
         if (isVoid) {
             if (!(callPath.getParentPath().getLeaf() instanceof ExpressionStatementTree)
                     || !(callPath.getParentPath().getParentPath().getLeaf() instanceof BlockTree)) {
-                return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "A call of a void method must be a statement of its own.", file, callStart);
+                return refuse(
+                        RefusalCodes.NO_STATEMENT_CONTEXT,
+                        "A call of a void method must be a statement of its own.",
+                        file,
+                        callStart);
             }
             statement = callPath.getParentPath();
         } else {
             EvaluationOrder.Result order = EvaluationOrder.check(compilation, callPath);
             if (order.problem() != null && !naive) {
-                return refuse(order.problem().contains("block") ? RefusalCodes.NO_STATEMENT_CONTEXT : RefusalCodes.EVALUATION_ORDER, order.problem(), file, callStart);
+                return refuse(
+                        order.problem().contains("block")
+                                ? RefusalCodes.NO_STATEMENT_CONTEXT
+                                : RefusalCodes.EVALUATION_ORDER,
+                        order.problem(),
+                        file,
+                        callStart);
             }
             statement = order.statement();
             if (statement == null && naive) {
@@ -144,11 +168,17 @@ public final class InlineFunction {
         }
         boolean qualifierOk = !(call.getMethodSelect() instanceof MemberSelectTree select)
                 || compilation.trees.getElement(new TreePath(new TreePath(callPath, select), select.getExpression()))
-                        instanceof Element e && (e instanceof TypeElement || e.getKind() == ElementKind.PACKAGE);
+                                instanceof Element e
+                        && (e instanceof TypeElement || e.getKind() == ElementKind.PACKAGE);
         if (!qualifierOk) {
-            return refuse(RefusalCodes.RECEIVER_HAS_EFFECTS, "The call is qualified by an expression, not by a type.", file, callStart);
+            return refuse(
+                    RefusalCodes.RECEIVER_HAS_EFFECTS,
+                    "The call is qualified by an expression, not by a type.",
+                    file,
+                    callStart);
         }
-        String problem = naive ? null : checkBody(compilation, methodPath, methodTree, finalReturn, methodText, methodUnit);
+        String problem =
+                naive ? null : checkBody(compilation, methodPath, methodTree, finalReturn, methodText, methodUnit);
         if (problem != null) {
             return refuse(RefusalCodes.NOT_SIMPLE_BODY, problem, file, callStart);
         }
@@ -159,7 +189,11 @@ public final class InlineFunction {
         int statementEnd = (int) compilation.end(unit, statement.getLeaf());
         String indentation = Names.indentationBefore(text, statementStart);
         if (indentation == null) {
-            return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The statement shares its line with other code.", file, callStart);
+            return refuse(
+                    RefusalCodes.NO_STATEMENT_CONTEXT,
+                    "The statement shares its line with other code.",
+                    file,
+                    callStart);
         }
         if (!naive) {
             List<String> newNames = new ArrayList<>();
@@ -173,7 +207,12 @@ public final class InlineFunction {
             }.scan(new TreePath(methodPath, methodTree.getBody()), null);
             CompilationUnitTree callerUnit = callerMethod.getCompilationUnit();
             for (String name : newNames) {
-                if (Names.written(compilation, file, compilation.start(callerUnit, callerMethod.getLeaf()), compilation.end(callerUnit, callerMethod.getLeaf()), name)) {
+                if (Names.written(
+                        compilation,
+                        file,
+                        compilation.start(callerUnit, callerMethod.getLeaf()),
+                        compilation.end(callerUnit, callerMethod.getLeaf()),
+                        name)) {
                     return Outcome.refuse(
                             RefusalCodes.CONFLICTING_DECLARATION,
                             "The name '" + name + "' is already used in the calling method.",
@@ -192,51 +231,79 @@ public final class InlineFunction {
             VariableElement parameter = method.getParameters().get(i);
             String type = Expressions.writableType(parameter.asType());
             if (type == null || parameter.asType().getKind() == TypeKind.TYPEVAR) {
-                return refuse(RefusalCodes.TYPE_NOT_NAMEABLE, "A parameter's type can't be written at the call.", file, callStart);
+                return refuse(
+                        RefusalCodes.TYPE_NOT_NAMEABLE,
+                        "A parameter's type can't be written at the call.",
+                        file,
+                        callStart);
             }
             ExpressionTree argument = call.getArguments().get(i);
-            before.append(type).append(' ').append(parameter.getSimpleName()).append(" = ")
+            before.append(type)
+                    .append(' ')
+                    .append(parameter.getSimpleName())
+                    .append(" = ")
                     .append(text, (int) compilation.start(unit, argument), (int) compilation.end(unit, argument))
-                    .append(";\n").append(indentation);
+                    .append(";\n")
+                    .append(indentation);
         }
         String methodIndentation = leading.isEmpty()
                 ? ""
                 : Names.indentationBefore(methodText, (int) compilation.start(methodUnit, leading.getFirst()));
         if (methodIndentation == null) {
-            return refuse(RefusalCodes.NOT_SIMPLE_BODY, "The first statement of the body shares its line with the brace.", file, callStart);
+            return refuse(
+                    RefusalCodes.NOT_SIMPLE_BODY,
+                    "The first statement of the body shares its line with the brace.",
+                    file,
+                    callStart);
         }
         if (!leading.isEmpty()) {
-            String statementsText = methodText.substring(
-                    (int) compilation.start(methodUnit, leading.getFirst()),
-                    (int) compilation.end(methodUnit, leading.getLast()));
-            before.append(reindent(statementsText, methodIndentation, indentation)).append("\n").append(indentation);
+            String statementsText = methodText.substring((int) compilation.start(methodUnit, leading.getFirst()), (int)
+                    compilation.end(methodUnit, leading.getLast()));
+            before.append(reindent(statementsText, methodIndentation, indentation))
+                    .append("\n")
+                    .append(indentation);
         }
         List<TextEdit> edits = new ArrayList<>();
         if (isVoid) {
             String inner = before.toString().stripTrailing();
-            String replacement = "{\n" + indentation + "    " + inner.replace("\n" + indentation, "\n" + indentation + "    ") + "\n" + indentation + "}";
+            String replacement = "{\n" + indentation + "    "
+                    + inner.replace("\n" + indentation, "\n" + indentation + "    ") + "\n" + indentation + "}";
             edits.add(new TextEdit(file, statementStart, statementEnd, replacement));
         } else {
             ExpressionTree returned = finalReturn.getExpression();
             if (!naive) {
-                var returnedType = compilation.trees.getTypeMirror(new TreePath(new TreePath(methodPath, finalReturn), returned));
+                var returnedType =
+                        compilation.trees.getTypeMirror(new TreePath(new TreePath(methodPath, finalReturn), returned));
                 if (!compilation.types.isSameType(returnedType, method.getReturnType())) {
-                    return refuse(RefusalCodes.TARGET_TYPED_EXPRESSION, "The returned expression's type differs from the method's return type.", file, callStart);
+                    return refuse(
+                            RefusalCodes.TARGET_TYPED_EXPRESSION,
+                            "The returned expression's type differs from the method's return type.",
+                            file,
+                            callStart);
                 }
                 if (returned instanceof com.sun.source.tree.LambdaExpressionTree
                         || returned instanceof com.sun.source.tree.MemberReferenceTree
                         || returned instanceof com.sun.source.tree.ConditionalExpressionTree
                         || returned instanceof com.sun.source.tree.SwitchExpressionTree) {
-                    return refuse(RefusalCodes.TARGET_TYPED_EXPRESSION, "The returned expression's type depends on its context.", file, callStart);
+                    return refuse(
+                            RefusalCodes.TARGET_TYPED_EXPRESSION,
+                            "The returned expression's type depends on its context.",
+                            file,
+                            callStart);
                 }
             }
             String returnedText = reindent(
-                    methodText.substring((int) compilation.start(methodUnit, returned), (int) compilation.end(methodUnit, returned)),
-                    methodIndentation.isEmpty() ? Names.indentationBefore(methodText, (int) compilation.start(methodUnit, finalReturn)) : methodIndentation,
+                    methodText.substring(
+                            (int) compilation.start(methodUnit, returned), (int) compilation.end(methodUnit, returned)),
+                    methodIndentation.isEmpty()
+                            ? Names.indentationBefore(methodText, (int) compilation.start(methodUnit, finalReturn))
+                            : methodIndentation,
                     indentation);
             Tree parent = callPath.getParentPath().getLeaf();
-            boolean bare = returned instanceof IdentifierTree || returned instanceof LiteralTree
-                    || returned instanceof ParenthesizedTree || returned instanceof MethodInvocationTree
+            boolean bare = returned instanceof IdentifierTree
+                    || returned instanceof LiteralTree
+                    || returned instanceof ParenthesizedTree
+                    || returned instanceof MethodInvocationTree
                     || returned instanceof MemberSelectTree
                     || parent instanceof ReturnTree
                     || parent instanceof ExpressionStatementTree
@@ -284,8 +351,8 @@ public final class InlineFunction {
             ReturnTree finalReturn,
             String methodText,
             CompilationUnitTree methodUnit) {
-        String bodyText = methodText.substring(
-                (int) compilation.start(methodUnit, methodTree.getBody()), (int) compilation.end(methodUnit, methodTree.getBody()));
+        String bodyText = methodText.substring((int) compilation.start(methodUnit, methodTree.getBody()), (int)
+                compilation.end(methodUnit, methodTree.getBody()));
         if (bodyText.contains("\"\"\"")) {
             return "The body has a text block, which can't be re-indented.";
         }
@@ -341,7 +408,9 @@ public final class InlineFunction {
             @Override
             public Void visitIdentifier(IdentifierTree node, Void unused) {
                 Element element = compilation.trees.getElement(getCurrentPath());
-                if (element == null || node.getName().contentEquals("this") || node.getName().contentEquals("super")) {
+                if (element == null
+                        || node.getName().contentEquals("this")
+                        || node.getName().contentEquals("super")) {
                     return null;
                 }
                 boolean own = false;
@@ -357,16 +426,24 @@ public final class InlineFunction {
                     boolean javaLang = type.getQualifiedName().toString().startsWith("java.lang.")
                             && !type.getQualifiedName().toString().substring(10).contains(".");
                     if (!sameFile && !javaLang) {
-                        problem[0] = "The body names the type " + type.getSimpleName() + ", which may mean something else in the calling file.";
+                        problem[0] = "The body names the type " + type.getSimpleName()
+                                + ", which may mean something else in the calling file.";
                     }
                 } else if (element.getKind() == ElementKind.PACKAGE) {
                     return null;
                 } else {
                     if (!sameClass) {
-                        problem[0] = "The body uses " + node.getName() + " from its own class, which may not be visible, or may mean something else, at the call.";
+                        problem[0] = "The body uses " + node.getName()
+                                + " from its own class, which may not be visible, or may mean something else, at the call.";
                     } else if (element.getKind() == ElementKind.FIELD
-                            && Names.written(compilation, file, callerStart, callerEnd, node.getName().toString())) {
-                        problem[0] = "The calling method also uses the name " + node.getName() + ", which a local might hide.";
+                            && Names.written(
+                                    compilation,
+                                    file,
+                                    callerStart,
+                                    callerEnd,
+                                    node.getName().toString())) {
+                        problem[0] = "The calling method also uses the name " + node.getName()
+                                + ", which a local might hide.";
                     }
                 }
                 return null;

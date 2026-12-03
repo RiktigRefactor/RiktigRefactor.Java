@@ -18,8 +18,8 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Prepared;
-import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +53,8 @@ public final class ExtractConstant {
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
         String text = sources.get(file);
         if (unit == null || start < 0 || end > text.length() || start >= end) {
-            return refuse(RefusalCodes.INVALID_SELECTION, "The selection is not exactly one literal.", file, start, end);
+            return refuse(
+                    RefusalCodes.INVALID_SELECTION, "The selection is not exactly one literal.", file, start, end);
         }
         TreePath[] found = new TreePath[1];
         new TreePathScanner<Void, Void>() {
@@ -74,7 +75,8 @@ public final class ExtractConstant {
             }
         }.scan(new TreePath(unit), null);
         if (found[0] == null) {
-            return refuse(RefusalCodes.INVALID_SELECTION, "The selection is not exactly one literal.", file, start, end);
+            return refuse(
+                    RefusalCodes.INVALID_SELECTION, "The selection is not exactly one literal.", file, start, end);
         }
         TreePath literal = found[0];
         if (!naive) {
@@ -98,19 +100,29 @@ public final class ExtractConstant {
             }
         }
         if (insertAt < 0) {
-            return refuse(RefusalCodes.TARGET_NOT_SUPPORTED, "The class has no member to put the constant before.", file, start, end);
+            return refuse(
+                    RefusalCodes.TARGET_NOT_SUPPORTED,
+                    "The class has no member to put the constant before.",
+                    file,
+                    start,
+                    end);
         }
         int lineStart = text.lastIndexOf('\n', (int) insertAt - 1) + 1;
         String indentation = text.substring(lineStart, (int) insertAt);
         if (!indentation.isBlank()) {
-            return refuse(RefusalCodes.TARGET_NOT_SUPPORTED, "The first member of the class shares its line with other code.", file, start, end);
+            return refuse(
+                    RefusalCodes.TARGET_NOT_SUPPORTED,
+                    "The first member of the class shares its line with other code.",
+                    file,
+                    start,
+                    end);
         }
         TypeMirror type = compilation.trees.getTypeMirror(literal);
         String typeName = type.getKind().isPrimitive() ? type.toString() : "java.lang.String";
-        String declaration = indentation + "static final " + typeName + " " + name + " = "
-                + text.substring(start, end) + ";\n\n";
-        List<TextEdit> edits = List.of(
-                TextEdit.insert(file, lineStart, declaration), new TextEdit(file, start, end, name));
+        String declaration =
+                indentation + "static final " + typeName + " " + name + " = " + text.substring(start, end) + ";\n\n";
+        List<TextEdit> edits =
+                List.of(TextEdit.insert(file, lineStart, declaration), new TextEdit(file, start, end, name));
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
@@ -131,20 +143,40 @@ public final class ExtractConstant {
             Compilation compilation, TreePath literal, String name, String file, int start, int end) {
         LiteralTree tree = (LiteralTree) literal.getLeaf();
         if (tree.getKind() == Tree.Kind.NULL_LITERAL) {
-            return refuse(RefusalCodes.TYPE_NOT_NAMEABLE, "The null literal has no type to give a constant.", file, start, end);
+            return refuse(
+                    RefusalCodes.TYPE_NOT_NAMEABLE,
+                    "The null literal has no type to give a constant.",
+                    file,
+                    start,
+                    end);
         }
         TypeMirror type = compilation.trees.getTypeMirror(literal);
         boolean isString = type.toString().equals("java.lang.String");
         if (!(type.getKind().isPrimitive() && type.getKind() != TypeKind.VOID) && !isString) {
-            return refuse(RefusalCodes.INVALID_SELECTION, "Only number, character, boolean and string literals can be extracted.", file, start, end);
+            return refuse(
+                    RefusalCodes.INVALID_SELECTION,
+                    "Only number, character, boolean and string literals can be extracted.",
+                    file,
+                    start,
+                    end);
         }
         if (!SourceVersion.isIdentifier(name) || SourceVersion.isKeyword(name) || name.equals("var")) {
-            return refuse(RefusalCodes.INVALID_IDENTIFIER, "'" + name + "' is not a valid name for a constant.", file, start, end);
+            return refuse(
+                    RefusalCodes.INVALID_IDENTIFIER,
+                    "'" + name + "' is not a valid name for a constant.",
+                    file,
+                    start,
+                    end);
         }
         for (var tokens : compilation.tokensByFile.values()) {
             for (Token token : tokens) {
                 if (token.kind() == Token.Kind.IDENTIFIER && token.text().equals(name)) {
-                    return refuse(RefusalCodes.CONFLICTING_DECLARATION, "The name '" + name + "' is already used in the workspace.", file, start, end);
+                    return refuse(
+                            RefusalCodes.CONFLICTING_DECLARATION,
+                            "The name '" + name + "' is already used in the workspace.",
+                            file,
+                            start,
+                            end);
                 }
             }
         }
@@ -154,7 +186,12 @@ public final class ExtractConstant {
             }
             if (p.getLeaf() instanceof ClassTree klass) {
                 if (klass.getKind() == Tree.Kind.ENUM) {
-                    return refuse(RefusalCodes.TARGET_NOT_SUPPORTED, "Extracting into an enum is not supported.", file, start, end);
+                    return refuse(
+                            RefusalCodes.TARGET_NOT_SUPPORTED,
+                            "Extracting into an enum is not supported.",
+                            file,
+                            start,
+                            end);
                 }
                 break;
             }
@@ -163,8 +200,11 @@ public final class ExtractConstant {
         if (parent instanceof ExpressionStatementTree) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The literal is a whole statement.", file, start, end);
         }
-        if (parent instanceof UnaryTree || parent instanceof BinaryTree || parent instanceof ParenthesizedTree
-                || parent instanceof TypeCastTree || parent instanceof ConditionalExpressionTree) {
+        if (parent instanceof UnaryTree
+                || parent instanceof BinaryTree
+                || parent instanceof ParenthesizedTree
+                || parent instanceof TypeCastTree
+                || parent instanceof ConditionalExpressionTree) {
             if (onlyLiterals(parent)) {
                 return refuse(
                         RefusalCodes.CONSTANT_EXPRESSION,

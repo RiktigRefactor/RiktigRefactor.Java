@@ -25,7 +25,6 @@ import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.List;
 import java.util.Map;
-import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.VariableElement;
 
@@ -71,7 +70,12 @@ public final class RemoveDeadAssignment {
             }
         }.scan(new TreePath(unit), null);
         if (found[0] == null) {
-            return Outcome.refuse(RefusalCodes.INVALID_SELECTION, "The cursor is not on an assignment statement.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.INVALID_SELECTION,
+                    "The cursor is not on an assignment statement.",
+                    file,
+                    cursor,
+                    cursor);
         }
         TreePath statement = found[0];
         VariableElement variable;
@@ -89,14 +93,25 @@ public final class RemoveDeadAssignment {
                     : null;
             value = new TreePath(assignmentPath, assignment.getExpression());
         } else {
-            return Outcome.refuse(RefusalCodes.INVALID_SELECTION, "The cursor is not on an assignment statement.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.INVALID_SELECTION,
+                    "The cursor is not on an assignment statement.",
+                    file,
+                    cursor,
+                    cursor);
         }
         if (variable == null || variable.getKind() != ElementKind.LOCAL_VARIABLE) {
-            return Outcome.refuse(RefusalCodes.NO_SYMBOL, "The assigned name is not a local variable.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.NO_SYMBOL, "The assigned name is not a local variable.", file, cursor, cursor);
         }
         Tree container = statement.getParentPath().getLeaf();
         if (!(container instanceof BlockTree) && !(container instanceof CaseTree)) {
-            return Outcome.refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The statement is not directly in a block.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.NO_STATEMENT_CONTEXT,
+                    "The statement is not directly in a block.",
+                    file,
+                    cursor,
+                    cursor);
         }
         if (!naive) {
             int[] counts = new int[2];
@@ -112,22 +127,46 @@ public final class RemoveDeadAssignment {
                 }
             }.scan(new TreePath(unit), null);
             if (counts[1] > 0) {
-                return Outcome.refuse(RefusalCodes.VARIABLE_IS_READ, "The variable is read somewhere, so the assignment may not be dead.", file, cursor, cursor);
+                return Outcome.refuse(
+                        RefusalCodes.VARIABLE_IS_READ,
+                        "The variable is read somewhere, so the assignment may not be dead.",
+                        file,
+                        cursor,
+                        cursor);
             }
             if (isDeclaration && counts[0] > 0) {
-                return Outcome.refuse(RefusalCodes.VARIABLE_IS_READ, "The variable is assigned elsewhere, so its declaration can't be deleted.", file, cursor, cursor);
+                return Outcome.refuse(
+                        RefusalCodes.VARIABLE_IS_READ,
+                        "The variable is assigned elsewhere, so its declaration can't be deleted.",
+                        file,
+                        cursor,
+                        cursor);
             }
             if (!isPure(compilation, support, value)) {
-                return Outcome.refuse(RefusalCodes.EVALUATION_ORDER, "The assigned value may have an effect or throw, so deleting it could be observed.", file, cursor, cursor);
+                return Outcome.refuse(
+                        RefusalCodes.EVALUATION_ORDER,
+                        "The assigned value may have an effect or throw, so deleting it could be observed.",
+                        file,
+                        cursor,
+                        cursor);
             }
         }
         int start = (int) compilation.start(unit, statement.getLeaf());
         int end = (int) compilation.end(unit, statement.getLeaf());
         int lineStart = text.lastIndexOf('\n', start - 1) + 1;
         int lineEnd = text.indexOf('\n', end);
-        if (lineEnd >= 0 && text.substring(lineStart, start).isBlank() && text.substring(end, lineEnd).isBlank()) {
-            if (!naive && (text.substring(start, end).contains("//") || text.substring(start, end).contains("/*"))) {
-                return Outcome.refuse(RefusalCodes.COMMENT_WOULD_BE_LOST, "A comment in the statement would be deleted.", file, start, end);
+        if (lineEnd >= 0
+                && text.substring(lineStart, start).isBlank()
+                && text.substring(end, lineEnd).isBlank()) {
+            if (!naive
+                    && (text.substring(start, end).contains("//")
+                            || text.substring(start, end).contains("/*"))) {
+                return Outcome.refuse(
+                        RefusalCodes.COMMENT_WOULD_BE_LOST,
+                        "A comment in the statement would be deleted.",
+                        file,
+                        start,
+                        end);
             }
             start = lineStart;
             end = lineEnd + 1;

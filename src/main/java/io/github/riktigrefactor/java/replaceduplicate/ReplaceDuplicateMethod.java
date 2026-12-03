@@ -6,7 +6,6 @@ import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
-import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
@@ -47,7 +46,12 @@ public final class ReplaceDuplicateMethod {
     }
 
     private static Outcome run(
-            Map<String, String> sources, String file, int keepAt, String duplicateFile, int duplicateAt, boolean naive) {
+            Map<String, String> sources,
+            String file,
+            int keepAt,
+            String duplicateFile,
+            int duplicateAt,
+            boolean naive) {
         Prepared prepared = Prepared.analyze(sources);
         if (prepared.refusal() != null) {
             return prepared.refusal();
@@ -59,12 +63,14 @@ public final class ReplaceDuplicateMethod {
             return Outcome.refuse(RefusalCodes.NO_SYMBOL, "A position is not on a method.", file, keepAt, keepAt);
         }
         if (keep.equals(duplicate)) {
-            return Outcome.refuse(RefusalCodes.INVALID_SELECTION, "The two positions are the same method.", file, keepAt, keepAt);
+            return Outcome.refuse(
+                    RefusalCodes.INVALID_SELECTION, "The two positions are the same method.", file, keepAt, keepAt);
         }
         TreePath keepPath = compilation.trees.getPath(keep);
         TreePath duplicatePath = compilation.trees.getPath(duplicate);
         if (keepPath == null || duplicatePath == null) {
-            return Outcome.refuse(RefusalCodes.NOT_RENAMEABLE, "A method is not declared in the workspace.", file, keepAt, keepAt);
+            return Outcome.refuse(
+                    RefusalCodes.NOT_RENAMEABLE, "A method is not declared in the workspace.", file, keepAt, keepAt);
         }
         MethodTree keepTree = (MethodTree) keepPath.getLeaf();
         MethodTree duplicateTree = (MethodTree) duplicatePath.getLeaf();
@@ -73,7 +79,8 @@ public final class ReplaceDuplicateMethod {
         int duplicateStart = (int) compilation.start(duplicateUnit, duplicateTree);
         int duplicateEnd = (int) compilation.end(duplicateUnit, duplicateTree);
         if (!naive) {
-            Outcome refusal = check(compilation, keep, duplicate, keepTree, duplicateTree, duplicateFile, duplicateStart);
+            Outcome refusal =
+                    check(compilation, keep, duplicate, keepTree, duplicateTree, duplicateFile, duplicateStart);
             if (refusal != null) {
                 return refusal;
             }
@@ -86,15 +93,29 @@ public final class ReplaceDuplicateMethod {
             String leading = duplicateText.substring(range[0], duplicateStart);
             String whole = duplicateText.substring(duplicateStart, duplicateEnd);
             if (leading.contains("//") || leading.contains("/*") || whole.contains("//") || whole.contains("/*")) {
-                return Outcome.refuse(RefusalCodes.COMMENT_WOULD_BE_LOST, "The duplicate has a comment that would be deleted.", duplicateFile, duplicateStart, duplicateStart);
+                return Outcome.refuse(
+                        RefusalCodes.COMMENT_WOULD_BE_LOST,
+                        "The duplicate has a comment that would be deleted.",
+                        duplicateFile,
+                        duplicateStart,
+                        duplicateStart);
             }
             int before = lineBefore(duplicateText, duplicateStart);
             if (before >= 0 && before < duplicateStart) {
                 String line = duplicateText.substring(before, duplicateStart);
                 String trimmed = line.strip();
-                if (trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.endsWith("*/") || trimmed.startsWith("*")
-                        || line.contains("/**") || line.contains("*/")) {
-                    return Outcome.refuse(RefusalCodes.COMMENT_WOULD_BE_LOST, "The duplicate has a documentation comment.", duplicateFile, duplicateStart, duplicateStart);
+                if (trimmed.startsWith("//")
+                        || trimmed.startsWith("/*")
+                        || trimmed.endsWith("*/")
+                        || trimmed.startsWith("*")
+                        || line.contains("/**")
+                        || line.contains("*/")) {
+                    return Outcome.refuse(
+                            RefusalCodes.COMMENT_WOULD_BE_LOST,
+                            "The duplicate has a documentation comment.",
+                            duplicateFile,
+                            duplicateStart,
+                            duplicateStart);
                 }
             }
         }
@@ -168,7 +189,8 @@ public final class ReplaceDuplicateMethod {
         MethodTree tree = (MethodTree) path.getLeaf();
         var unit = path.getCompilationUnit();
         String text = compilation.sources.get(compilation.fileOfUnit.get(unit));
-        return text.substring((int) compilation.start(unit, tree.getBody()), (int) compilation.end(unit, tree.getBody()));
+        return text.substring(
+                (int) compilation.start(unit, tree.getBody()), (int) compilation.end(unit, tree.getBody()));
     }
 
     private static int lineBefore(String text, int position) {
@@ -182,7 +204,9 @@ public final class ReplaceDuplicateMethod {
         int lineStart = text.lastIndexOf('\n', start - 1) + 1;
         int lineEnd = text.indexOf('\n', end);
         lineEnd = lineEnd < 0 ? text.length() : lineEnd + 1;
-        boolean blankBefore = lineStart >= 2 && text.substring(text.lastIndexOf('\n', lineStart - 2) + 1, lineStart).isBlank();
+        boolean blankBefore = lineStart >= 2
+                && text.substring(text.lastIndexOf('\n', lineStart - 2) + 1, lineStart)
+                        .isBlank();
         int nextEnd = text.indexOf('\n', lineEnd);
         boolean blankAfter = nextEnd >= 0 && text.substring(lineEnd, nextEnd).isBlank();
         if (blankBefore && blankAfter) {
@@ -200,31 +224,46 @@ public final class ReplaceDuplicateMethod {
             String file,
             int at) {
         if (!keep.getEnclosingElement().equals(duplicate.getEnclosingElement())) {
-            return Outcome.refuse(RefusalCodes.TARGET_NOT_SUPPORTED, "The methods are in different classes.", file, at, at);
+            return Outcome.refuse(
+                    RefusalCodes.TARGET_NOT_SUPPORTED, "The methods are in different classes.", file, at, at);
         }
         for (ExecutableElement method : List.of(keep, duplicate)) {
-            if (method.getKind() != ElementKind.METHOD || method.getModifiers().contains(Modifier.ABSTRACT)
-                    || method.getModifiers().contains(Modifier.NATIVE) || method.getSimpleName().contentEquals("main")) {
-                return Outcome.refuse(RefusalCodes.ENTRY_POINT, "A method is abstract, native, a constructor, or main.", file, at, at);
+            if (method.getKind() != ElementKind.METHOD
+                    || method.getModifiers().contains(Modifier.ABSTRACT)
+                    || method.getModifiers().contains(Modifier.NATIVE)
+                    || method.getSimpleName().contentEquals("main")) {
+                return Outcome.refuse(
+                        RefusalCodes.ENTRY_POINT,
+                        "A method is abstract, native, a constructor, or main.",
+                        file,
+                        at,
+                        at);
             }
             Hierarchy.Result hierarchy = new Hierarchy(compilation).of(method);
             if (hierarchy.methods().size() != 1 || hierarchy.externalOverridden() != null) {
-                return Outcome.refuse(RefusalCodes.DYNAMIC_DISPATCH, "A method takes part in dynamic dispatch.", file, at, at);
+                return Outcome.refuse(
+                        RefusalCodes.DYNAMIC_DISPATCH, "A method takes part in dynamic dispatch.", file, at, at);
             }
         }
-        if (keep.getModifiers().contains(Modifier.SYNCHRONIZED) != duplicate.getModifiers().contains(Modifier.SYNCHRONIZED)) {
+        if (keep.getModifiers().contains(Modifier.SYNCHRONIZED)
+                != duplicate.getModifiers().contains(Modifier.SYNCHRONIZED)) {
             return Outcome.refuse(RefusalCodes.NOT_EQUIVALENT, "The methods differ in synchronization.", file, at, at);
         }
-        if (!signature(keep).equals(signature(duplicate)) || !keepTree.getModifiers().toString().equals(duplicateTree.getModifiers().toString())) {
+        if (!signature(keep).equals(signature(duplicate))
+                || !keepTree.getModifiers()
+                        .toString()
+                        .equals(duplicateTree.getModifiers().toString())) {
             return Outcome.refuse(RefusalCodes.NOT_EQUIVALENT, "The signatures or modifiers differ.", file, at, at);
         }
         String a = fingerprint(compilation, keepTree, keep);
         String b = fingerprint(compilation, duplicateTree, duplicate);
         if (a == null || b == null) {
-            return Outcome.refuse(RefusalCodes.NOT_EQUIVALENT, "A body has a class, which is not compared.", file, at, at);
+            return Outcome.refuse(
+                    RefusalCodes.NOT_EQUIVALENT, "A body has a class, which is not compared.", file, at, at);
         }
         if (!a.equals(b)) {
-            return Outcome.refuse(RefusalCodes.NOT_EQUIVALENT, "The bodies are not identical after binding.", file, at, at);
+            return Outcome.refuse(
+                    RefusalCodes.NOT_EQUIVALENT, "The bodies are not identical after binding.", file, at, at);
         }
         return null;
     }
@@ -276,7 +315,8 @@ public final class ReplaceDuplicateMethod {
                 if (node instanceof MemberSelectTree select) {
                     out.append('.').append(element == null ? select.getIdentifier() : "");
                 }
-                if (node instanceof com.sun.source.tree.ExpressionTree && !(node instanceof com.sun.source.tree.IdentifierTree)) {
+                if (node instanceof com.sun.source.tree.ExpressionTree
+                        && !(node instanceof com.sun.source.tree.IdentifierTree)) {
                     var type = compilation.trees.getTypeMirror(current);
                     out.append('<').append(type).append('>');
                 }
@@ -294,7 +334,8 @@ public final class ReplaceDuplicateMethod {
                         return "local" + locals.computeIfAbsent(element, k -> locals.size());
                     }
                 }
-                return element.getKind() + " " + (element.getEnclosingElement() == null ? "" : element.getEnclosingElement()) + "#" + element;
+                return element.getKind() + " "
+                        + (element.getEnclosingElement() == null ? "" : element.getEnclosingElement()) + "#" + element;
             }
         }.scan(path.getParentPath() == null ? path : new TreePath(path.getParentPath(), tree.getBody()), null);
         return unsupported[0] ? null : out.toString();
@@ -309,7 +350,8 @@ public final class ReplaceDuplicateMethod {
         new TreePathScanner<Void, Void>() {
             @Override
             public Void visitMethod(MethodTree node, Void unused) {
-                if (compilation.start(unit, node) <= cursor && cursor <= compilation.end(unit, node)
+                if (compilation.start(unit, node) <= cursor
+                        && cursor <= compilation.end(unit, node)
                         && compilation.trees.getElement(getCurrentPath()) instanceof ExecutableElement e) {
                     found[0] = e;
                 }
@@ -318,7 +360,8 @@ public final class ReplaceDuplicateMethod {
 
             @Override
             public Void visitIdentifier(IdentifierTree node, Void unused) {
-                if (compilation.start(unit, node) <= cursor && cursor <= compilation.end(unit, node)
+                if (compilation.start(unit, node) <= cursor
+                        && cursor <= compilation.end(unit, node)
                         && compilation.trees.getElement(getCurrentPath()) instanceof ExecutableElement e) {
                     found[0] = e;
                 }

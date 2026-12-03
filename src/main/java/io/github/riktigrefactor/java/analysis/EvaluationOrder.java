@@ -79,16 +79,20 @@ public final class EvaluationOrder {
         if (statement.getLeaf() instanceof VariableTree) {
             int index = siblings.indexOf(statement.getLeaf());
             if (index >= 0 && sharesDeclaration(compilation, statement, siblings, index)) {
-                return new Result("The statement is one declarator of a declaration that declares several variables.", null);
+                return new Result(
+                        "The statement is one declarator of a declaration that declares several variables.", null);
             }
         }
         boolean selectionStable = support.isSideEffectFree(expression)
-                && !(compilation.trees.getElement(expression) instanceof Element e && isWrittenIn(compilation, support, statement, e))
+                && !(compilation.trees.getElement(expression) instanceof Element e
+                        && isWrittenIn(compilation, support, statement, e))
                 && isLocalOrLiteral(compilation, expression);
         if (!selectionStable) {
             for (TreePath earlier : before) {
                 if (!support.isSideEffectFree(earlier)) {
-                    return new Result("Something evaluated before the expression in its statement may have an effect, or may depend on it.", null);
+                    return new Result(
+                            "Something evaluated before the expression in its statement may have an effect, or may depend on it.",
+                            null);
                 }
                 Element element = compilation.trees.getElement(earlier);
                 if (element != null && isWrittenIn(compilation, support, statement, element)) {
@@ -224,7 +228,8 @@ public final class EvaluationOrder {
                 before.add(new TreePath(parent, t.getVariable()));
             }
             default -> {
-                return "The expression is in a context (" + p.getKind() + ") where its evaluation order or count is not modeled.";
+                return "The expression is in a context (" + p.getKind()
+                        + ") where its evaluation order or count is not modeled.";
             }
         }
         return null;

@@ -55,7 +55,8 @@ public final class InlineVariable {
         Support support = new Support(compilation);
         VariableElement variable = variableAt(compilation, unit, cursor);
         if (variable == null || variable.getKind() != ElementKind.LOCAL_VARIABLE) {
-            return Outcome.refuse(RefusalCodes.NO_SYMBOL, "The cursor is not on a local variable.", file, cursor, cursor);
+            return Outcome.refuse(
+                    RefusalCodes.NO_SYMBOL, "The cursor is not on a local variable.", file, cursor, cursor);
         }
         TreePath declarationPath = compilation.trees.getPath(variable);
         VariableTree declaration = (VariableTree) declarationPath.getLeaf();
@@ -71,7 +72,11 @@ public final class InlineVariable {
         } else if (container instanceof CaseTree caseTree) {
             siblings.addAll(caseTree.getStatements());
         } else {
-            return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The declaration is not directly in a block.", file, declarationStart);
+            return refuse(
+                    RefusalCodes.NO_STATEMENT_CONTEXT,
+                    "The declaration is not directly in a block.",
+                    file,
+                    declarationStart);
         }
         int after = (int) declarationEnd;
         while (after < text.length() && Character.isWhitespace(text.charAt(after))) {
@@ -81,13 +86,23 @@ public final class InlineVariable {
         while (before >= 0 && Character.isWhitespace(text.charAt(before))) {
             before--;
         }
-        if (text.charAt(Math.max(0, (int) declarationEnd - 1)) == ',' || text.charAt(after) == ',' || (before >= 0 && text.charAt(before) == ',')) {
-            return refuse(RefusalCodes.MULTIPLE_DECLARATORS, "The declaration declares several variables.", file, declarationStart);
+        if (text.charAt(Math.max(0, (int) declarationEnd - 1)) == ','
+                || text.charAt(after) == ','
+                || (before >= 0 && text.charAt(before) == ',')) {
+            return refuse(
+                    RefusalCodes.MULTIPLE_DECLARATORS,
+                    "The declaration declares several variables.",
+                    file,
+                    declarationStart);
         }
         TreePath initializer = new TreePath(declarationPath, declaration.getInitializer());
         if (!naive) {
             if (!support.isNeverReassigned(variable)) {
-                return refuse(RefusalCodes.NOT_EFFECTIVELY_FINAL, "The variable is assigned more than once.", file, declarationStart);
+                return refuse(
+                        RefusalCodes.NOT_EFFECTIVELY_FINAL,
+                        "The variable is assigned more than once.",
+                        file,
+                        declarationStart);
             }
             if (!isStable(compilation, support, initializer)) {
                 return refuse(
@@ -97,11 +112,20 @@ public final class InlineVariable {
                         declarationStart);
             }
             if (!compilation.types.isSameType(variable.asType(), compilation.trees.getTypeMirror(initializer))) {
-                return refuse(RefusalCodes.TARGET_TYPED_EXPRESSION, "The variable's type differs from the initializer's type, so uses would convert differently.", file, declarationStart);
+                return refuse(
+                        RefusalCodes.TARGET_TYPED_EXPRESSION,
+                        "The variable's type differs from the initializer's type, so uses would convert differently.",
+                        file,
+                        declarationStart);
             }
-            String declarationText = text.substring((int) declarationStart, (int) compilation.start(unit, declaration.getInitializer()));
+            String declarationText =
+                    text.substring((int) declarationStart, (int) compilation.start(unit, declaration.getInitializer()));
             if (declarationText.contains("//") || declarationText.contains("/*")) {
-                return refuse(RefusalCodes.COMMENT_WOULD_BE_LOST, "A comment in the declaration would be deleted.", file, declarationStart);
+                return refuse(
+                        RefusalCodes.COMMENT_WOULD_BE_LOST,
+                        "A comment in the declaration would be deleted.",
+                        file,
+                        declarationStart);
             }
         }
         List<TreePath> uses = new ArrayList<>();
@@ -142,7 +166,9 @@ public final class InlineVariable {
         int removeEnd = (int) declarationEnd;
         int lineStart = text.lastIndexOf('\n', removeStart - 1) + 1;
         int lineEnd = text.indexOf('\n', removeEnd);
-        if (lineEnd >= 0 && text.substring(lineStart, removeStart).isBlank() && text.substring(removeEnd, lineEnd).isBlank()) {
+        if (lineEnd >= 0
+                && text.substring(lineStart, removeStart).isBlank()
+                && text.substring(removeEnd, lineEnd).isBlank()) {
             removeStart = lineStart;
             removeEnd = lineEnd + 1;
         }
