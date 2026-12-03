@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "HELLO"
+  },
+  "spec": [
+    "Java §3.10 Literals",
+    "Java §14.11 The switch Statement",
+    "Java §4.12.4 final Variables"
+  ]
+}

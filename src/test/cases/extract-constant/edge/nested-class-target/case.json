@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "FACTOR"
+  },
+  "spec": [
+    "Java §3.10 Literals",
+    "Java §8.5 Member Class and Interface Declarations"
+  ]
+}

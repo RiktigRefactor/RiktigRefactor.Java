@@ -1,0 +1,16 @@
+{
+  "options": {
+    "parameters": [
+      "a",
+      "b"
+    ],
+    "typeName": "Point",
+    "parameterName": "point"
+  },
+  "spec": [
+    "Java §8.4.1 Formal Parameters",
+    "Java §15.12 Method Invocation Expressions"
+  ],
+  "refuse": "conflicting-declaration",
+  "naiveShouldFail": true
+}

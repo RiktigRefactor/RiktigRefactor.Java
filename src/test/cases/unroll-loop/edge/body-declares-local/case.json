@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.14 The for Statement",
+    "Java §6.4 Shadowing and Obscuring"
+  ],
+  "naiveShouldFail": true
+}

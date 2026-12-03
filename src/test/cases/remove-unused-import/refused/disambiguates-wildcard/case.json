@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "refuse": "import-in-use",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §6.4.1 Shadowing",
+    "Java §7.5 Import Declarations"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "chosen"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.25 Conditional Operator ? :"
+  ]
+}

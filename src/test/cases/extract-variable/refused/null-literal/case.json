@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "nothing"
+  },
+  "refuse": "target-typed-expression",
+  "spec": [
+    "Java §3.10.8 The Null Literal"
+  ]
+}

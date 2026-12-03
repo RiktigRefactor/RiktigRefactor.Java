@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "refuse": "no-symbol",
+  "spec": [
+    "Java §7.5 Import Declarations"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "partial"
+  },
+  "refuse": "invalid-selection",
+  "spec": [
+    "Java §15.18 Additive Operators"
+  ]
+}

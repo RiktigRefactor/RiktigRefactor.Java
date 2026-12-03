@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.12 Method Invocation Expressions",
+    "Java §6.6.1 Determining Accessibility"
+  ],
+  "refuse": "binding-would-change",
+  "naiveShouldFail": true
+}

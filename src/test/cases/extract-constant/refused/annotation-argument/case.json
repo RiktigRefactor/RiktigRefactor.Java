@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "CODE"
+  },
+  "refuse": "invalid-selection",
+  "spec": [
+    "Java §9.7 Annotations"
+  ]
+}

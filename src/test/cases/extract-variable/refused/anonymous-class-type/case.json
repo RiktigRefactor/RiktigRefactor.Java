@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "greeter"
+  },
+  "refuse": "type-not-nameable",
+  "spec": [
+    "Java §15.9.5 Anonymous Class Declarations"
+  ]
+}

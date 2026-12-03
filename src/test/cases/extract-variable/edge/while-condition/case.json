@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "limit"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §14.12 The while Statement"
+  ]
+}

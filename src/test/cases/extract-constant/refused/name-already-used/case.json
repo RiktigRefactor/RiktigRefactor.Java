@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "LIMIT"
+  },
+  "refuse": "conflicting-declaration",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §6.4.1 Shadowing"
+  ]
+}

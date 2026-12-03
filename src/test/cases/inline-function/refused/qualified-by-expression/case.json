@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.12 Method Invocation Expressions",
+    "Java §15.12.4 Run-Time Evaluation of Method Invocation"
+  ],
+  "refuse": "receiver-has-effects"
+}

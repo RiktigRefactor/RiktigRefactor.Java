@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.14 The for Statement"
+  ],
+  "refuse": "unsupported-loop"
+}

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "comment-would-be-lost",
+  "spec": [
+    "Java §14.9 The if Statement",
+    "Java §3.7 Comments"
+  ]
+}

@@ -1,0 +1,48 @@
+# Unroll loop
+
+Unroll loop replaces a loop whose iterations are known from its header by one block per iteration.
+The cursor is on the loop.
+
+```java
+// Before
+for (int i = 0; i < 3; i++) {
+    sum += i;
+}
+
+// After
+{
+    int i = 0;
+    sum += i;
+}
+{
+    int i = 1;
+    sum += i;
+}
+{
+    int i = 2;
+    sum += i;
+}
+```
+
+It supports:
+
+- a counting `for` loop that declares one `int` or `long` counter starting at a literal, compares it with a literal using `<`, `<=` (counting up) or `>`, `>=` (counting down), and updates it with `i++`, `++i`, `i--` or `--i`;
+- an enhanced `for` over an array creation with an initializer whose elements are all literals, such as `new String[] {"a", "b"}`.
+
+Each copy sits in its own block that declares a fresh loop variable, so locals declared in the body don't clash, and a lambda in the body captures that copy's value.
+
+It refuses (`unsupported-loop`) when:
+
+- the loop is a `while` or `do` loop, or its header has any other shape: a non-literal bound or start, a step other than one, several counters, an array that is not a creation with literal elements;
+- the loop never runs.
+
+It also refuses when:
+
+- the loop runs more than 10 times (`loop-too-long`);
+- the loop has a label (`loop-exit`), or its body has a `break` or `continue` that targets it (`loop-exit`);
+- the body assigns the counter (`loop-variable-assigned`);
+- a comment in the loop header would be deleted (`comment-would-be-lost`);
+- the loop is not directly in a block or `case` group, or shares its line with other code (`no-statement-context`);
+- the cursor is not on a loop (`not-a-loop`).
+
+After unrolling, the tool compiles the result and checks that every name binds as before.

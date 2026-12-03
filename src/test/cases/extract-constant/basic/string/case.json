@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "GREETING"
+  },
+  "spec": [
+    "Java §3.10 Literals",
+    "Java §8.3 Field Declarations"
+  ]
+}

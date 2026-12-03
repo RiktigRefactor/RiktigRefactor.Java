@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.12 Method Invocation Expressions",
+    "Java §8.4.4 Generic Methods"
+  ],
+  "refuse": "not-static"
+}

@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.26 Assignment Operators",
+    "Java §4.12.4 final Variables"
+  ],
+  "refuse": "not-effectively-final",
+  "naiveShouldFail": true
+}

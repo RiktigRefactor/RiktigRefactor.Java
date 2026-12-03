@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.12 Method Invocation Expressions",
+    "Java §15.7 Evaluation Order"
+  ],
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true
+}

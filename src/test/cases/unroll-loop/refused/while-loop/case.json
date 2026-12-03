@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.12 The while Statement"
+  ],
+  "refuse": "unsupported-loop"
+}

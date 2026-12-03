@@ -1,0 +1,16 @@
+{
+  "options": {
+    "parameters": [
+      "first",
+      "last"
+    ],
+    "typeName": "Ends",
+    "parameterName": "ends"
+  },
+  "spec": [
+    "Java §8.4.1 Formal Parameters",
+    "Java §15.12 Method Invocation Expressions"
+  ],
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true
+}

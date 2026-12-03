@@ -1,0 +1,10 @@
+{
+  "options": {
+    "duplicateAt": "8:19"
+  },
+  "spec": [
+    "Java §8.4 Method Declarations",
+    "Java §15.12 Method Invocation Expressions",
+    "Java §15.13 Method Reference Expressions"
+  ]
+}

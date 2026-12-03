@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.12 Method Invocation Expressions",
+    "Java §15.27 Lambda Expressions"
+  ],
+  "refuse": "not-simple-body"
+}

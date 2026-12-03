@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.18.1 String Concatenation Operator"
+  ],
+  "refuse": "binding-would-change"
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "duplicateAt": "7:16"
+  },
+  "spec": [
+    "Java §8.4 Method Declarations"
+  ],
+  "refuse": "comment-would-be-lost"
+}

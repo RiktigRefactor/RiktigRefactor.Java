@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java §5.2 Assignment Contexts",
+    "Java §5.1.7 Boxing Conversion"
+  ],
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true
+}

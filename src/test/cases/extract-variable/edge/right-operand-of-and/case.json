@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "guarded"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.23 Conditional-And Operator &&"
+  ]
+}

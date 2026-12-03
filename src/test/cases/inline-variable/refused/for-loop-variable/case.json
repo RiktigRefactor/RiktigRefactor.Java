@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.14.1 The basic for Statement"
+  ],
+  "refuse": "no-statement-context"
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "SIX"
+  },
+  "refuse": "constant-expression",
+  "spec": [
+    "Java §15.29 Constant Expressions"
+  ]
+}

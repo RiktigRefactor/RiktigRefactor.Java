@@ -1,0 +1,207 @@
+package io.github.riktigrefactor.java.extractconstant;
+
+import com.sun.source.tree.AnnotationTree;
+import com.sun.source.tree.BinaryTree;
+import com.sun.source.tree.ClassTree;
+import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.ConditionalExpressionTree;
+import com.sun.source.tree.ExpressionStatementTree;
+import com.sun.source.tree.LiteralTree;
+import com.sun.source.tree.ParenthesizedTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.tree.TypeCastTree;
+import com.sun.source.tree.UnaryTree;
+import com.sun.source.util.TreePath;
+import com.sun.source.util.TreePathScanner;
+import io.github.riktigrefactor.java.Outcome;
+import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.analysis.Bindings;
+import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.analysis.Verification;
+import java.util.List;
+import java.util.Map;
+import javax.lang.model.SourceVersion;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+
+/**
+ * Moves a selected number, character, boolean or string literal to a new {@code static final} field at the top of the
+ * innermost class that contains it, and names the field in place of the literal.
+ */
+public final class ExtractConstant {
+    private ExtractConstant() {}
+
+    public static Outcome run(Map<String, String> sources, String file, int start, int end, String name) {
+        return run(sources, file, start, end, name, false);
+    }
+
+    /** The deliberately naive Extract Constant: no precondition checks and no verification. */
+    public static Outcome runNaive(Map<String, String> sources, String file, int start, int end, String name) {
+        return run(sources, file, start, end, name, true);
+    }
+
+    private static Outcome run(
+            Map<String, String> sources, String file, int start, int end, String name, boolean naive) {
+        Prepared prepared = Prepared.analyze(sources);
+        if (prepared.refusal() != null) {
+            return prepared.refusal();
+        }
+        Compilation compilation = prepared.compilation();
+        CompilationUnitTree unit = compilation.unitsByFile.get(file);
+        String text = sources.get(file);
+        if (unit == null || start < 0 || end > text.length() || start >= end) {
+            return refuse(RefusalCodes.INVALID_SELECTION, "The selection is not exactly one literal.", file, start, end);
+        }
+        TreePath[] found = new TreePath[1];
+        new TreePathScanner<Void, Void>() {
+            @Override
+            public Void scan(Tree tree, Void unused) {
+                if (tree == null) {
+                    return null;
+                }
+                long s = compilation.start(unit, tree);
+                long e = compilation.end(unit, tree);
+                if (s > start || e < end) {
+                    return null;
+                }
+                if (s == start && e == end && tree instanceof LiteralTree) {
+                    found[0] = new TreePath(getCurrentPath(), tree);
+                }
+                return super.scan(tree, unused);
+            }
+        }.scan(new TreePath(unit), null);
+        if (found[0] == null) {
+            return refuse(RefusalCodes.INVALID_SELECTION, "The selection is not exactly one literal.", file, start, end);
+        }
+        TreePath literal = found[0];
+        if (!naive) {
+            Outcome refusal = check(compilation, literal, name, file, start, end);
+            if (refusal != null) {
+                return refusal;
+            }
+        }
+        TreePath classPath = literal;
+        while (!(classPath.getLeaf() instanceof ClassTree)) {
+            classPath = classPath.getParentPath();
+        }
+        ClassTree enclosing = (ClassTree) classPath.getLeaf();
+        long classStart = compilation.start(unit, enclosing);
+        long insertAt = -1;
+        for (Tree member : enclosing.getMembers()) {
+            long memberStart = compilation.start(unit, member);
+            if (memberStart > classStart && compilation.end(unit, member) > memberStart) {
+                insertAt = memberStart;
+                break;
+            }
+        }
+        if (insertAt < 0) {
+            return refuse(RefusalCodes.TARGET_NOT_SUPPORTED, "The class has no member to put the constant before.", file, start, end);
+        }
+        int lineStart = text.lastIndexOf('\n', (int) insertAt - 1) + 1;
+        String indentation = text.substring(lineStart, (int) insertAt);
+        if (!indentation.isBlank()) {
+            return refuse(RefusalCodes.TARGET_NOT_SUPPORTED, "The first member of the class shares its line with other code.", file, start, end);
+        }
+        TypeMirror type = compilation.trees.getTypeMirror(literal);
+        String typeName = type.getKind().isPrimitive() ? type.toString() : "java.lang.String";
+        String declaration = indentation + "static final " + typeName + " " + name + " = "
+                + text.substring(start, end) + ";\n\n";
+        List<TextEdit> edits = List.of(
+                TextEdit.insert(file, lineStart, declaration), new TextEdit(file, start, end, name));
+        if (naive) {
+            return new Outcome.Success(edits, List.of());
+        }
+        Verification verification = Verification.verify(
+                compilation,
+                edits,
+                true,
+                error -> RefusalCodes.WOULD_INTRODUCE_ERRORS,
+                Verification.Mode.STRUCTURAL,
+                Bindings.Binding::binding);
+        if (verification.refusal != null) {
+            return new Outcome.Refused(verification.refusal);
+        }
+        return new Outcome.Success(edits, List.of());
+    }
+
+    private static Outcome check(
+            Compilation compilation, TreePath literal, String name, String file, int start, int end) {
+        LiteralTree tree = (LiteralTree) literal.getLeaf();
+        if (tree.getKind() == Tree.Kind.NULL_LITERAL) {
+            return refuse(RefusalCodes.TYPE_NOT_NAMEABLE, "The null literal has no type to give a constant.", file, start, end);
+        }
+        TypeMirror type = compilation.trees.getTypeMirror(literal);
+        boolean isString = type.toString().equals("java.lang.String");
+        if (!(type.getKind().isPrimitive() && type.getKind() != TypeKind.VOID) && !isString) {
+            return refuse(RefusalCodes.INVALID_SELECTION, "Only number, character, boolean and string literals can be extracted.", file, start, end);
+        }
+        if (!SourceVersion.isIdentifier(name) || SourceVersion.isKeyword(name) || name.equals("var")) {
+            return refuse(RefusalCodes.INVALID_IDENTIFIER, "'" + name + "' is not a valid name for a constant.", file, start, end);
+        }
+        for (var tokens : compilation.tokensByFile.values()) {
+            for (Token token : tokens) {
+                if (token.kind() == Token.Kind.IDENTIFIER && token.text().equals(name)) {
+                    return refuse(RefusalCodes.CONFLICTING_DECLARATION, "The name '" + name + "' is already used in the workspace.", file, start, end);
+                }
+            }
+        }
+        for (TreePath p = literal.getParentPath(); p != null; p = p.getParentPath()) {
+            if (p.getLeaf() instanceof AnnotationTree) {
+                return refuse(RefusalCodes.INVALID_SELECTION, "The literal is in an annotation.", file, start, end);
+            }
+            if (p.getLeaf() instanceof ClassTree klass) {
+                if (klass.getKind() == Tree.Kind.ENUM) {
+                    return refuse(RefusalCodes.TARGET_NOT_SUPPORTED, "Extracting into an enum is not supported.", file, start, end);
+                }
+                break;
+            }
+        }
+        Tree parent = literal.getParentPath().getLeaf();
+        if (parent instanceof ExpressionStatementTree) {
+            return refuse(RefusalCodes.INVALID_SELECTION, "The literal is a whole statement.", file, start, end);
+        }
+        if (parent instanceof UnaryTree || parent instanceof BinaryTree || parent instanceof ParenthesizedTree
+                || parent instanceof TypeCastTree || parent instanceof ConditionalExpressionTree) {
+            if (onlyLiterals(parent)) {
+                return refuse(
+                        RefusalCodes.CONSTANT_EXPRESSION,
+                        "The literal is part of a larger expression made only of literals, which the compiler may compute once.",
+                        file,
+                        start,
+                        end);
+            }
+        }
+        return null;
+    }
+
+    private static boolean onlyLiterals(Tree tree) {
+        boolean[] other = new boolean[1];
+        new com.sun.source.util.TreeScanner<Void, Void>() {
+            @Override
+            public Void visitIdentifier(com.sun.source.tree.IdentifierTree node, Void unused) {
+                other[0] = true;
+                return null;
+            }
+
+            @Override
+            public Void visitMethodInvocation(com.sun.source.tree.MethodInvocationTree node, Void unused) {
+                other[0] = true;
+                return null;
+            }
+
+            @Override
+            public Void visitMemberSelect(com.sun.source.tree.MemberSelectTree node, Void unused) {
+                other[0] = true;
+                return null;
+            }
+        }.scan(tree, null);
+        return !other[0];
+    }
+
+    private static Outcome refuse(String code, String message, String file, int start, int end) {
+        return Outcome.refuse(code, message, file, start, end);
+    }
+}

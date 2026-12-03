@@ -1,0 +1,9 @@
+{
+  "options": {
+    "duplicateAt": "2:16"
+  },
+  "spec": [
+    "Java §8.4 Method Declarations"
+  ],
+  "refuse": "invalid-selection"
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "size"
+  },
+  "refuse": "no-statement-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §14.9 The if Statement"
+  ]
+}

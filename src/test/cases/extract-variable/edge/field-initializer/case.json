@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "computed"
+  },
+  "refuse": "no-statement-context",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §8.3.2 Field Initialization"
+  ]
+}

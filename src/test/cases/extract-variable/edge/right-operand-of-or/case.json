@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "fallback"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.24 Conditional-Or Operator ||"
+  ]
+}

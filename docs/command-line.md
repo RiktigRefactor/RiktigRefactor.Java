@@ -19,6 +19,36 @@ Preview an Extract IIFE of the text from line 12, column 19 up to (not including
 riktig-java extract-iife --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30
 ```
 
+Preview an Extract constant of the literal at line 12, columns 19 to 21, as a field named `PRICE`:
+
+```shell
+riktig-java extract-constant --workspace . --file src/main/java/shop/Order.java --range 12:19-12:21 --name PRICE
+```
+
+Preview a Replace parameter with value for the parameter at line 12, column 30:
+
+```shell
+riktig-java replace-parameter-with-value --workspace . --file src/main/java/shop/Order.java --at 12:30
+```
+
+Preview a Remove dead assignment of the statement at line 12, column 9:
+
+```shell
+riktig-java remove-dead-assignment --workspace . --file src/main/java/shop/Order.java --at 12:9
+```
+
+Preview an Extract variable of the expression at line 12, columns 19 to 30, as a variable named `subtotal`:
+
+```shell
+riktig-java extract-variable --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30 --name subtotal
+```
+
+Group the parameters `width` and `height` of the method named at line 12, column 16 into a record `Size`, passed as `size`:
+
+```shell
+riktig-java extract-object-from-arguments --workspace . --file src/main/java/shop/Order.java --at 12:16 --parameters width,height --type-name Size --parameter-name size
+```
+
 Positions are 1-based, and columns count Unicode scalar values.
 
 - `--apply` writes the changes to disk.
@@ -31,10 +61,22 @@ Make a method static, with the cursor on its name or a call:
 riktig-java make-method-static --workspace . --file src/main/java/shop/Order.java --at 12:17
 ```
 
+Inline a local variable, with the cursor on its name or a use:
+
+```shell
+riktig-java inline-variable --workspace . --file src/main/java/shop/Order.java --at 12:17
+```
+
 Move a static member:
 
 ```shell
 riktig-java move-static-member --workspace . --file src/main/java/shop/Order.java --at 12:17 --target shop.Pricing
+```
+
+Remove an unused import, with the cursor on its line:
+
+```shell
+riktig-java remove-unused-import --workspace . --file src/main/java/shop/Order.java --at 3:1
 ```
 
 Move a static method to an instance method of its `order` parameter's class:
@@ -43,8 +85,38 @@ Move a static method to an instance method of its `order` parameter's class:
 riktig-java convert-to-instance-method --workspace . --file src/main/java/shop/Pricing.java --at 12:17 --receiver order
 ```
 
+Replace the assignments at the end of each branch of an `if` with returns, with the cursor on the `if`:
+
+```shell
+riktig-java return-from-each-branch --workspace . --file src/main/java/shop/Order.java --at 12:9
+```
+
+Turn the `if` at line 12, column 9 into a guard clause:
+
+```shell
+riktig-java introduce-guard-clause --workspace . --file src/main/java/shop/Order.java --at 12:9
+```
+
+Unroll a loop, with the cursor on it:
+
+```shell
+riktig-java unroll-loop --workspace . --file src/main/java/shop/Order.java --at 12:9
+```
+
+Inline a call of a static method, with the cursor on the call's name:
+
+```shell
+riktig-java inline-function --workspace . --file src/main/java/shop/Order.java --at 12:17
+```
+
+Replace a duplicate method (cursor on the method to keep, then a position inside the duplicate):
+
+```shell
+riktig-java replace-duplicate-method --workspace . --file src/main/java/shop/Order.java --at 12:17 --duplicate-at 20:17
+```
+
 The exit code is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
-The MCP server, batch mode, language server, and the specification's Extract object from arguments refactoring are not implemented yet.
+The MCP server, batch mode, and language server are not implemented yet.
 
 ## Java version
 

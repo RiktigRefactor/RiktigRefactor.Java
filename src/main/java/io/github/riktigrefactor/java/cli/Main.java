@@ -6,7 +6,19 @@ import io.github.riktigrefactor.java.analysis.Lexer;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
+import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
+import io.github.riktigrefactor.java.extractvariable.ExtractVariable;
+import io.github.riktigrefactor.java.inlinevariable.InlineVariable;
+import io.github.riktigrefactor.java.removedeadassignment.RemoveDeadAssignment;
+import io.github.riktigrefactor.java.introduceguardclause.IntroduceGuardClause;
+import io.github.riktigrefactor.java.unrollloop.UnrollLoop;
+import io.github.riktigrefactor.java.replaceparameter.ReplaceParameterWithValue;
+import io.github.riktigrefactor.java.replaceduplicate.ReplaceDuplicateMethod;
+import io.github.riktigrefactor.java.inlinefunction.InlineFunction;
+import io.github.riktigrefactor.java.extractobject.ExtractObjectFromArguments;
+import io.github.riktigrefactor.java.removeunusedimport.RemoveUnusedImport;
+import io.github.riktigrefactor.java.returnfromeachbranch.ReturnFromEachBranch;
 import io.github.riktigrefactor.java.makestatic.MakeMethodStatic;
 import io.github.riktigrefactor.java.movestatic.MoveStaticMember;
 import io.github.riktigrefactor.java.protocol.Json;
@@ -21,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -37,6 +50,20 @@ public final class Main {
               riktig-java move-static-member --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--json] [--commit-message]
               riktig-java convert-to-instance-method --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--json] [--commit-message]
               riktig-java make-method-static --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--json] [--commit-message]
+
+              riktig-java extract-constant --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --name NAME [--apply] [--json] [--commit-message]
+              riktig-java remove-unused-import --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java return-from-each-branch --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+
+              riktig-java extract-variable --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --name NAME [--apply] [--json] [--commit-message]
+              riktig-java inline-variable --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java remove-dead-assignment --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java introduce-guard-clause --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java unroll-loop --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java replace-parameter-with-value --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java replace-duplicate-method --workspace DIR --file FILE --at LINE:COLUMN --duplicate-at LINE:COLUMN [--duplicate-file FILE] [--apply] [--json] [--commit-message]
+              riktig-java inline-function --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java extract-object-from-arguments --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
 
             The workspace is a directory (or a build file in it) whose .java files are compiled together.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
@@ -148,6 +175,95 @@ public final class Main {
                         "Refactor: convert-to-instance-method java " + file + ":" + at.line() + ":" + at.column() + " "
                                 + receiver);
             }
+            case "extract-constant" -> {
+                String[] range = required(options, "--range").split("-", 2);
+                if (range.length != 2) {
+                    throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
+                }
+                String name = required(options, "--name");
+                outcome = ExtractConstant.run(
+                        workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
+                commit = new CommitMessage(
+                        ". r Extract constant " + name,
+                        "Behavior-preserving move of a literal to a static final field.",
+                        "Refactor: extract-constant java " + file + ":" + options.get("--range") + " " + name);
+            }
+            case "remove-unused-import" -> {
+                int cursor = offset(text, required(options, "--at"));
+                outcome = RemoveUnusedImport.run(workspace.sources(), file, cursor);
+                commit = new CommitMessage(
+                        ". r Remove unused import in " + file,
+                        "Behavior-preserving removal of an import that nothing uses.",
+                        "Refactor: remove-unused-import java " + file + ":" + options.get("--at"));
+            }
+            case "return-from-each-branch" -> {
+                int cursor = offset(text, required(options, "--at"));
+                outcome = ReturnFromEachBranch.run(workspace.sources(), file, cursor);
+                commit = new CommitMessage(
+                        ". r Return from each branch in " + file,
+                        "Behavior-preserving replacement of assignments at the end of each branch with returns.",
+                        "Refactor: return-from-each-branch java " + file + ":" + options.get("--at"));
+            }
+            case "extract-variable" -> {
+                String[] range = required(options, "--range").split("-", 2);
+                if (range.length != 2) {
+                    throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
+                }
+                String name = required(options, "--name");
+                outcome = ExtractVariable.run(
+                        workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
+                commit = commit("Extract variable " + name, "extract-variable", file, options.get("--range") + " " + name);
+            }
+            case "inline-variable" -> {
+                outcome = InlineVariable.run(workspace.sources(), file, offset(text, required(options, "--at")));
+                commit = commit("Inline variable " + nameAt(text, offset(text, options.get("--at"))), "inline-variable", file, options.get("--at"));
+            }
+            case "remove-dead-assignment" -> {
+                outcome = RemoveDeadAssignment.run(workspace.sources(), file, offset(text, required(options, "--at")));
+                commit = commit("Remove dead assignment in " + file, "remove-dead-assignment", file, options.get("--at"));
+            }
+            case "introduce-guard-clause" -> {
+                outcome = IntroduceGuardClause.run(workspace.sources(), file, offset(text, required(options, "--at")));
+                commit = commit("Introduce guard clause in " + file, "introduce-guard-clause", file, options.get("--at"));
+            }
+            case "unroll-loop" -> {
+                outcome = UnrollLoop.run(workspace.sources(), file, offset(text, required(options, "--at")));
+                commit = commit("Unroll loop in " + file, "unroll-loop", file, options.get("--at"));
+            }
+            case "replace-parameter-with-value" -> {
+                outcome = ReplaceParameterWithValue.run(workspace.sources(), file, offset(text, required(options, "--at")));
+                commit = commit("Replace parameter " + nameAt(text, offset(text, options.get("--at"))) + " with its value", "replace-parameter-with-value", file, options.get("--at"));
+            }
+            case "replace-duplicate-method" -> {
+                String duplicateFile = options.containsKey("--duplicate-file")
+                        ? workspace.relativeFile(options.get("--duplicate-file"))
+                        : file;
+                String duplicateText = workspace.sources().get(duplicateFile);
+                if (duplicateText == null) {
+                    throw new UsageException("The file " + duplicateFile + " is not a .java file in the workspace");
+                }
+                outcome = ReplaceDuplicateMethod.run(
+                        workspace.sources(),
+                        file,
+                        offset(text, required(options, "--at")),
+                        duplicateFile,
+                        offset(duplicateText, required(options, "--duplicate-at")));
+                commit = commit("Replace duplicate method with call of " + nameAt(text, offset(text, options.get("--at"))), "replace-duplicate-method", file, options.get("--at") + " " + options.get("--duplicate-at"));
+            }
+            case "inline-function" -> {
+                outcome = InlineFunction.run(workspace.sources(), file, offset(text, required(options, "--at")));
+                commit = commit("Inline " + nameAt(text, offset(text, options.get("--at"))), "inline-function", file, options.get("--at"));
+            }
+            case "extract-object-from-arguments" -> {
+                outcome = ExtractObjectFromArguments.run(
+                        workspace.sources(),
+                        file,
+                        offset(text, required(options, "--at")),
+                        List.of(required(options, "--parameters").split(",")),
+                        required(options, "--type-name"),
+                        required(options, "--parameter-name"));
+                commit = commit("Extract " + options.get("--type-name") + " from arguments", "extract-object-from-arguments", file, options.get("--at"));
+            }
             default -> throw new UsageException("Unknown command: " + command + "\n" + USAGE);
         }
 
@@ -182,6 +298,13 @@ public final class Main {
             }
         }
         return SUCCESS;
+    }
+
+    private static CommitMessage commit(String subject, String refactoring, String file, String location) {
+        return new CommitMessage(
+                ". r " + subject,
+                "Behavior-preserving " + refactoring.replace('-', ' ') + ".",
+                "Refactor: " + refactoring + " java " + file + ":" + location);
     }
 
     private static String nameAt(String text, int cursor) {

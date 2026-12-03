@@ -1,0 +1,17 @@
+{
+  "options": {
+    "parameters": [
+      "a",
+      "b"
+    ],
+    "typeName": "Point",
+    "parameterName": "point"
+  },
+  "spec": [
+    "Java §8.4.1 Formal Parameters",
+    "Java §15.12 Method Invocation Expressions",
+    "Java §15.13 Method Reference Expressions"
+  ],
+  "refuse": "unfollowable-reference",
+  "naiveShouldFail": true
+}

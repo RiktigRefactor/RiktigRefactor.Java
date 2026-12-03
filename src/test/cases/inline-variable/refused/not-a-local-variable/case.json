@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §8.3 Field Declarations"
+  ],
+  "refuse": "no-symbol"
+}

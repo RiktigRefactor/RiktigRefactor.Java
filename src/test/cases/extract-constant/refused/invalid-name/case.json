@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "class"
+  },
+  "refuse": "invalid-identifier",
+  "spec": [
+    "Java §3.9 Keywords"
+  ]
+}

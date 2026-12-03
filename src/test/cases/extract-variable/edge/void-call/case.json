@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "nothing"
+  },
+  "refuse": "invalid-selection",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.12 Method Invocation Expressions"
+  ]
+}

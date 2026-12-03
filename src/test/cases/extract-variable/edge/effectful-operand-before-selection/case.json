@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "later"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.7 Evaluation Order"
+  ]
+}

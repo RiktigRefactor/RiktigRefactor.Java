@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.17 Multiplicative Operators"
+  ],
+  "refuse": "evaluation-order"
+}

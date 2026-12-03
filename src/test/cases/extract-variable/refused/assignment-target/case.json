@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "target"
+  },
+  "refuse": "selection-is-variable",
+  "spec": [
+    "Java §15.26 Assignment Operators"
+  ]
+}

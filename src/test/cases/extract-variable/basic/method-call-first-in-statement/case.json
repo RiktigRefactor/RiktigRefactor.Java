@@ -1,0 +1,8 @@
+{
+  "options": {
+    "name": "trimmedLength"
+  },
+  "spec": [
+    "Java §15.12 Method Invocation Expressions"
+  ]
+}

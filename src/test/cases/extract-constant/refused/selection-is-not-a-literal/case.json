@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "TOTAL"
+  },
+  "refuse": "invalid-selection",
+  "spec": [
+    "Java §3.10 Literals"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "refuse": "invalid-selection",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §14.9 The if Statement",
+    "Java §14.17 The return Statement"
+  ]
+}

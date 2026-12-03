@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §3.7 Comments"
+  ],
+  "refuse": "comment-would-be-lost"
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "base"
+  },
+  "refuse": "conflicting-declaration",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §6.4 Shadowing and Obscuring"
+  ]
+}

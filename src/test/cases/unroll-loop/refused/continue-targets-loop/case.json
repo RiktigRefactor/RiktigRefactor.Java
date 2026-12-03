@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.16 The continue Statement"
+  ],
+  "refuse": "loop-exit",
+  "naiveShouldFail": true
+}

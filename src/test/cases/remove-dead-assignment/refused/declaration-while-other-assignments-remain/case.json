@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.4 Local Variable Declarations"
+  ],
+  "refuse": "variable-is-read",
+  "naiveShouldFail": true
+}

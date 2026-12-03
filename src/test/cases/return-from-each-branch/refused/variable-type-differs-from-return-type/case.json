@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §14.17 The return Statement"
+  ]
+}

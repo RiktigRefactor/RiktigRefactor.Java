@@ -1,0 +1,9 @@
+{
+  "options": {
+    "duplicateAt": "6:24"
+  },
+  "spec": [
+    "Java §8.4 Method Declarations",
+    "Java §6.6 Access Control"
+  ]
+}

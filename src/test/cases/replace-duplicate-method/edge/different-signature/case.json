@@ -1,0 +1,10 @@
+{
+  "options": {
+    "duplicateAt": "6:17"
+  },
+  "spec": [
+    "Java §8.4 Method Declarations"
+  ],
+  "refuse": "not-equivalent",
+  "naiveShouldFail": true
+}

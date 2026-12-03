@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.4 Local Variable Declarations"
+  ],
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true
+}

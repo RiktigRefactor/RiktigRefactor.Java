@@ -1,0 +1,11 @@
+{
+  "options": {
+    "name": "second"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.7 Evaluation Order",
+    "Java §15.12.4 Run-Time Evaluation of Method Invocation"
+  ]
+}

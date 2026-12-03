@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.12 Method Invocation Expressions",
+    "Java §5.1.2 Widening Primitive Conversion"
+  ],
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true
+}

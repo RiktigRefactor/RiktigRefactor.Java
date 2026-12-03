@@ -53,6 +53,22 @@ public final class RefusalCodes {
     public static final String METHOD_REFERENCE_SHAPE = "method-reference-shape";
     public static final String EVALUATION_ORDER = "evaluation-order";
     public static final String RECURSIVE_CALL_RECEIVER = "recursive-call-receiver";
+    public static final String IMPORT_IN_USE = "import-in-use";
+    public static final String IMPORT_USED_IN_DOCUMENTATION = "import-used-in-documentation";
+    public static final String COMMENT_WOULD_BE_LOST = "comment-would-be-lost";
+    public static final String NO_USES = "no-uses";
+    public static final String VARIABLE_IS_READ = "variable-is-read";
+    public static final String NOT_A_LOOP = "not-a-loop";
+    public static final String UNSUPPORTED_LOOP = "unsupported-loop";
+    public static final String LOOP_TOO_LONG = "loop-too-long";
+    public static final String LOOP_VARIABLE_ASSIGNED = "loop-variable-assigned";
+    public static final String LOOP_EXIT = "loop-exit";
+    public static final String NOT_EQUIVALENT = "not-equivalent";
+    public static final String NO_CALLS = "no-calls";
+    public static final String NOT_A_LITERAL = "not-a-literal";
+    public static final String DIFFERENT_VALUES = "different-values";
+    public static final String UNFOLLOWABLE_REFERENCE = "unfollowable-reference";
+    public static final String NOT_SIMPLE_BODY = "not-simple-body";
     public static final String INTERNAL_VERIFICATION_FAILED = "internal-verification-failed";
 
     private RefusalCodes() {}

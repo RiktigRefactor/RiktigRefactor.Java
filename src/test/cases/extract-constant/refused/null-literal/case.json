@@ -1,0 +1,9 @@
+{
+  "options": {
+    "name": "NOTHING"
+  },
+  "refuse": "type-not-nameable",
+  "spec": [
+    "Java §3.10.8 The Null Literal"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "duplicateAt": "10:19"
+  },
+  "spec": [
+    "Java §15.12 Method Invocation Expressions",
+    "Java §15.12.2 Compile-Time Step 2: Determine Method Signature"
+  ],
+  "refuse": "binding-would-change",
+  "naiveShouldFail": true
+}

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "import-in-use",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §7.5 Import Declarations"
+  ]
+}

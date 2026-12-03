@@ -1,0 +1,10 @@
+{
+  "options": {
+    "name": "CODE"
+  },
+  "refuse": "target-not-supported",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §8.9 Enum Classes"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §15.12 Method Invocation Expressions",
+    "Java §14.9 The if Statement"
+  ],
+  "refuse": "no-statement-context"
+}

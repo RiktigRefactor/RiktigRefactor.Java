@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java §8.4.1 Formal Parameters",
+    "Java §15.12 Method Invocation Expressions"
+  ],
+  "refuse": "different-values",
+  "naiveShouldFail": true
+}

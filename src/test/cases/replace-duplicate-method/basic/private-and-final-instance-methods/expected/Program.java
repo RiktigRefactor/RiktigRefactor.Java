@@ -1,0 +1,19 @@
+public class Program {
+    private int doubled(int value) {
+        return value * 2;
+    }
+
+    public final int tripled(int value) {
+        return value * 3;
+    }
+
+    int run() {
+        return doubled(4) + this.doubled(1) + doubled(1) + tripled(1);
+    }
+
+    public static void main(String[] args) {
+        if (new Program().run() != 15) {
+            throw new AssertionError();
+        }
+    }
+}

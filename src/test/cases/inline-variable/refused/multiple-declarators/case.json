@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.4 Local Variable Declarations"
+  ],
+  "refuse": "multiple-declarators"
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "duplicateAt": "7:20"
+  },
+  "spec": [
+    "Java §8.4 Method Declarations"
+  ],
+  "refuse": "target-not-supported"
+}

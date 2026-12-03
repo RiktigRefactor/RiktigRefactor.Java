@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.7 Labeled Statements"
+  ],
+  "refuse": "loop-exit"
+}

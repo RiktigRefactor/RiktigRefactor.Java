@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "no-statement-context",
+  "spec": [
+    "Java §14.9 The if Statement",
+    "Java §14.14 The for Statement"
+  ]
+}
