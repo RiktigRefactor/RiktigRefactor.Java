@@ -5,7 +5,7 @@
 [![Build and test](https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/workflows/build-and-test.yml)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
-Behavior-preserving refactorings for Java, built on the JDK's compiler API (`javax.tools` and `com.sun.source`).
+Built on the JDK's compiler API (`javax.tools` and `com.sun.source`).
 *Riktig* (Swedish/Norwegian) means correct.
 When the tool cannot prove a transformation is safe, it refuses with a clear reason instead of guessing.
 
