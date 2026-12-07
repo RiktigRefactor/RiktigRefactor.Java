@@ -13,7 +13,7 @@ Preview a rename as a diff:
 riktig-java rename --workspace . --file src/main/java/shop/Order.java --at 12:17 --new-name total
 ```
 
-Preview an Extract IIFE of the text from line 12, column 19 up to (not including) column 30:
+Preview an Extract Non-capturing Lambda / IIFE of the text from line 12, column 19 up to (not including) column 30:
 
 ```shell
 riktig-java extract-iife --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30

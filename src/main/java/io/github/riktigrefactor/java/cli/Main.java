@@ -137,7 +137,7 @@ public final class Main {
                 int end = offset(text, range[1]);
                 outcome = ExtractIife.run(workspace.sources(), file, start, end);
                 commit = new CommitMessage(
-                        ". r Extract IIFE in " + file,
+                        ". r Extract Non-capturing Lambda / IIFE in " + file,
                         "Behavior-preserving wrap in an immediately-invoked lambda.",
                         "Refactor: extract-iife java " + file + ":" + options.get("--range"));
             }

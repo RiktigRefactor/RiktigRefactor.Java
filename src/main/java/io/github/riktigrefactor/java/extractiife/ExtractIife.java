@@ -83,7 +83,7 @@ public final class ExtractIife {
         return run(sources, file, start, end, false);
     }
 
-    /** The deliberately naive Extract IIFE: wraps the selection with no precondition checks and no verification. */
+    /** The deliberately naive Extract Non-capturing Lambda / IIFE: wraps the selection with no precondition checks and no verification. */
     public static Outcome runNaive(Map<String, String> sources, String file, int start, int end) {
         return run(sources, file, start, end, true);
     }

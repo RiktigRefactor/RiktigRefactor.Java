@@ -16,7 +16,7 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
 
   * [What it can do](#what-it-can-do)
     * [Rename](#rename)
-    * [Extract IIFE](#extract-iife)
+    * [Extract Non-capturing Lambda / IIFE](#extract-non-capturing-lambda--iife)
     * [Make method static](#make-method-static)
     * [Move static member](#move-static-member)
     * [Convert static method to instance method](#convert-static-method-to-instance-method)
@@ -43,7 +43,7 @@ The tool has these refactorings:
 | Refactoring | Status |
 |---|:-:|
 | [Rename](docs/rename.md) | ⚪ |
-| [Extract IIFE](docs/extract-iife.md) | ⚪ |
+| [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | ⚪ |
 | [Make method static](docs/make-method-static.md) | ⚪ |
 | [Move static member](docs/move-static-member.md) | ⚪ |
 | [Convert to instance method](docs/convert-static-method-to-instance-method.md) | ⚪ |
@@ -103,9 +103,9 @@ class Order {
 
 See more details in [docs/rename.md](docs/rename.md).
 
-### Extract IIFE
+### Extract Non-capturing Lambda / IIFE
 
-Extract IIFE wraps a selected expression, or whole statements of one block, in an immediately-invoked lambda.
+Extract Non-capturing Lambda / IIFE wraps a selected expression, or whole statements of one block, in an immediately-invoked lambda.
 
 #### Before
 
