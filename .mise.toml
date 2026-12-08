@@ -1,5 +1,6 @@
 [tools]
 java = "microsoft-25"
+dotnet = "11.0.100"
 
 [tasks.build-and-test]
 description = "Compile and run all tests"
@@ -7,4 +8,11 @@ run = "bash ./mvnw --batch-mode --no-transfer-progress verify"
 
 [tasks.tidy-code]
 description = "Format the code"
-run = "bash ./mvnw --batch-mode --no-transfer-progress spotless:apply"
+run = [
+  "bash ./mvnw --batch-mode --no-transfer-progress spotless:apply",
+  { task = "mdsnippets" },
+]
+
+[tasks.mdsnippets]
+description = "Update snippets and the table of contents in markdown files"
+run = ["dotnet tool restore", "dotnet mdsnippets"]
