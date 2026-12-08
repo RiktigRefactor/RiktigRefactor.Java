@@ -8,12 +8,10 @@
 Built on the JDK's compiler API (`javax.tools` and `com.sun.source`).
 *Riktig* (Swedish/Norwegian) means correct.
 
-<!-- include: https://raw.githubusercontent.com/RiktigRefactor/.github/main/profile/about.include.md -->
-RiktigRefactor is a family of refactoring tools that always preserve behavior, including in weird edge cases, in untested code, and in very large and complicated code.
+RiktigRefactor is a family of refactoring tools that always preserve behavior, including in weird edge cases, in untested code, and in very large and complicated code.<!-- include: https://raw.githubusercontent.com/RiktigRefactor/.github/main/profile/about.include.md -->
 The bar: select an arbitrary chunk in the middle of a 10,000-line method, extract a new method, and ship to production without worry.
 
-When a tool cannot prove a transformation is safe, it refuses with a clear reason instead of guessing.
-<!-- endInclude -->
+When a tool cannot prove a transformation is safe, it refuses with a clear reason instead of guessing.<!-- endInclude -->
 
 This is the Java implementation of the [RiktigRefactor specification](https://github.com/RiktigRefactor/riktigrefactor.spec).
 
@@ -26,18 +24,18 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
     * [Make method static](#make-method-static)
     * [Move static member](#move-static-member)
     * [Convert static method to instance method](#convert-static-method-to-instance-method)
-    * [Extract constant](#extract-constant)
-    * [Extract variable](#extract-variable)
     * [Remove unused import](#remove-unused-import)
+    * [Extract constant](#extract-constant)
     * [Return from each branch](#return-from-each-branch)
-    * [Inline variable](#inline-variable)
     * [Remove dead assignment](#remove-dead-assignment)
-    * [Unroll loop](#unroll-loop)
     * [Introduce guard clause](#introduce-guard-clause)
+    * [Extract variable](#extract-variable)
     * [Replace parameter with value](#replace-parameter-with-value)
-    * [Extract object from arguments](#extract-object-from-arguments)
-    * [Replace duplicate method](#replace-duplicate-method)
+    * [Inline variable](#inline-variable)
+    * [Unroll loop](#unroll-loop)
     * [Inline function](#inline-function)
+    * [Replace duplicate method](#replace-duplicate-method)
+    * [Extract object from arguments](#extract-object-from-arguments)
   * [Using it](#using-it)
   * [Java version](#java-version)
   * [Building and testing](#building-and-testing)<!-- endToc -->
