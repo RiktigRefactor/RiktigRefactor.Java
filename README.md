@@ -46,28 +46,28 @@ The tool has these refactorings:
 
 | Refactoring | Status |
 |---|:-:|
-| [Rename](docs/rename.md) | ⚪ |
-| [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | ⚪ |
-| [Make method static](docs/make-method-static.md) | ⚪ |
-| [Move static member](docs/move-static-member.md) | ⚪ |
-| [Convert to instance method](docs/convert-static-method-to-instance-method.md) | ⚪ |
-| [Extract object from arguments](docs/extract-object-from-arguments.md) | ⚪ |
-| [Replace duplicate method](docs/replace-duplicate-method.md) | ⚪ |
-| [Replace parameter with value](docs/replace-parameter-with-value.md) | ⚪ |
-| [Return from each branch](docs/return-from-each-branch.md) | ⚪ |
-| [Unroll loop](docs/unroll-loop.md) | ⚪ |
-| [Extract constant](docs/extract-constant.md) | ⚪ |
-| [Extract variable](docs/extract-variable.md) | ⚪ |
-| [Inline function](docs/inline-function.md) | ⚪ |
-| [Inline variable](docs/inline-variable.md) | ⚪ |
-| [Remove dead assignment](docs/remove-dead-assignment.md) | ⚪ |
-| [Remove unused import](docs/remove-unused-import.md) | ⚪ |
-| [Introduce guard clause](docs/introduce-guard-clause.md) | ⚪ |
+| [Rename](docs/rename.md) | 🟡 |
+| [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | 🟡 |
+| [Make method static](docs/make-method-static.md) | 🟡 |
+| [Move static member](docs/move-static-member.md) | 🟡 |
+| [Convert to instance method](docs/convert-static-method-to-instance-method.md) | 🟡 |
+| [Extract object from arguments](docs/extract-object-from-arguments.md) | 🟡 |
+| [Replace duplicate method](docs/replace-duplicate-method.md) | 🟡 |
+| [Replace parameter with value](docs/replace-parameter-with-value.md) | 🟡 |
+| [Return from each branch](docs/return-from-each-branch.md) | 🟡 |
+| [Unroll loop](docs/unroll-loop.md) | 🟡 |
+| [Extract constant](docs/extract-constant.md) | 🟡 |
+| [Extract variable](docs/extract-variable.md) | 🟡 |
+| [Inline function](docs/inline-function.md) | 🟡 |
+| [Inline variable](docs/inline-variable.md) | 🟡 |
+| [Remove dead assignment](docs/remove-dead-assignment.md) | 🟡 |
+| [Remove unused import](docs/remove-unused-import.md) | 🟡 |
+| [Introduce guard clause](docs/introduce-guard-clause.md) | 🟡 |
 | Move to module level | N/A: Java has no module-level functions; use Move static member |
 | Move to module | N/A: Java has no modules of functions; use Move static member |
 | Extract generator | N/A: Java has no generator functions |
 
-✅ available · 🚧 in development · ⚪ prototype: may change behavior · ❌ not yet · N/A does not apply to Java
+✅ available · 🚧 in development · 🟡 prototype: may change behavior · ❌ not yet · N/A does not apply to Java
 
 ### Rename
 
