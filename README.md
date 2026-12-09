@@ -67,7 +67,7 @@ The tool has these refactorings:
 | Move to module | N/A: Java has no modules of functions; use Move static member |
 | Extract generator | N/A: Java has no generator functions |
 
-✅ available · 🚧 in development · 🟡 prototype: may change behavior · ❌ not yet · N/A does not apply to Java
+✅ available · 🚧 in development · 🟡 prototype: may change behavior of your program · ❌ not yet · N/A does not apply to Java
 
 ### Rename
 
