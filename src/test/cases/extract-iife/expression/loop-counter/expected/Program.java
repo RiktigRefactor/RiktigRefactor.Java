@@ -9,8 +9,8 @@ public class Program {
             interface Extracted { int apply(int[] valuesArg, int iArg); }
             squares[i] = ((Extracted) (valuesArg, iArg) -> valuesArg[iArg] * valuesArg[iArg]).apply(values, i);
         }
-        if (squares[2] != 9) {
-            throw new AssertionError();
+        if (!Arrays.equals(squares, new int[] {1, 4, 9})) {
+            throw new AssertionError(Arrays.toString(squares));
         }
     }
 }

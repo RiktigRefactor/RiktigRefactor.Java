@@ -8,8 +8,8 @@ public class Program {
         for (int i = 0; i < 3; i++) {
             squares[i] = /*[*/values[i] * values[i]/*]*/;
         }
-        if (squares[2] != 9) {
-            throw new AssertionError();
+        if (!Arrays.equals(squares, new int[] {1, 4, 9})) {
+            throw new AssertionError(Arrays.toString(squares));
         }
     }
 }
