@@ -1,6 +1,6 @@
 {
   "globs": ["**/*.md"],
-  "ignores": ["node_modules/**", "target/**", "src/test/cases/**"],
+  "ignores": [".claude/**", "node_modules/**", "target/**", "src/test/cases/**"],
   "config": {
     "MD003": false,
     "MD013": false,
