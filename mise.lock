@@ -7,6 +7,10 @@ backend = "core:dotnet"
 [[tools.java]]
 version = "microsoft-25.0.5.1"
 backend = "core:java"
+unsupported_platforms = [
+    "linux-arm64-musl",
+    "linux-x64-musl",
+]
 
 [tools.java."platforms.linux-arm64"]
 checksum = "sha256:b201ec22ca3a4333189ebbb3aef65362136961b12f96544559661f7962851c19"
