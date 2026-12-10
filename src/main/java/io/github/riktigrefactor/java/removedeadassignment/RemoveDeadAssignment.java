@@ -216,6 +216,6 @@ public final class RemoveDeadAssignment {
 
     private static boolean primitiveOrString(Compilation compilation, TreePath path) {
         var type = compilation.trees.getTypeMirror(path);
-        return type != null && (type.getKind().isPrimitive() || type.toString().equals("java.lang.String"));
+        return type != null && (type.getKind().isPrimitive() || "java.lang.String".equals(type.toString()));
     }
 }

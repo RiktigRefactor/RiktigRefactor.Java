@@ -174,7 +174,7 @@ public final class ReplaceDuplicateMethod {
                 compilation,
                 edits,
                 true,
-                error -> String.valueOf(error.getCode()).equals("compiler.err.report.access")
+                error -> "compiler.err.report.access".equals(String.valueOf(error.getCode()))
                         ? RefusalCodes.INACCESSIBLE
                         : RefusalCodes.WOULD_INTRODUCE_ERRORS,
                 Verification.Mode.STRUCTURAL,
@@ -303,10 +303,10 @@ public final class ReplaceDuplicateMethod {
                     out.append(':').append(node.toString().replaceAll("\\s+", ""));
                 }
                 TreePath current = new TreePath(getCurrentPath(), node);
-                Element element = (node instanceof com.sun.source.tree.IdentifierTree
+                Element element = node instanceof com.sun.source.tree.IdentifierTree
                                 || node instanceof MemberSelectTree
                                 || node instanceof MemberReferenceTree
-                                || node instanceof com.sun.source.tree.VariableTree)
+                                || node instanceof com.sun.source.tree.VariableTree
                         ? compilation.trees.getElement(current)
                         : null;
                 if (element != null) {

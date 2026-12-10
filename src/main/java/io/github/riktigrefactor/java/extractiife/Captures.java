@@ -90,7 +90,7 @@ final class Captures {
         var unit = compilation.unitsByFile.get(file);
         for (TreePath root : selection.roots()) {
             new TreePathScanner<Void, Void>() {
-                private int classDepth = 0;
+                private int classDepth;
 
                 @Override
                 public Void visitClass(ClassTree tree, Void unused) {

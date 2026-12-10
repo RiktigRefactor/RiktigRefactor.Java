@@ -6,7 +6,7 @@ Codes are stable, and messages may change.
 A new code is listed in the release notes.
 
 | Code | Meaning |
-|---|---|
+| --- | --- |
 | `input-has-errors` | The workspace does not compile, so the meaning of its names can't be known. |
 | `unicode-escape` | A file contains a Unicode escape (`\uXXXX`), which the tool does not support yet. |
 | `no-symbol` | There is no renameable symbol (or, for the method refactorings, no method) at the cursor. Remove dead assignment: the assigned name is not a local variable. Replace parameter with value: the cursor is not on a parameter of a method. Inline variable: the cursor is not on a local variable. Inline function: the cursor is not on the name of a call. Replace duplicate method: a position is not on a method. Extract object from arguments: the cursor is not on a method declaration. |

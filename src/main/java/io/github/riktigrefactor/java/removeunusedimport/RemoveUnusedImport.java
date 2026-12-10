@@ -57,7 +57,7 @@ public final class RemoveUnusedImport {
             Matcher comments = DOCUMENTATION_COMMENT.matcher(text);
             while (comments.find()) {
                 String comment = comments.group();
-                boolean mentions = simpleName.equals("*")
+                boolean mentions = "*".equals(simpleName)
                         ? DOCUMENTATION_REFERENCE.matcher(comment).find()
                         : Pattern.compile("\\b" + Pattern.quote(simpleName) + "\\b")
                                 .matcher(comment)

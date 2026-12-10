@@ -296,7 +296,7 @@ public final class Rename {
     }
 
     private static boolean isMainSignature(ExecutableElement method, String name) {
-        if (!name.equals("main") || method.getParameters().size() > 1) {
+        if (!"main".equals(name) || method.getParameters().size() > 1) {
             return false;
         }
         if (method.getParameters().isEmpty()) {
@@ -305,7 +305,7 @@ public final class Rename {
         TypeMirror type = method.getParameters().getFirst().asType();
         return type instanceof ArrayType array
                 && array.getComponentType().getKind() == TypeKind.DECLARED
-                && array.getComponentType().toString().equals("java.lang.String");
+                && "java.lang.String".equals(array.getComponentType().toString());
     }
 
     /**

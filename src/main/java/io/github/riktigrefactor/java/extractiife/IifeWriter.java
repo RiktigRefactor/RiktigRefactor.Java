@@ -273,7 +273,7 @@ final class IifeWriter {
         return new Outcome.Success(edits, List.of());
     }
 
-    private List<TypeMirror> parameterTypeMirrors = null;
+    private List<TypeMirror> parameterTypeMirrors;
 
     private List<TypeMirror> signatureTypesOfParameters() {
         if (parameterTypeMirrors == null) {
@@ -353,7 +353,7 @@ final class IifeWriter {
                                     .map(TypeMirror::toString)
                                     .collect(Collectors.joining(" & "))
                             : bound.toString();
-                    return bounds.equals("java.lang.Object") ? v.toString() : v + " extends " + bounds;
+                    return "java.lang.Object".equals(bounds) ? v.toString() : v + " extends " + bounds;
                 })
                 .collect(Collectors.joining(", ", "<", ">"));
     }
@@ -422,7 +422,7 @@ final class IifeWriter {
             type = type.replace("%" + (i + 1), parameters.get(i).toString());
         }
         type = type.replace("%R", returnType.toString());
-        String packageName = type.equals("Runnable") ? "java.lang." : "java.util.function.";
+        String packageName = "Runnable".equals(type) ? "java.lang." : "java.util.function.";
         return new String[] {packageName + type, parts[1]};
     }
 

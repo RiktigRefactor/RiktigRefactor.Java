@@ -418,7 +418,7 @@ public final class MakeMethodStatic {
                     if (call.getMethodSelect() instanceof MemberSelectTree select) {
                         TreePath receiverPath = new TreePath(new TreePath(path, select), select.getExpression());
                         String receiverText = support.textOf(callFile, select.getExpression());
-                        if (receiverText.equals("super") || receiverText.endsWith(".super")) {
+                        if ("super".equals(receiverText) || receiverText.endsWith(".super")) {
                             refuse(
                                     RefusalCodes.SUPER_ACCESS,
                                     "A call through `super` can't become a static call here.",
@@ -439,7 +439,7 @@ public final class MakeMethodStatic {
                                     "Store the receiver in a local initialized with `new`, or check it for null first.");
                             return;
                         }
-                        if (inBody && receiverText.equals("this")) {
+                        if (inBody && "this".equals(receiverText)) {
                             receiverText = receiverName;
                         }
                         long receiverStart = compilation.start(callUnit, select.getExpression());

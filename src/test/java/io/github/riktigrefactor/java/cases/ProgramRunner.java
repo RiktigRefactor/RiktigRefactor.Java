@@ -111,7 +111,7 @@ final class ProgramRunner {
             for (String className : classNames) {
                 Class<?> type = Class.forName(className, false, loader);
                 for (Method method : type.getDeclaredMethods()) {
-                    if (method.getName().equals("main")
+                    if ("main".equals(method.getName())
                             && Modifier.isStatic(method.getModifiers())
                             && Modifier.isPublic(method.getModifiers())
                             && method.getParameterCount() == 1

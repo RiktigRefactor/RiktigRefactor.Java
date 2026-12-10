@@ -78,7 +78,7 @@ public final class MemberMove {
                 if (element instanceof TypeElement type) {
                     if (type.getNestingKind() == NestingKind.TOP_LEVEL) {
                         if (!sourceFile.equals(targetFile)
-                                && !Support.packageOf(type).equals("java.lang")
+                                && !"java.lang".equals(Support.packageOf(type))
                                 && !Support.packageOf(type).equals(Support.packageOf(target))) {
                             importsToAdd.add(type.getQualifiedName().toString());
                         }

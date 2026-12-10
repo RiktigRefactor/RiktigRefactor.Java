@@ -78,7 +78,7 @@ public final class Main {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
-        if (args.length == 0 || args[0].equals("--help") || args[0].equals("help")) {
+        if (args.length == 0 || "--help".equals(args[0]) || "help".equals(args[0])) {
             out.print(USAGE);
             return args.length == 0 ? ERROR : SUCCESS;
         }

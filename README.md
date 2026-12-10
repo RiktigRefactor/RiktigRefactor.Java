@@ -45,7 +45,7 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
 The tool has these refactorings:
 
 | Refactoring | Status |
-|---|:-:|
+| --- | :-: |
 | [Rename](docs/rename.md) | 🟡 |
 | [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | 🟡 |
 | [Make method static](docs/make-method-static.md) | 🟡 |

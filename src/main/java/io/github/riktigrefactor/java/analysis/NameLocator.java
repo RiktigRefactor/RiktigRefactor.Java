@@ -37,7 +37,7 @@ public final class NameLocator {
             case TypeParameterTree parameter -> parameter.getName().toString();
             default -> null;
         };
-        if (name == null || name.isEmpty() || name.equals("<init>") || name.equals("this") || name.equals("super")) {
+        if (name == null || name.isEmpty() || "<init>".equals(name) || "this".equals(name) || "super".equals(name)) {
             return null;
         }
         return name;

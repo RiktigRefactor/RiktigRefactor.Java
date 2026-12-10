@@ -151,7 +151,7 @@ public final class ExtractConstant {
                     end);
         }
         TypeMirror type = compilation.trees.getTypeMirror(literal);
-        boolean isString = type.toString().equals("java.lang.String");
+        boolean isString = "java.lang.String".equals(type.toString());
         if (!(type.getKind().isPrimitive() && type.getKind() != TypeKind.VOID) && !isString) {
             return refuse(
                     RefusalCodes.INVALID_SELECTION,
@@ -160,7 +160,7 @@ public final class ExtractConstant {
                     start,
                     end);
         }
-        if (!SourceVersion.isIdentifier(name) || SourceVersion.isKeyword(name) || name.equals("var")) {
+        if (!SourceVersion.isIdentifier(name) || SourceVersion.isKeyword(name) || "var".equals(name)) {
             return refuse(
                     RefusalCodes.INVALID_IDENTIFIER,
                     "'" + name + "' is not a valid name for a constant.",

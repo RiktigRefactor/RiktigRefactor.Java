@@ -122,7 +122,7 @@ public final class ConvertToInstanceMethod {
         }
         receiverIndex = -1;
         for (int i = 0; i < method.getParameters().size(); i++) {
-            if (method.getParameters().get(i).getSimpleName().contentEquals(String.valueOf(receiverName))) {
+            if (method.getParameters().get(i).getSimpleName().contentEquals(receiverName)) {
                 receiverIndex = i;
             }
         }
@@ -190,7 +190,7 @@ public final class ConvertToInstanceMethod {
             return Outcome.refuse(
                     RefusalCodes.INVALID_RECEIVER, "The receiver parameter is a varargs parameter.", file, at, at);
         }
-        if (target.getTypeParameters().size() > 0) {
+        if (!target.getTypeParameters().isEmpty()) {
             return Outcome.refuse(
                     RefusalCodes.TYPE_PARAMETERS, "Moving into a generic class is not supported yet.", file, at, at);
         }
@@ -256,7 +256,7 @@ public final class ConvertToInstanceMethod {
         long modifiersStart = compilation.start(unit, declaration);
         Token staticToken = null;
         for (Token token : compilation.tokensByFile.get(file)) {
-            if (token.start() >= modifiersStart && token.text().equals("static")) {
+            if (token.start() >= modifiersStart && "static".equals(token.text())) {
                 staticToken = token;
                 break;
             }

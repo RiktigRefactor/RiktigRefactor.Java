@@ -73,9 +73,9 @@ public final class ExtractVariable {
             }
             if (!SourceVersion.isIdentifier(name)
                     || SourceVersion.isKeyword(name)
-                    || name.equals("var")
-                    || name.equals("yield")
-                    || name.equals("record")) {
+                    || "var".equals(name)
+                    || "yield".equals(name)
+                    || "record".equals(name)) {
                 return refuse(
                         RefusalCodes.INVALID_IDENTIFIER,
                         "'" + name + "' is not a valid variable name.",

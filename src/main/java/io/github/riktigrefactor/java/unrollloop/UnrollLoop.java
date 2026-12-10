@@ -229,7 +229,7 @@ public final class UnrollLoop {
             return "The counter must start at an integer literal.";
         }
         String type = declared.getType().toString();
-        if (!type.equals("int") && !type.equals("long")) {
+        if (!"int".equals(type) && !"long".equals(type)) {
             return "The counter must be an int or a long.";
         }
         if (!(forLoop.getCondition() instanceof BinaryTree condition)
@@ -271,7 +271,7 @@ public final class UnrollLoop {
             default -> to;
         };
         for (long v = from; up ? v <= limitValue : v >= limitValue; v += step1) {
-            values.add(Long.toString(v) + (type.equals("long") ? "L" : ""));
+            values.add(Long.toString(v) + ("long".equals(type) ? "L" : ""));
             if (values.size() > 1000) {
                 break;
             }

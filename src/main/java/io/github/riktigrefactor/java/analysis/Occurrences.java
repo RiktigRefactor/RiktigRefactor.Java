@@ -23,7 +23,7 @@ public final class Occurrences {
             String file = entry.getKey();
             CompilationUnitTree unit = entry.getValue();
             new TreePathScanner<Void, Void>() {
-                private String enclosingClassName = null;
+                private String enclosingClassName;
 
                 @Override
                 public Void visitClass(ClassTree tree, Void unused) {

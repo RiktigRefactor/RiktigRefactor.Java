@@ -393,8 +393,8 @@ public final class ExtractObjectFromArguments {
         for (String name : List.of(typeName, parameterName)) {
             if (!SourceVersion.isIdentifier(name)
                     || SourceVersion.isKeyword(name)
-                    || name.equals("var")
-                    || name.equals("record")) {
+                    || "var".equals(name)
+                    || "record".equals(name)) {
                 return refuse(RefusalCodes.INVALID_IDENTIFIER, "'" + name + "' is not a valid name.", file, at);
             }
         }
