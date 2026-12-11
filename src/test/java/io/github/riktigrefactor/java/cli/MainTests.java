@@ -42,6 +42,21 @@ class MainTests {
     }
 
     @Test
+    void skillPrintsTheSkillMarkdown() throws IOException {
+        Result result = run("skill");
+        assertEquals(0, result.exitCode(), result.err());
+        assertTrue(result.out().startsWith("---\nname: riktig-java\ndescription: "), result.out());
+        assertTrue(result.out().contains("\n# riktig-java\n"), result.out());
+    }
+
+    @Test
+    void helpTellsAiAgentsToRunTheSkillCommand() throws IOException {
+        Result result = run("--help");
+        assertEquals(0, result.exitCode(), result.err());
+        assertTrue(result.out().endsWith("AI agents: run `riktig-java skill` for instructions on using this tool.\n"));
+    }
+
+    @Test
     void renamePrintsADiff() throws IOException {
         Result result = run(
                 "rename",

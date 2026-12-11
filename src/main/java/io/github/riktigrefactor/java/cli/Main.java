@@ -29,6 +29,7 @@ import io.github.riktigrefactor.java.returnfromeachbranch.ReturnFromEachBranch;
 import io.github.riktigrefactor.java.unrollloop.UnrollLoop;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -65,9 +66,13 @@ public final class Main {
               riktig-java inline-function --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
               riktig-java extract-object-from-arguments --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
 
+              riktig-java skill
+
             The workspace is a directory (or a build file in it) whose .java files are compiled together.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
+
+            AI agents: run `riktig-java skill` for instructions on using this tool.
             """;
     private static final Set<String> FLAGS = Set.of("--apply", "--json", "--commit-message");
 
@@ -81,6 +86,10 @@ public final class Main {
         if (args.length == 0 || "--help".equals(args[0]) || "help".equals(args[0])) {
             out.print(USAGE);
             return args.length == 0 ? ERROR : SUCCESS;
+        }
+        if ("skill".equals(args[0]) && args.length == 1) {
+            out.print(skillText());
+            return SUCCESS;
         }
         Map<String, String> options = new HashMap<>();
         for (int i = 1; i < args.length; i++) {
@@ -102,6 +111,14 @@ public final class Main {
         } catch (IOException e) {
             err.println("Error: " + e.getMessage());
             return ERROR;
+        }
+    }
+
+    private static String skillText() {
+        try (var skill = Main.class.getResourceAsStream("/SKILL.md")) {
+            return new String(skill.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
