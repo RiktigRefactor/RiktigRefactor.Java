@@ -176,4 +176,48 @@ class MainTests {
         assertEquals(2, result.exitCode());
         assertTrue(result.err().contains("Missing.java"));
     }
+
+    @Test
+    void reportIssuePrintsADraftIssueBody() {
+        assertEquals("""
+                <!--
+                Report a problem with riktig-java 1.2.3 at
+                https://github.com/RiktigRefactor/RiktigRefactor.Java/issues/new/choose
+                or file this text with:
+                gh issue create --repo RiktigRefactor/RiktigRefactor.Java --title "<one-line summary>" --body-file <this file>
+
+                Before filing:
+                - Cut the case down to a small standalone program that still shows the problem.
+                - Leave out code you may not share.
+                - AI agents: show the person the complete issue text, and file it only with their approval.
+                -->
+
+                ### What kind of problem
+
+                <!-- Behavior change or wrong output, wrong or unhelpful refusal, or crash. -->
+
+                ### Tool and environment
+
+                riktig-java 1.2.3
+                Windows 10.0.26300
+                Java 25.0.1
+
+                ### Command or request
+
+                ### Minimal input
+
+                ### What happened
+
+                ### What you expected
+                """, Main.issueDraft("1.2.3", "Windows 10.0.26300", "Java 25.0.1"));
+    }
+
+    @Test
+    void reportIssueCommandPrintsTheDraftAndExitsWithSuccess() throws IOException {
+        Result result = run("report-issue");
+        assertEquals(0, result.exitCode(), result.err());
+        assertTrue(result.out().startsWith("<!--\nReport a problem with riktig-java "), result.out());
+        assertTrue(result.out().contains("### Tool and environment\n\nriktig-java "), result.out());
+        assertEquals("", result.err());
+    }
 }

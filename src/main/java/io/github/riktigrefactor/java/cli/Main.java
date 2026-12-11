@@ -68,13 +68,17 @@ public final class Main {
 
               riktig-java skill
               riktig-java install
+              riktig-java report-issue
 
             The workspace is a directory (or a build file in it) whose .java files are compiled together.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
 
             AI agents: run `riktig-java skill` for instructions on using this tool.
+            report-issue prints a draft issue body to fill in and file; it sends nothing.
             """;
+    private static final String TOOL_NAME = "riktig-java";
+    private static final String REPOSITORY = "RiktigRefactor/RiktigRefactor.Java";
     private static final Set<String> FLAGS = Set.of("--apply", "--json", "--commit-message");
 
     private Main() {}
@@ -96,6 +100,21 @@ public final class Main {
             out.print(InstallInstructions.from(skillText()));
             return SUCCESS;
         }
+        if ("report-issue".equals(args[0]) && args.length == 1) {
+            out.print(issueDraft(toolVersion(), osDescription(), runtimeDescription()));
+            return SUCCESS;
+        }
+        try {
+            return runCommand(args, out, err);
+        } catch (RuntimeException e) {
+            e.printStackTrace(err);
+            err.println("This is a bug in " + TOOL_NAME + " " + toolVersion() + ". To report it, run: " + TOOL_NAME
+                    + " report-issue");
+            return REFUSED;
+        }
+    }
+
+    private static int runCommand(String[] args, PrintStream out, PrintStream err) {
         Map<String, String> options = new HashMap<>();
         for (int i = 1; i < args.length; i++) {
             if (FLAGS.contains(args[i])) {
@@ -344,6 +363,53 @@ public final class Main {
             }
         }
         return SUCCESS;
+    }
+
+    static String issueDraft(String version, String operatingSystem, String runtime) {
+        return """
+                <!--
+                Report a problem with %1$s %2$s at
+                https://github.com/%5$s/issues/new/choose
+                or file this text with:
+                gh issue create --repo %5$s --title "<one-line summary>" --body-file <this file>
+
+                Before filing:
+                - Cut the case down to a small standalone program that still shows the problem.
+                - Leave out code you may not share.
+                - AI agents: show the person the complete issue text, and file it only with their approval.
+                -->
+
+                ### What kind of problem
+
+                <!-- Behavior change or wrong output, wrong or unhelpful refusal, or crash. -->
+
+                ### Tool and environment
+
+                %1$s %2$s
+                %3$s
+                %4$s
+
+                ### Command or request
+
+                ### Minimal input
+
+                ### What happened
+
+                ### What you expected
+                """.formatted(TOOL_NAME, version, operatingSystem, runtime, REPOSITORY);
+    }
+
+    private static String toolVersion() {
+        String version = Main.class.getPackage().getImplementationVersion();
+        return version == null ? "unknown" : version;
+    }
+
+    private static String osDescription() {
+        return System.getProperty("os.name") + " " + System.getProperty("os.version");
+    }
+
+    private static String runtimeDescription() {
+        return "Java " + System.getProperty("java.version");
     }
 
     private static CommitMessage commit(String subject, String refactoring, String file, String location) {

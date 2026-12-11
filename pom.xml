@@ -147,6 +147,7 @@
         <configuration>
           <archive>
             <manifest>
+              <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
               <mainClass>io.github.riktigrefactor.java.cli.Main</mainClass>
             </manifest>
           </archive>
