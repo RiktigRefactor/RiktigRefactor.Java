@@ -38,6 +38,7 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
     * [Extract object from arguments](#extract-object-from-arguments)
   * [Using it](#using-it)
   * [Java version](#java-version)
+  * [Reporting issues](#reporting-issues)
   * [Building and testing](#building-and-testing)<!-- endToc -->
 
 ## What it can do
@@ -531,6 +532,14 @@ See [the command line](docs/command-line.md) for the options, exit codes and ref
 
 The tool targets Java 25, the newest JDK available where it is developed, and analyzes code as the running JDK's compiler does.
 The specification asks for the latest stable language version; moving to it is planned.
+
+## Reporting issues
+
+Report a problem at [github.com/RiktigRefactor/RiktigRefactor.Java/issues/new/choose](https://github.com/RiktigRefactor/RiktigRefactor.Java/issues/new/choose): changed behavior or output that does not compile, a refusal that looks wrong or whose suggested next step did not help, or a crash.
+Run `riktig-java report-issue` to print a draft issue body with the version and environment filled in.
+It sends nothing, so you decide what leaves your machine.
+Cut the case down to a small standalone program, leave out code you may not share, and file the draft with `gh issue create --repo RiktigRefactor/RiktigRefactor.Java --title "..." --body-file FILE`.
+An AI agent should show you the complete text and file it only with your approval.
 
 ## Building and testing
 

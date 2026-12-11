@@ -115,6 +115,12 @@ Replace a duplicate method (cursor on the method to keep, then a position inside
 riktig-java replace-duplicate-method --workspace . --file src/main/java/shop/Order.java --at 12:17 --duplicate-at 20:17
 ```
 
+Print a draft issue body, with the version and environment filled in, for you or an AI agent to complete and file (it sends nothing):
+
+```shell
+riktig-java report-issue
+```
+
 The exit code is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
 The MCP server, batch mode, and language server are not implemented yet.
 
