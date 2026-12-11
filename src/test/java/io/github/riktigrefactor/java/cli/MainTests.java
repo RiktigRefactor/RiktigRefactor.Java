@@ -50,6 +50,28 @@ class MainTests {
     }
 
     @Test
+    void installPrintsInstructionsToInstallAStubSkillThatRunsTheSkillCommand() throws IOException {
+        Result result = run("install");
+        assertEquals(0, result.exitCode(), result.err());
+        assertEquals("""
+                # Install the riktig-java skill
+
+                1. Ask the user: install it for this directory only, or globally?
+                1. Install a skill named `riktig-java`, the way you (the AI agent) do it.
+                   Use everything below the line as its contents.
+
+                ---
+
+                ---
+                name: riktig-java
+                description: Use when renaming, extracting, inlining, or moving Java code. riktig-java makes behavior-preserving refactorings, or refuses.
+                ---
+
+                Run `riktig-java skill` and follow what it prints.
+                """, result.out().replace("\r\n", "\n"));
+    }
+
+    @Test
     void helpTellsAiAgentsToRunTheSkillCommand() throws IOException {
         Result result = run("--help");
         assertEquals(0, result.exitCode(), result.err());

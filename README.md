@@ -522,7 +522,8 @@ It does not read Maven or Gradle builds yet, so code that depends on libraries i
 riktig-java rename --workspace . --file src/main/java/shop/Order.java --at 12:17 --new-name total
 ```
 
-`riktig-java skill` prints the instructions for AI agents (`SKILL.md`); have your agent run it before it uses the tool.
+`riktig-java install` prints instructions for your AI agent to install a `riktig-java` skill, so it knows to use the tool; give them to your agent.
+The skill runs `riktig-java skill`, which prints the instructions for AI agents (`SKILL.md`) that match the installed version.
 
 See [the command line](docs/command-line.md) for the options, exit codes and refusal codes.
 

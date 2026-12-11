@@ -67,6 +67,7 @@ public final class Main {
               riktig-java extract-object-from-arguments --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
 
               riktig-java skill
+              riktig-java install
 
             The workspace is a directory (or a build file in it) whose .java files are compiled together.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
@@ -89,6 +90,10 @@ public final class Main {
         }
         if ("skill".equals(args[0]) && args.length == 1) {
             out.print(skillText());
+            return SUCCESS;
+        }
+        if ("install".equals(args[0]) && args.length == 1) {
+            out.print(InstallInstructions.from(skillText()));
             return SUCCESS;
         }
         Map<String, String> options = new HashMap<>();
