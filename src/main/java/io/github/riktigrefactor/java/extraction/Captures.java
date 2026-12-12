@@ -1,24 +1,21 @@
 package io.github.riktigrefactor.java.extraction;
 
-import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.ClassTree;
-import com.sun.source.tree.CompoundAssignmentTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.NewClassTree;
-import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.ThrowTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.TryTree;
-import com.sun.source.tree.UnaryTree;
 import com.sun.source.tree.UnionTypeTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Support;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -143,7 +140,7 @@ public final class Captures {
                         outerLocals
                                 .computeIfAbsent(variable, v -> new ArrayList<>())
                                 .add(start);
-                        if (isWrite(path)) {
+                        if (Support.isWrite(path)) {
                             written.add(variable);
                         }
                     } else if (classDepth == 0 && isInstanceMember(element)) {
@@ -177,27 +174,6 @@ public final class Captures {
         return declaration != null
                 && compilation.fileOfUnit.get(declaration.getCompilationUnit()).equals(file)
                 && selection.contains(compilation.start(declaration.getCompilationUnit(), declaration.getLeaf()));
-    }
-
-    public static boolean isWrite(TreePath path) {
-        Tree tree = path.getLeaf();
-        TreePath parent = path.getParentPath();
-        // A variable in parentheses is still the variable: (x) = 1 and (x)++ assign x.
-        while (parent.getLeaf() instanceof ParenthesizedTree) {
-            tree = parent.getLeaf();
-            parent = parent.getParentPath();
-        }
-        return switch (parent.getLeaf()) {
-            case AssignmentTree assignment -> assignment.getVariable() == tree;
-            case CompoundAssignmentTree assignment -> assignment.getVariable() == tree;
-            case UnaryTree unary ->
-                unary.getExpression() == tree
-                        && switch (unary.getKind()) {
-                            case PREFIX_INCREMENT, PREFIX_DECREMENT, POSTFIX_INCREMENT, POSTFIX_DECREMENT -> true;
-                            default -> false;
-                        };
-            default -> false;
-        };
     }
 
     /** Whether an exception from the selection could reach code in the same method that reads a written local. */

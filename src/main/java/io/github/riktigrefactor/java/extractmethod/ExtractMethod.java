@@ -22,6 +22,7 @@ import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
@@ -304,7 +305,7 @@ public final class ExtractMethod {
                             && element != null
                             && element.getKind() == ElementKind.FIELD
                             && element.getModifiers().contains(Modifier.FINAL)
-                            && Captures.isWrite(getCurrentPath())) {
+                            && Support.isWrite(getCurrentPath())) {
                         refusal[0] = refuse(
                                 RefusalCodes.ASSIGNS_FINAL_FIELD,
                                 "The selection assigns the final field '" + element.getSimpleName()
