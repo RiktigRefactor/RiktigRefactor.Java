@@ -12,6 +12,7 @@ import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Scope;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
@@ -31,12 +32,15 @@ import io.github.riktigrefactor.java.extraction.TypeVariables;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.lang.model.SourceVersion;
+import javax.lang.model.element.AnnotationMirror;
+import javax.lang.model.element.AnnotationValue;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
@@ -724,7 +728,20 @@ public final class ExtractMethod {
         String bodyIndentation = memberIndentation + indentationStep(method, memberIndentation);
         String selectionIndentation = indentationOfLineAt(selection.start());
 
-        StringBuilder header = new StringBuilder(memberIndentation).append("private ");
+        StringBuilder header = new StringBuilder(memberIndentation);
+        List<String> suppressedWarnings = warningsSuppressedAtTheSelection();
+        if (!suppressedWarnings.isEmpty()) {
+            header.append("@SuppressWarnings(")
+                    .append(suppressedWarnings.size() == 1 ? "" : "{")
+                    .append(suppressedWarnings.stream()
+                            .map(w -> '"' + w.replace("\\", "\\\\").replace("\"", "\\\"") + '"')
+                            .collect(Collectors.joining(", ")))
+                    .append(suppressedWarnings.size() == 1 ? "" : "}")
+                    .append(')')
+                    .append(lineBreak)
+                    .append(memberIndentation);
+        }
+        header.append("private ");
         if (!instanceMethod) {
             header.append("static ");
         }
@@ -903,6 +920,48 @@ public final class ExtractMethod {
             }
             default -> {}
         }
+    }
+
+    /**
+     * The warnings that the enclosing method, or a declaration of a local that contains the selection, suppresses: the
+     * new method suppresses them too, so a build that treats warnings as errors still compiles. A {@code @Deprecated}
+     * method suppresses the warnings for the deprecated code it uses.
+     */
+    private List<String> warningsSuppressedAtTheSelection() {
+        Set<String> warnings = new LinkedHashSet<>();
+        for (TreePath path = selection.roots().getFirst().getParentPath();
+                path != null && path != enclosingMethod.getParentPath();
+                path = path.getParentPath()) {
+            if (!(path.getLeaf() instanceof MethodTree || path.getLeaf() instanceof VariableTree)) {
+                continue;
+            }
+            Element declaration = compilation.trees.getElement(path);
+            if (declaration == null) {
+                continue;
+            }
+            for (AnnotationMirror annotation : declaration.getAnnotationMirrors()) {
+                String type = ((TypeElement) annotation.getAnnotationType().asElement())
+                        .getQualifiedName()
+                        .toString();
+                if (type.equals("java.lang.Deprecated")) {
+                    warnings.add("deprecation");
+                }
+                if (!type.equals("java.lang.SuppressWarnings")) {
+                    continue;
+                }
+                for (var value : annotation.getElementValues().values()) {
+                    if (value.getValue() instanceof List<?> values) {
+                        for (Object warning : values) {
+                            if (warning instanceof AnnotationValue annotationValue
+                                    && annotationValue.getValue() instanceof String text) {
+                                warnings.add(text);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return new ArrayList<>(warnings);
     }
 
     /** Whether the type, or a type it is made of, is annotated, such as {@code List<@Nullable String>}. */

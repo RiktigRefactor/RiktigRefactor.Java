@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §9.6.4.5 @SuppressWarnings",
+    "Java §9.6.4.6 @Deprecated"
+  ],
+  "notes": "The new method suppresses the warnings that the enclosing method and the declaration around the selection suppress, and a deprecated enclosing method suppresses deprecation warnings, so a build that treats warnings as errors still compiles."
+}
