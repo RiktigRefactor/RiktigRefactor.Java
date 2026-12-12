@@ -51,6 +51,34 @@ final class ReadmeExamples {
         }
     }
 
+    static final class ExtractMethodBefore {
+        // begin-snippet: extract-method-before
+        class Order {
+            int total(int price, int qty) {
+                int total = price * qty + 1;
+                return total;
+            }
+        }
+
+        // end-snippet
+    }
+
+    static final class ExtractMethodAfter {
+        // begin-snippet: extract-method-after
+        class Order {
+            int total(int price, int qty) {
+                int total = subtotal(price, qty) + 1;
+                return total;
+            }
+
+            private static int subtotal(int price, int qty) {
+                return price * qty;
+            }
+        }
+
+        // end-snippet
+    }
+
     static final class MakeMethodStaticBefore {
         // begin-snippet: make-method-static-before
         class Order {

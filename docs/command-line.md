@@ -19,6 +19,12 @@ Preview an Extract Non-capturing Lambda / IIFE of the text from line 12, column 
 riktig-java extract-iife --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30
 ```
 
+Preview an Extract Method of the same text, as a method named `subtotal`:
+
+```shell
+riktig-java extract-method --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30 --new-name subtotal
+```
+
 Preview an Extract constant of the literal at line 12, columns 19 to 21, as a field named `PRICE`:
 
 ```shell
