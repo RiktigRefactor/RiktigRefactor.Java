@@ -52,6 +52,9 @@ public final class Captures {
     /** The start of every `super` that means the superclass of the class the selection is in. */
     public final List<Integer> superUses = new ArrayList<>();
 
+    /** The name of every instance member of an enclosing instance (not of `this`) that the selection uses unqualified. */
+    public final List<String> outerInstanceMembers = new ArrayList<>();
+
     public Element thisElement;
     public String refusalCode;
     public String refusalMessage;
@@ -146,10 +149,7 @@ public final class Captures {
                         if (enclosingClass != null && isInheritedBy(element, enclosingClass)) {
                             implicitMembers.add(start);
                         } else {
-                            refuse(
-                                    RefusalCodes.OUTER_INSTANCE_ACCESS,
-                                    "The selection uses '" + tree.getName()
-                                            + "', a member of an enclosing instance, which can't be passed in as a parameter.");
+                            outerInstanceMembers.add(tree.getName().toString());
                         }
                     }
                     return null;

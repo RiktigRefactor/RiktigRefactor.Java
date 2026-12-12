@@ -69,6 +69,12 @@ public final class ExtractIife {
                 return refuse(
                         RefusalCodes.SUPER_ACCESS, "The selection uses `super`, which a parameter can't stand for.");
             }
+            if (!captures.outerInstanceMembers.isEmpty()) {
+                return refuse(
+                        RefusalCodes.OUTER_INSTANCE_ACCESS,
+                        "The selection uses '" + captures.outerInstanceMembers.getFirst()
+                                + "', a member of an enclosing instance, which can't be passed in as a parameter.");
+            }
         }
         IifeWriter writer = new IifeWriter(compilation, file, selection, captures, naive);
         Outcome generated = writer.write();

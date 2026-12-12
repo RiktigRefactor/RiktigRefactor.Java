@@ -19,7 +19,11 @@ public final class TypeVariables {
 
     /** The declaration of the type variables the types mention, with their bounds, such as {@code <T extends Number>}; empty when they mention none. */
     public static String declaration(List<TypeMirror> types) {
-        List<TypeVariable> variables = mentionedIn(types);
+        return declarationOf(mentionedIn(types));
+    }
+
+    /** The declaration of the given type variables, with their bounds; empty when there are none. */
+    public static String declarationOf(List<TypeVariable> variables) {
         if (variables.isEmpty()) {
             return "";
         }
