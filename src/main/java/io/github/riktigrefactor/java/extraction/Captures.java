@@ -1,4 +1,4 @@
-package io.github.riktigrefactor.java.extractiife;
+package io.github.riktigrefactor.java.extraction;
 
 import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.ClassTree;
@@ -34,8 +34,8 @@ import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 
 /** What the selection uses from outside: locals (and which it writes), the receiver, and checked exceptions. */
-final class Captures {
-    static final Set<ElementKind> LOCAL_KINDS = Set.of(
+public final class Captures {
+    public static final Set<ElementKind> LOCAL_KINDS = Set.of(
             ElementKind.LOCAL_VARIABLE,
             ElementKind.PARAMETER,
             ElementKind.EXCEPTION_PARAMETER,
@@ -43,15 +43,15 @@ final class Captures {
             ElementKind.BINDING_VARIABLE);
 
     /** Outer locals in order of first use, with the start of every identifier that uses them. */
-    final Map<VariableElement, List<Integer>> outerLocals = new LinkedHashMap<>();
+    public final Map<VariableElement, List<Integer>> outerLocals = new LinkedHashMap<>();
 
-    final Set<VariableElement> written = new LinkedHashSet<>();
-    final List<Integer> explicitThis = new ArrayList<>();
-    final List<Integer> implicitMembers = new ArrayList<>();
-    Element thisElement;
-    String refusalCode;
-    String refusalMessage;
-    TypeElement enclosingClass;
+    public final Set<VariableElement> written = new LinkedHashSet<>();
+    public final List<Integer> explicitThis = new ArrayList<>();
+    public final List<Integer> implicitMembers = new ArrayList<>();
+    public Element thisElement;
+    public String refusalCode;
+    public String refusalMessage;
+    public TypeElement enclosingClass;
 
     private final Compilation compilation;
     private final String file;
@@ -63,11 +63,11 @@ final class Captures {
         this.selection = selection;
     }
 
-    boolean usesThis() {
+    public boolean usesThis() {
         return !explicitThis.isEmpty() || !implicitMembers.isEmpty();
     }
 
-    static Captures analyze(Compilation compilation, String file, Selection selection) {
+    public static Captures analyze(Compilation compilation, String file, Selection selection) {
         Captures captures = new Captures(compilation, file, selection);
         captures.scan();
         return captures;
@@ -169,14 +169,14 @@ final class Captures {
                 compilation.types.erasure(member.getEnclosingElement().asType()));
     }
 
-    boolean isDeclaredInsideSelection(Element element) {
+    public boolean isDeclaredInsideSelection(Element element) {
         TreePath declaration = compilation.trees.getPath(element);
         return declaration != null
                 && compilation.fileOfUnit.get(declaration.getCompilationUnit()).equals(file)
                 && selection.contains(compilation.start(declaration.getCompilationUnit(), declaration.getLeaf()));
     }
 
-    static boolean isWrite(TreePath path) {
+    public static boolean isWrite(TreePath path) {
         Tree tree = path.getLeaf();
         return switch (path.getParentPath().getLeaf()) {
             case AssignmentTree assignment -> assignment.getVariable() == tree;
@@ -192,7 +192,7 @@ final class Captures {
     }
 
     /** Whether an exception from the selection could reach code in the same method that reads a written local. */
-    boolean isInsideTry() {
+    public boolean isInsideTry() {
         for (TreePath path = selection.roots().getFirst().getParentPath(); path != null; path = path.getParentPath()) {
             Tree leaf = path.getLeaf();
             if (leaf instanceof MethodTree || leaf instanceof LambdaExpressionTree || leaf instanceof ClassTree) {
@@ -223,7 +223,7 @@ final class Captures {
      * The checked exceptions the selection can throw, outside nested lambdas and classes, less those it catches
      * itself; null if a thrown type is a type variable or a resource's close method can't be found.
      */
-    List<TypeMirror> thrownCheckedExceptions() {
+    public List<TypeMirror> thrownCheckedExceptions() {
         List<TypeMirror> thrown = new ArrayList<>();
         boolean[] unknown = new boolean[1];
         for (TreePath root : selection.roots()) {

@@ -1,4 +1,4 @@
-package io.github.riktigrefactor.java.extractiife;
+package io.github.riktigrefactor.java.extraction;
 
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CaseTree;
@@ -15,21 +15,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** What a text range selects: exactly one expression, or a run of whole statements of one statement list. */
-record Selection(int start, int end, TreePath expression, List<TreePath> statements) {
+public record Selection(int start, int end, TreePath expression, List<TreePath> statements) {
 
-    boolean isExpression() {
+    public boolean isExpression() {
         return expression != null;
     }
 
-    List<TreePath> roots() {
+    public List<TreePath> roots() {
         return isExpression() ? List.of(expression) : statements;
     }
 
-    boolean contains(long position) {
+    public boolean contains(long position) {
         return start <= position && position < end;
     }
 
-    static Selection find(Compilation compilation, String file, int rawStart, int rawEnd) {
+    public static Selection find(Compilation compilation, String file, int rawStart, int rawEnd) {
         String text = compilation.sources.get(file);
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
         if (text == null || unit == null || rawStart < 0 || rawEnd > text.length() || rawStart > rawEnd) {
