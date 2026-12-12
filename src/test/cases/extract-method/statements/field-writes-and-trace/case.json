@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §15.27.2 Lambda Body",
+    "Java §14.2 Blocks"
+  ]
+}

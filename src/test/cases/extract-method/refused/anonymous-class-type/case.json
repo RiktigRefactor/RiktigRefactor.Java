@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "type-not-nameable",
+  "spec": [
+    "Java §15.9.5 Anonymous Class Declarations",
+    "Java §14.4.1 Local Variable Declarators and Types"
+  ],
+  "naiveShouldFail": true
+}

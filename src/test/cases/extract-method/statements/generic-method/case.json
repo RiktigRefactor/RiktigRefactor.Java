@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §14.3 Local Class and Interface Declarations",
+    "Java §8.1.2 Generic Classes and Type Parameters"
+  ],
+  "notes": "The new method declares the type variable of the enclosing method, with its bound, as its own, and the call names the type argument."
+}

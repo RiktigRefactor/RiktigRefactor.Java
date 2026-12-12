@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "writes-lost-on-exception",
+  "spec": [
+    "Java §14.20 The try statement"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The exception leaves the new method before it returns the new value, so the catch block would see 0."
+}

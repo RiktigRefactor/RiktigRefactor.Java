@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §4.4 Type Variables"
+  ],
+  "notes": "A static method declares the type variable of the enclosing method as its own, and the call names the type argument."
+}

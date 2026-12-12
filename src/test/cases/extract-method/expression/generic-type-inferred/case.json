@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §15.9.3 Choosing the Constructor and its Arguments",
+    "Java §18.5.2.1 Poly Method Invocation Compatibility"
+  ]
+}

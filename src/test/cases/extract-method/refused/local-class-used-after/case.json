@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "declaration-escapes",
+  "spec": [
+    "Java §14.3 Local Class and Interface Declarations"
+  ],
+  "naiveShouldFail": true
+}

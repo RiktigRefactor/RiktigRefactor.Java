@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §15.27.2 Lambda Body",
+    "Java §15.8.3 this"
+  ],
+  "notes": "The selection uses this and a field, so the new method is an instance method and runs on the same object."
+}

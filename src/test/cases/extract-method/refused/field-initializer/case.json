@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "unsupported-place",
+  "spec": [
+    "Java §8.3.2 Field Initialization"
+  ],
+  "notes": "A field initializer is not in the body of a method; calling a new static method there could also run before the fields it reads are initialized."
+}

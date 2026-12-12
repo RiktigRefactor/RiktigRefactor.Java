@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
@@ -19,11 +20,11 @@ public final class TypeVariables {
 
     /** The declaration of the type variables the types mention, with their bounds, such as {@code <T extends Number>}; empty when they mention none. */
     public static String declaration(List<TypeMirror> types) {
-        return declarationOf(mentionedIn(types));
+        return declarationOf(mentionedIn(types), TypeMirror::toString);
     }
 
-    /** The declaration of the given type variables, with their bounds; empty when there are none. */
-    public static String declarationOf(List<TypeVariable> variables) {
+    /** The declaration of the given type variables, with their bounds written by {@code typeText}; empty when there are none. */
+    public static String declarationOf(List<TypeVariable> variables, Function<TypeMirror, String> typeText) {
         if (variables.isEmpty()) {
             return "";
         }
@@ -31,11 +32,9 @@ public final class TypeVariables {
                 .map(v -> {
                     TypeMirror bound = v.getUpperBound();
                     String bounds = bound instanceof IntersectionType intersection
-                            ? intersection.getBounds().stream()
-                                    .map(TypeMirror::toString)
-                                    .collect(Collectors.joining(" & "))
-                            : bound.toString();
-                    return "java.lang.Object".equals(bounds) ? v.toString() : v + " extends " + bounds;
+                            ? intersection.getBounds().stream().map(typeText).collect(Collectors.joining(" & "))
+                            : typeText.apply(bound);
+                    return "java.lang.Object".equals(bound.toString()) ? v.toString() : v + " extends " + bounds;
                 })
                 .collect(Collectors.joining(", ", "<", ">"));
     }

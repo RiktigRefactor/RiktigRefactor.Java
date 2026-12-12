@@ -143,6 +143,35 @@ class MainTests {
     }
 
     @Test
+    void extractMethodPrintsADiff() throws IOException {
+        Result result = run(
+                "extract-method",
+                "--workspace",
+                workspace.toString(),
+                "--file",
+                "Program.java",
+                "--range",
+                "4:21-4:30",
+                "--new-name",
+                "fourTimes");
+        assertEquals(0, result.exitCode(), result.err());
+        assertEquals("""
+                --- a/Program.java
+                +++ b/Program.java
+                @@ -4,1 +4,1 @@
+                -        int total = price * 4;
+                +        int total = fourTimes(price);
+                @@ -6,1 +6,5 @@
+                -    }
+                +    }
+                +
+                +    private static int fourTimes(int price) {
+                +        return price * 4;
+                +    }
+                """, result.out());
+    }
+
+    @Test
     void refusalExitsWithOneAndExplains() throws IOException {
         Result result = run(
                 "rename",

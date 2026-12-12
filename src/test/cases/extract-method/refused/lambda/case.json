@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "target-typed-expression",
+  "spec": [
+    "Java §15.27.3 Type of a Lambda Expression"
+  ]
+}

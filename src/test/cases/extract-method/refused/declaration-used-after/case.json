@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "declaration-escapes",
+  "spec": [
+    "Java §6.3 Scope of a Declaration"
+  ],
+  "naiveShouldFail": true
+}
