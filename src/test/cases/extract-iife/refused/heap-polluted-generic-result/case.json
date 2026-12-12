@@ -1,0 +1,11 @@
+{
+  "options": {},
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §4.6 Type Erasure",
+    "Java §4.12.2 Variables of Reference Type",
+    "Java §15.27.3 Type of a Lambda Expression"
+  ],
+  "notes": "List<String>.get erases to Object, so assigning the polluted element to an Object casts nothing; a lambda returning String would cast it and throw ClassCastException."
+}
