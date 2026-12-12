@@ -69,15 +69,17 @@ public final class Main {
               riktig-java skill
               riktig-java install
               riktig-java report-issue
+              riktig-java doctor [--workspace DIR] [--json]
 
             The workspace is a directory (or a build file in it) whose .java files are compiled together.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
             report-issue prints a draft issue body to fill in and file; it sends nothing.
+            doctor reports whether the tool can refactor in the workspace, and what is missing; it changes nothing.
 
             AI agents: run `riktig-java skill` for instructions on using this tool.
             """;
-    private static final String TOOL_NAME = "riktig-java";
+    static final String TOOL_NAME = "riktig-java";
     private static final String REPOSITORY = "RiktigRefactor/RiktigRefactor.Java";
     private static final Set<String> FLAGS = Set.of("--apply", "--json", "--commit-message");
 
@@ -88,6 +90,10 @@ public final class Main {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
+        return run(args, out, err, Doctor.Surroundings.real());
+    }
+
+    static int run(String[] args, PrintStream out, PrintStream err, Doctor.Surroundings surroundings) {
         if (args.length == 0 || "--help".equals(args[0]) || "help".equals(args[0])) {
             out.print(USAGE);
             return args.length == 0 ? ERROR : SUCCESS;
@@ -105,7 +111,7 @@ public final class Main {
             return SUCCESS;
         }
         try {
-            return runCommand(args, out, err);
+            return runCommand(args, out, err, surroundings);
         } catch (RuntimeException e) {
             e.printStackTrace(err);
             err.println("This is a bug in " + TOOL_NAME + " " + toolVersion() + ". To report it, run: " + TOOL_NAME
@@ -114,7 +120,7 @@ public final class Main {
         }
     }
 
-    private static int runCommand(String[] args, PrintStream out, PrintStream err) {
+    private static int runCommand(String[] args, PrintStream out, PrintStream err, Doctor.Surroundings surroundings) {
         Map<String, String> options = new HashMap<>();
         for (int i = 1; i < args.length; i++) {
             if (FLAGS.contains(args[i])) {
@@ -126,6 +132,14 @@ public final class Main {
                 err.print(USAGE);
                 return ERROR;
             }
+        }
+        if ("doctor".equals(args[0])) {
+            if (!Set.of("--workspace", "--json").containsAll(options.keySet())) {
+                err.println("doctor takes only --workspace and --json");
+                err.print(USAGE);
+                return ERROR;
+            }
+            return Doctor.run(options.get("--workspace"), options.containsKey("--json"), surroundings, out);
         }
         try {
             return run(args[0], options, out);
@@ -399,16 +413,16 @@ public final class Main {
                 """.formatted(TOOL_NAME, version, operatingSystem, runtime, REPOSITORY);
     }
 
-    private static String toolVersion() {
+    static String toolVersion() {
         String version = Main.class.getPackage().getImplementationVersion();
         return version == null ? "unknown" : version;
     }
 
-    private static String osDescription() {
+    static String osDescription() {
         return System.getProperty("os.name") + " " + System.getProperty("os.version");
     }
 
-    private static String runtimeDescription() {
+    static String runtimeDescription() {
         return "Java " + System.getProperty("java.version");
     }
 

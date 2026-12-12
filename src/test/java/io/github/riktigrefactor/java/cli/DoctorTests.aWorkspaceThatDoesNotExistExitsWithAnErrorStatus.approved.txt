@@ -1,0 +1,27 @@
+exit code: 2
+
+Tool: riktig-java 0.0.0
+  OS: OS
+  Runtime: RUNTIME
+Newer version: skipped - not checked, because this is a build from source
+Workspace: not-found - ROOT/missing does not exist. A refactoring would exit with an error (2); it has no refusal code.
+Refactorings:
+  rename
+  extract-iife
+  move-static-member
+  convert-to-instance-method
+  make-method-static
+  extract-constant
+  remove-unused-import
+  return-from-each-branch
+  extract-variable
+  inline-variable
+  remove-dead-assignment
+  introduce-guard-clause
+  unroll-loop
+  replace-parameter-with-value
+  replace-duplicate-method
+  inline-function
+  extract-object-from-arguments
+Git: not-a-repository - the workspace is not in a git repository; --commit needs one
+Skill: skipped - not checked, because this is not running under Claude Code (CLAUDECODE is not 1)
