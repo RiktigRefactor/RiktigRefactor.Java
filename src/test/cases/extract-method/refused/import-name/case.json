@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "invalid-selection",
+  "spec": [
+    "Java §7.5.2 Type-Import-on-Demand Declarations"
+  ],
+  "notes": "The name in an import is not an expression with a value; the tool crashed on it."
+}

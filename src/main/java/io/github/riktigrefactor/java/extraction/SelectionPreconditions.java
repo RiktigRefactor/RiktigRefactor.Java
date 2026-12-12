@@ -159,6 +159,9 @@ public final class SelectionPreconditions {
                     "The expression is a compile-time constant; the call would not be, which can change types, conversions and switch labels.");
         }
         TypeMirror type = compilation.trees.getTypeMirror(path);
+        if (type == null) {
+            return refuse(RefusalCodes.INVALID_SELECTION, "The selection is not an expression that denotes a value.");
+        }
         if (type.getKind() == TypeKind.VOID && !(parent instanceof ExpressionStatementTree)) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The expression has no value.");
         }
