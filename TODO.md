@@ -2,10 +2,11 @@
 
 ## Remaining work
 
-- Performance benchmark (`perf/`): add the 10k and 100k projects.
-  Rename refuses a workspace when any file has a Unicode escape (`unicode-escape`), and when the code does not compile on the JDK alone (`input-has-errors`, for generated classes or libraries).
-  commons-cli, commons-lang, gson, jsoup and commons-codec fail the first; commons-pool, commons-collections, HdrHistogram and commons-bcel the second.
-  Either support Unicode escapes (see the Spec TODO) or find JDK-only projects without them, of about 10,000 and 100,000 lines.
+- Rename limits found while choosing the performance projects (`perf/config.json`):
+  - `unicode-escape`: a single `\uXXXX` anywhere in the workspace refuses every rename (commons-lang, commons-codec, gson, jsoup, picocli, jackson-core, xalan, tomcat, and most others).
+  - A `module-info.java` in the workspace crashes the analysis with `IllegalArgumentException` (JavaFastPFOR, JGraphT, RoaringBitmap, jfreesvg, commons-jcs).
+  - `would-rename-file`: a public top-level class cannot be renamed yet, so the performance projects rename a method.
+  - `input-has-errors` for code that does not compile on JDK 25 alone: commons-collections 4 (`addLast` on a `List`), and anything that needs a library or generated sources (JCTools, HdrHistogram, commons-pool, commons-bcel, JUnit 4, Batik).
 - Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/principles.md#standalone)): bundle a `jlink` runtime that includes `jdk.compiler`.
 - Read the classpath from the repo's Maven or Gradle instead of refusing code that uses libraries.
 - Refuse cleanly when the repo uses a language version the bundled analyzer cannot parse, and when the repo's build tool is missing but needed.
