@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "constant-expression",
+  "spec": [
+    "Java §15.25 Conditional Operator ? :",
+    "Java §15.29 Constant Expressions"
+  ],
+  "naiveShouldFail": true,
+  "notes": "With the constant 0 the conditional has type char; with a method call it would have type int and print 120."
+}

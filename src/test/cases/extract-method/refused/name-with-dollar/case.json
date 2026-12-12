@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "lambda$main$0"
+  },
+  "refuse": "name-used-by-runtime",
+  "spec": [
+    "Java §3.8 Identifiers"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "first"
+  },
+  "refuse": "target-typed-expression",
+  "spec": [
+    "Java §4.6 Type Erasure",
+    "Java §4.12.2 Variables of Reference Type",
+    "Java §15.12.4.5 Create Frame, Synchronize, Transfer Control"
+  ],
+  "naiveShouldFail": true,
+  "notes": "List<String>.get erases to Object, so assigning the polluted element to an Object casts nothing; a method returning String would cast it and throw ClassCastException."
+}

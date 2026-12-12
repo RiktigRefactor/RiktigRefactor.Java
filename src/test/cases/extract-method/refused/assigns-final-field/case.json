@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "store"
+  },
+  "refuse": "assigns-final-field",
+  "spec": [
+    "Java §8.3.1.2 final Fields",
+    "Java §16.9 Definite Assignment, Constructors, and Instance Initializers"
+  ],
+  "naiveShouldFail": true
+}

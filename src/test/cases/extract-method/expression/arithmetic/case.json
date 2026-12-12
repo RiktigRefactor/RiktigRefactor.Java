@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §15.27 Lambda Expressions",
+    "Java §15.17 Multiplicative Operators"
+  ]
+}

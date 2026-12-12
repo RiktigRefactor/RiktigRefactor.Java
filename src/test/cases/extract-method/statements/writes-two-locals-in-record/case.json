@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §8.10 Record Classes",
+    "Java §14.3 Local Class and Interface Declarations"
+  ],
+  "notes": "Two written locals come back in a private record nested in the class and are assigned from it."
+}

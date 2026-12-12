@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "firstOfNew"
+  },
+  "refuse": "uses-local-type",
+  "spec": [
+    "Java §14.3 Local Class and Interface Declarations",
+    "Java §6.3 Scope of a Declaration"
+  ],
+  "naiveShouldFail": true
+}

@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "twice"
+  },
+  "spec": [
+    "Java §3.10.5 String Literals"
+  ],
+  "warnings": [
+    "name-in-string"
+  ],
+  "notes": "A string that spells the new name could be a reflective lookup, which the tool cannot follow, so it warns."
+}

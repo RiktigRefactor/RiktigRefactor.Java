@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "larger"
+  },
+  "spec": [
+    "Java §15.12 Method Invocation Expressions"
+  ],
+  "notes": "The selected call and the call that replaces it have the same extent, so the moved call is compared on its own."
+}

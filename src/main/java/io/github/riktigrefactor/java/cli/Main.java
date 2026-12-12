@@ -8,6 +8,7 @@ import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
 import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
+import io.github.riktigrefactor.java.extractmethod.ExtractMethod;
 import io.github.riktigrefactor.java.extractobject.ExtractObjectFromArguments;
 import io.github.riktigrefactor.java.extractvariable.ExtractVariable;
 import io.github.riktigrefactor.java.inlinefunction.InlineFunction;
@@ -48,6 +49,7 @@ public final class Main {
             Usage:
               riktig-java rename --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
               riktig-java extract-iife --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java extract-method --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
               riktig-java move-static-member --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--json] [--commit-message]
               riktig-java convert-to-instance-method --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--json] [--commit-message]
               riktig-java make-method-static --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--json] [--commit-message]
@@ -195,6 +197,17 @@ public final class Main {
                         ". r Extract Non-capturing Lambda / IIFE in " + file,
                         "Behavior-preserving wrap in an immediately-invoked lambda.",
                         "Refactor: extract-iife java " + file + ":" + options.get("--range"));
+            }
+            case "extract-method" -> {
+                String[] range = required(options, "--range").split("-", 2);
+                if (range.length != 2) {
+                    throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
+                }
+                String newName = required(options, "--new-name");
+                outcome = ExtractMethod.run(
+                        workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), newName);
+                commit = commit(
+                        "Extract method " + newName, "extract-method", file, options.get("--range") + " " + newName);
             }
             case "make-method-static" -> {
                 int cursor = offset(text, required(options, "--at"));

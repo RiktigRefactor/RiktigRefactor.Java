@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "twice"
+  },
+  "spec": [
+    "Java §3.7 Comments"
+  ],
+  "notes": "The comment that ends the last line of the enclosing method stays with it."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "greet"
+  },
+  "spec": [
+    "Java §3.10.6 Text Blocks"
+  ],
+  "notes": "Lines inside the text block keep their indentation, because changing it could change the string."
+}

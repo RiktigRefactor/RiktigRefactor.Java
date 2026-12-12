@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "check"
+  },
+  "refuse": "declaration-escapes",
+  "spec": [
+    "Java §6.3.2 Scope for Pattern Variables in Statements"
+  ],
+  "naiveShouldFail": true
+}

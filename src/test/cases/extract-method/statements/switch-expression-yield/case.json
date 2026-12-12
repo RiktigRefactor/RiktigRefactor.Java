@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §14.21 The yield Statement",
+    "Java §15.28 switch Expressions"
+  ]
+}

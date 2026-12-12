@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "head"
+  },
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "Java §6.4.2 Obscuring"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The call must name the type argument, and so the class, but here the simple name of the class means the parameter."
+}

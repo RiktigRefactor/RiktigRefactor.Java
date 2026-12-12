@@ -69,6 +69,11 @@ public final class RefusalCodes {
     public static final String DIFFERENT_VALUES = "different-values";
     public static final String UNFOLLOWABLE_REFERENCE = "unfollowable-reference";
     public static final String NOT_SIMPLE_BODY = "not-simple-body";
+    public static final String UNSUPPORTED_PLACE = "unsupported-place";
+    public static final String UNKNOWN_ANNOTATION = "unknown-annotation";
+    public static final String ASSIGNS_FINAL_FIELD = "assigns-final-field";
+    public static final String USES_LOCAL_TYPE = "uses-local-type";
+    public static final String NAME_IN_STRING = "name-in-string";
     public static final String INTERNAL_VERIFICATION_FAILED = "internal-verification-failed";
 
     private RefusalCodes() {}

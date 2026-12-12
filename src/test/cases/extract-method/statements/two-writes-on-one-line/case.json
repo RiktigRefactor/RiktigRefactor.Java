@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "mix"
+  },
+  "spec": [
+    "Java §14.2 Blocks",
+    "Java §15.26.2 Compound Assignment Operators"
+  ]
+}

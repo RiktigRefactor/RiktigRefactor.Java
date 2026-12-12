@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "previous"
+  },
+  "spec": [
+    "Java §8.1.2 Generic Classes and Type Parameters"
+  ],
+  "notes": "An instance method sees the type variable of its class, so the new method declares no type variable."
+}

@@ -21,6 +21,7 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
   * [What it can do](#what-it-can-do)
     * [Rename](#rename)
     * [Extract Non-capturing Lambda / IIFE](#extract-non-capturing-lambda--iife)
+    * [Extract Method](#extract-method)
     * [Make method static](#make-method-static)
     * [Move static member](#move-static-member)
     * [Convert static method to instance method](#convert-static-method-to-instance-method)
@@ -49,6 +50,7 @@ The tool has these refactorings:
 | --- | :-: |
 | [Rename](docs/rename.md) | 🟡 |
 | [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | 🟡 |
+| [Extract Method](docs/extract-method.md) | 🟡 |
 | [Make method static](docs/make-method-static.md) | 🟡 |
 | [Move static member](docs/move-static-member.md) | 🟡 |
 | [Convert to instance method](docs/convert-static-method-to-instance-method.md) | 🟡 |
@@ -136,6 +138,46 @@ int total = ((java.util.function.IntBinaryOperator) (priceArg, qtyArg) -> priceA
 
 See more details in [docs/extract-iife.md](docs/extract-iife.md).
 
+### Extract Method
+
+Extract Method moves a selected expression, or whole statements of one block, into a new private method, and calls it where the selection was.
+
+#### Before
+
+<!-- snippet: extract-method-before -->
+<a id='snippet-extract-method-before'></a>
+```java
+class Order {
+    int total(int price, int qty) {
+        int total = price * qty + 1;
+        return total;
+    }
+}
+```
+<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L55-L63' title='Snippet source file'>snippet source</a> | <a href='#snippet-extract-method-before' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+#### After
+
+<!-- snippet: extract-method-after -->
+<a id='snippet-extract-method-after'></a>
+```java
+class Order {
+    int total(int price, int qty) {
+        int total = subtotal(price, qty) + 1;
+        return total;
+    }
+
+    private static int subtotal(int price, int qty) {
+        return price * qty;
+    }
+}
+```
+<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L67-L79' title='Snippet source file'>snippet source</a> | <a href='#snippet-extract-method-after' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+See more details in [docs/extract-method.md](docs/extract-method.md).
+
 ### Make method static
 
 Make method static turns an instance method into a static method of the same class that takes the receiver as its first parameter.
@@ -158,7 +200,7 @@ int use(Order order) {
     return t;
 }
 ```
-<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L55-L69' title='Snippet source file'>snippet source</a> | <a href='#snippet-make-method-static-before' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L83-L97' title='Snippet source file'>snippet source</a> | <a href='#snippet-make-method-static-before' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 #### After
@@ -179,7 +221,7 @@ int use(Order order) {
     return t;
 }
 ```
-<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L73-L87' title='Snippet source file'>snippet source</a> | <a href='#snippet-make-method-static-after' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L101-L115' title='Snippet source file'>snippet source</a> | <a href='#snippet-make-method-static-after' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 See more details in [docs/make-method-static.md](docs/make-method-static.md).
@@ -208,7 +250,7 @@ int use(Order order) {
     return t;
 }
 ```
-<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L91-L107' title='Snippet source file'>snippet source</a> | <a href='#snippet-move-static-member-before' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L119-L135' title='Snippet source file'>snippet source</a> | <a href='#snippet-move-static-member-before' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 #### After
@@ -231,7 +273,7 @@ int use(Order order) {
     return t;
 }
 ```
-<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L111-L127' title='Snippet source file'>snippet source</a> | <a href='#snippet-move-static-member-after' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L139-L155' title='Snippet source file'>snippet source</a> | <a href='#snippet-move-static-member-after' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 See more details in [docs/move-static-member.md](docs/move-static-member.md).
@@ -260,7 +302,7 @@ int use(Order order) {
     return t;
 }
 ```
-<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L131-L147' title='Snippet source file'>snippet source</a> | <a href='#snippet-convert-to-instance-method-before' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L159-L175' title='Snippet source file'>snippet source</a> | <a href='#snippet-convert-to-instance-method-before' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 #### After
@@ -283,7 +325,7 @@ int use(Order order) {
     return t;
 }
 ```
-<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L151-L167' title='Snippet source file'>snippet source</a> | <a href='#snippet-convert-to-instance-method-after' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/test/java/io/github/riktigrefactor/java/docs/ReadmeExamples.java#L179-L195' title='Snippet source file'>snippet source</a> | <a href='#snippet-convert-to-instance-method-after' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 See more details in [docs/convert-static-method-to-instance-method.md](docs/convert-static-method-to-instance-method.md).

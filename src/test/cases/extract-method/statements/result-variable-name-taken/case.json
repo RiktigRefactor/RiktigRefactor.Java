@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "mix"
+  },
+  "spec": [
+    "Java §6.4 Shadowing and Obscuring",
+    "Java §14.4.2 Scope of Local Variable Declarations"
+  ],
+  "notes": "The variable that holds the result gets a name that no local around the call has."
+}

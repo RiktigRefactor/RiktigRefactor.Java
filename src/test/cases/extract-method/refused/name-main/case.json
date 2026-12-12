@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "main"
+  },
+  "refuse": "name-used-by-runtime",
+  "spec": [
+    "Java §12.1.4 Invoke a main Method"
+  ]
+}

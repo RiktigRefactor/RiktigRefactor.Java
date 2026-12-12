@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "describe"
+  },
+  "refuse": "conflicting-declaration",
+  "spec": [
+    "Java §15.12.2.5 Choosing the Most Specific Method",
+    "Java §8.4.9 Overloading"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A new describe(int) would be more specific for the existing call describe(doubled), which would then return 8."
+}

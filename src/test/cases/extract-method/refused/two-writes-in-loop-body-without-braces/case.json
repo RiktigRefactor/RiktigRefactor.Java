@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "mix"
+  },
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "Java §14.4 Local Variable Declarations",
+    "Java §14.14.2 The enhanced for statement"
+  ],
+  "naiveShouldFail": true,
+  "notes": "Two writes need a variable for the result and two assignments, which a loop body without braces cannot hold."
+}

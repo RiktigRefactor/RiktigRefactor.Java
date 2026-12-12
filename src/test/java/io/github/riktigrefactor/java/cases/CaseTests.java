@@ -13,6 +13,7 @@ import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
 import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
+import io.github.riktigrefactor.java.extractmethod.ExtractMethod;
 import io.github.riktigrefactor.java.extractobject.ExtractObjectFromArguments;
 import io.github.riktigrefactor.java.extractvariable.ExtractVariable;
 import io.github.riktigrefactor.java.inlinefunction.InlineFunction;
@@ -86,6 +87,22 @@ class CaseTests {
                                 testCase.markedFile(),
                                 testCase.selectionStart(),
                                 testCase.selectionEnd());
+            case "extract-method" -> {
+                String newName = testCase.options().path("newName").asText();
+                yield naive
+                        ? ExtractMethod.runNaive(
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                testCase.selectionEnd(),
+                                newName)
+                        : ExtractMethod.run(
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                testCase.selectionEnd(),
+                                newName);
+            }
             case "make-method-static" -> {
                 String receiverName = testCase.options().path("receiverName").asText(null);
                 yield naive

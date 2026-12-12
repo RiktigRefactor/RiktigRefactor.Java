@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.3 Local Class and Interface Declarations",
+    "Java §14.17 The return Statement"
+  ],
+  "notes": "The return is in a method of the local class, so it does not leave the selection, and the field belongs to the class around the method, not to the local class."
+}

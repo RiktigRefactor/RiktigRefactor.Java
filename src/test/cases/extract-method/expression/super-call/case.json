@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §15.11.2 Accessing Superclass Members using super"
+  ],
+  "notes": "The new method is an instance method of the same class, so super means the same there."
+}

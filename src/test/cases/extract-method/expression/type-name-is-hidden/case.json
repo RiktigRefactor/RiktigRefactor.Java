@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "plusOne"
+  },
+  "spec": [
+    "Java §6.4.1 Shadowing"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The simple name List means the nested class here, so the parameter type is written fully qualified."
+}

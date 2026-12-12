@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "absolute"
+  },
+  "spec": [
+    "Java §8.10.4.2 Compact Canonical Constructors"
+  ],
+  "notes": "In a compact constructor the component is a parameter, so the write is returned and assigned to it."
+}

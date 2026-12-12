@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §8.1.3 Inner Classes and Enclosing Instances"
+  ],
+  "notes": "The new method is an instance method of the inner class, so it has the same enclosing instance."
+}

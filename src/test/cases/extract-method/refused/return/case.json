@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "non-local-control-flow",
+  "spec": [
+    "Java §14.17 The return Statement"
+  ],
+  "naiveShouldFail": true
+}

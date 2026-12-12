@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "sum"
+  },
+  "refuse": "unsupported-place",
+  "spec": [
+    "Java §8.9.1 Enum Constants"
+  ]
+}

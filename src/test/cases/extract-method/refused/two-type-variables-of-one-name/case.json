@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "join"
+  },
+  "refuse": "type-not-nameable",
+  "spec": [
+    "Java §6.4.1 Shadowing",
+    "Java §8.4.4 Generic Methods"
+  ],
+  "naiveShouldFail": true
+}

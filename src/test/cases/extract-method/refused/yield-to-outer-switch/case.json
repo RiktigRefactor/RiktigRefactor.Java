@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "triple"
+  },
+  "refuse": "non-local-control-flow",
+  "spec": [
+    "Java §14.21 The yield Statement"
+  ],
+  "naiveShouldFail": true
+}

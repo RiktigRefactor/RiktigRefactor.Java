@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "unsupported-place",
+  "spec": [
+    "Java §8.3.2 Field Initialization",
+    "Java §14.3 Local Class and Interface Declarations"
+  ],
+  "notes": "A field initializer is not in the body of a method."
+}

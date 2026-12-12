@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "isBig"
+  },
+  "spec": [
+    "Java §14.11.1 Switch Blocks",
+    "Java §14.30.1 Kinds of Patterns"
+  ],
+  "notes": "The pattern variable is passed in like any other local."
+}

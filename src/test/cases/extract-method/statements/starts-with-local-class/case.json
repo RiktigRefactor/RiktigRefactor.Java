@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "doubleBase"
+  },
+  "spec": [
+    "Java §14.3 Local Class and Interface Declarations",
+    "Java §14.17 The return Statement"
+  ],
+  "notes": "A local class declared in the selection moves with it; the return is in its method and does not leave the selection."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "helper"
+  },
+  "refuse": "conflicting-declaration",
+  "spec": [
+    "Java §6.3 Scope of a Declaration"
+  ]
+}

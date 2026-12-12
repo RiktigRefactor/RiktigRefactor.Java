@@ -15,7 +15,7 @@ Run `./run ARGS` to build the command line from source and run it with those arg
 Cases are directories under `src/test/cases/<refactoring>/<group>/<case>/`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-format.md): a `case.json`, an `input/` directory, and an `expected/` directory unless a refusal is expected.
 `CaseTests` finds every case directory and runs it; there is no per-case test code.
 Every input and expected file set is a complete program whose `main` method throws if its behavior is wrong.
-Rename cases mark the cursor with `/*|*/`; Extract Non-capturing Lambda / IIFE cases mark the selection with `/*[*/` and `/*]*/`.
+Rename cases mark the cursor with `/*|*/`; Extract Non-capturing Lambda / IIFE and Extract Method cases mark the selection with `/*[*/` and `/*]*/`.
 To create the `expected/` directory for a new case, run the tests once with `RIKTIG_WRITE_EXPECTED=1`, then read the output and confirm it is correct and behavior-preserving before keeping it.
 Edge cases set `"naiveShouldFail": true` so the tests prove the assertion can detect the problem.
 

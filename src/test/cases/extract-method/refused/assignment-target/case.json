@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "selection-is-variable",
+  "spec": [
+    "Java §15.26 Assignment Operators"
+  ],
+  "naiveShouldFail": true
+}
