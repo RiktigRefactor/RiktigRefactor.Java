@@ -422,6 +422,10 @@ public final class ExtractMethod {
         if (refusal[0] != null) {
             return refusal[0];
         }
+        refusal[0] = checkNoSubclassHasMemberNamed(name, kindOfMember);
+        if (refusal[0] != null) {
+            return refusal[0];
+        }
         for (ImportTree importTree : unit.getImports()) {
             if (importTree.isStatic()
                     && importTree.getQualifiedIdentifier() instanceof MemberSelectTree select
@@ -449,6 +453,43 @@ public final class ExtractMethod {
             }
         }
         return null;
+    }
+
+    /**
+     * The virtual machine looks a method up in the superclasses of a class before its interfaces, and finds private
+     * methods too, so a call of an interface method on a subclass in another file would find the new private method and
+     * fail with IllegalAccessError, though the compiler chose the interface method.
+     */
+    private Outcome checkNoSubclassHasMemberNamed(String name, String kindOfMember) {
+        TypeElement containingClass = captures.enclosingClass;
+        if (containingClass == null) {
+            return null;
+        }
+        TypeMirror erasedContainingClass = compilation.types.erasure(containingClass.asType());
+        Outcome[] refusal = new Outcome[1];
+        for (CompilationUnitTree otherUnit : compilation.unitsByFile.values()) {
+            new TreePathScanner<Void, Void>() {
+                @Override
+                public Void visitClass(ClassTree tree, Void unused) {
+                    if (refusal[0] == null
+                            && compilation.trees.getElement(getCurrentPath()) instanceof TypeElement type
+                            && !type.equals(containingClass)
+                            && compilation.types.isSubtype(
+                                    compilation.types.erasure(type.asType()), erasedContainingClass)
+                            && hasMemberNamed(type, name)) {
+                        refusal[0] = refuse(
+                                RefusalCodes.NAME_IN_HIERARCHY,
+                                "'" + type.getSimpleName() + "', a subclass of '" + containingClass.getSimpleName()
+                                        + "', declares or inherits a member named '" + name + "'; the virtual machine"
+                                        + " would find the new private " + kindOfMember
+                                        + " first when that member is called on the subclass.",
+                                "Choose another name.");
+                    }
+                    return super.visitClass(tree, unused);
+                }
+            }.scan(new TreePath(otherUnit), null);
+        }
+        return refusal[0];
     }
 
     private boolean hasMemberNamed(TypeElement type, String name) {

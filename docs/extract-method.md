@@ -29,7 +29,7 @@ It refuses, for example, when:
 
 - the selection is not in the body of a method or constructor of a top-level or member class, enum or record: a field initializer, an initializer block, an explicit constructor call or a statement before it, an interface, an anonymous class or a local class;
 - the new name is not an identifier, is one the runtime or a test framework looks up (`main`, `readObject`, `finalize`, `setUp`, `test...`), or contains `$`;
-- the new name, or the name of the result record, is written anywhere in the file, is a member that a class of the file declares or inherits, or comes from a static import;
+- the new name, or the name of the result record, is written anywhere in the file, is a member that a class of the file or a subclass in the workspace declares or inherits, or comes from a static import;
 - the enclosing method has an annotation other than `@Override`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`, because the tool does not know what it does to the body;
 - the selection assigns a `final` field, uses a class declared in the enclosing method, or uses `Outer.this`;
 - the selection uses a local that is a constant variable (`final String s = "a";`), which a parameter would not be;

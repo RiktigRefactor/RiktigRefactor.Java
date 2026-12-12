@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "greeting"
+  },
+  "refuse": "name-in-hierarchy",
+  "spec": [
+    "Java §8.4.8 Inheritance, Overriding, and Hiding",
+    "Java §13.4.12 Method and Constructor Declarations"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The compiler sends greeting() on a Subclass to Greeter's default method, but the virtual machine resolves the call in the superclasses first and finds the new private method, so the call throws IllegalAccessError."
+}
