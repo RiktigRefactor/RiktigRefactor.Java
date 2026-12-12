@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "language": "java",
   "refactoring": "rename",
-  "generatedAt": "2026-12-12T16:47:01Z",
+  "generatedAt": "2026-12-12T16:55:39Z",
   "tool": {
     "name": "riktig-java",
     "repository": "RiktigRefactor/RiktigRefactor.Java",
-    "commit": "2b6ffbcc50208d8d556ea7bd19d292bb7fa97fe2",
+    "commit": "19e2d4bd22e52d64c71db80c22fa0db756558a2e",
     "version": null
   },
   "environment": {
     "os": "Linux 7.0.0-1020-azure",
-    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpu": "Intel(R) Xeon(R) 6973P-C",
     "cores": 4,
     "runner": "GitHub Actions",
-    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/runs/48999619118"
+    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/runs/49000508761"
   },
   "projects": [
     {
@@ -28,13 +28,13 @@
       "status": "ok",
       "runs": 5,
       "seconds": [
-        0.502,
-        0.508,
-        0.505,
-        0.544,
-        0.514
+        0.486,
+        0.478,
+        0.471,
+        0.489,
+        0.387
       ],
-      "medianSeconds": 0.508
+      "medianSeconds": 0.478
     },
     {
       "id": "10k",
@@ -47,13 +47,32 @@
       "status": "ok",
       "runs": 5,
       "seconds": [
-        2.885,
-        2.955,
-        3.045,
-        2.682,
-        2.757
+        2.041,
+        1.994,
+        2.038,
+        1.992,
+        2.005
       ],
-      "medianSeconds": 2.885
+      "medianSeconds": 2.005
+    },
+    {
+      "id": "100k",
+      "name": "Lucene 4.0.0 core",
+      "repository": "apache/lucene-solr",
+      "commit": "30b22298bacb5238437864128bc9005d49d0d3ed",
+      "lines": 119660,
+      "symbol": "method IndexReader.maxDoc",
+      "filesEdited": 31,
+      "status": "ok",
+      "runs": 5,
+      "seconds": [
+        12.604,
+        13.02,
+        12.721,
+        12.888,
+        12.884
+      ],
+      "medianSeconds": 12.884
     }
   ]
 }
