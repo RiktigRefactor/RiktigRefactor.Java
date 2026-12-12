@@ -1,0 +1,27 @@
+exit code: 0
+
+Tool: riktig-java 0.1.1
+  OS: OS
+  Runtime: RUNTIME
+Newer version: newer-available - 0.2.0 is available; this is 0.1.1. Update with: npm install --global riktig-java@latest
+Workspace: skipped - no --workspace given
+Refactorings:
+  rename
+  extract-iife
+  move-static-member
+  convert-to-instance-method
+  make-method-static
+  extract-constant
+  remove-unused-import
+  return-from-each-branch
+  extract-variable
+  inline-variable
+  remove-dead-assignment
+  introduce-guard-clause
+  unroll-loop
+  replace-parameter-with-value
+  replace-duplicate-method
+  inline-function
+  extract-object-from-arguments
+Git: skipped - no --workspace given
+Skill: skipped - not checked, because this is not running under Claude Code (CLAUDECODE is not 1)

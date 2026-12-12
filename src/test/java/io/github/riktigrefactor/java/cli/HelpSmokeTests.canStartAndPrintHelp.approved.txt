@@ -24,10 +24,12 @@ Usage:
   riktig-java skill
   riktig-java install
   riktig-java report-issue
+  riktig-java doctor [--workspace DIR] [--json]
 
 The workspace is a directory (or a build file in it) whose .java files are compiled together.
 Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
 By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
 report-issue prints a draft issue body to fill in and file; it sends nothing.
+doctor reports whether the tool can refactor in the workspace, and what is missing; it changes nothing.
 
 AI agents: run `riktig-java skill` for instructions on using this tool.

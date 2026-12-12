@@ -1,0 +1,27 @@
+exit code: 0
+
+Tool: riktig-java 0.0.0
+  OS: OS
+  Runtime: RUNTIME
+Newer version: skipped - not checked, because this is a build from source
+Workspace: loaded - loaded 1 .java file from ROOT/workspace, compiled together by the JDK compiler of RUNTIME; no Maven or Gradle build is read
+Refactorings:
+  rename
+  extract-iife
+  move-static-member
+  convert-to-instance-method
+  make-method-static
+  extract-constant
+  remove-unused-import
+  return-from-each-branch
+  extract-variable
+  inline-variable
+  remove-dead-assignment
+  introduce-guard-clause
+  unroll-loop
+  replace-parameter-with-value
+  replace-duplicate-method
+  inline-function
+  extract-object-from-arguments
+Git: ok - git is on the path and the workspace is in the repository at ROOT/workspace
+Skill: skipped - not checked, because this is not running under Claude Code (CLAUDECODE is not 1)
