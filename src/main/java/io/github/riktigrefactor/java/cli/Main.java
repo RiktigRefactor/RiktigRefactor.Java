@@ -73,9 +73,9 @@ public final class Main {
             The workspace is a directory (or a build file in it) whose .java files are compiled together.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
+            report-issue prints a draft issue body to fill in and file; it sends nothing.
 
             AI agents: run `riktig-java skill` for instructions on using this tool.
-            report-issue prints a draft issue body to fill in and file; it sends nothing.
             """;
     private static final String TOOL_NAME = "riktig-java";
     private static final String REPOSITORY = "RiktigRefactor/RiktigRefactor.Java";
