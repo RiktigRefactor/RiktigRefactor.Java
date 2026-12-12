@@ -361,28 +361,29 @@ public final class ExtractMethod {
                             + "' can be looked up by name (by the launcher, serialization, finalization or a test framework).",
                     "Choose another name.");
         }
-        TreePath topLevelType = enclosingMethod;
-        while (topLevelType.getParentPath().getLeaf() != unit) {
-            topLevelType = topLevelType.getParentPath();
+        if (name.contains("$")) {
+            return refuse(
+                    RefusalCodes.NAME_USED_BY_RUNTIME,
+                    "The name '" + name + "' contains '$', which the compiler uses in the names it generates.",
+                    "Choose another name.");
         }
-        long typeStart = compilation.start(unit, topLevelType.getLeaf());
-        long typeEnd = compilation.end(unit, topLevelType.getLeaf());
-        long importsEnd = unit.getTypeDecls().isEmpty()
-                ? 0
-                : compilation.start(unit, unit.getTypeDecls().getFirst());
+        // The new member is private, so only its top-level class can see it; the whole file is searched, which
+        // also covers the imports.
         for (Token token : compilation.tokensByFile.get(file)) {
-            boolean isWhereTheMemberIsVisible =
-                    token.start() < importsEnd || (typeStart <= token.start() && token.start() < typeEnd);
-            if (isWhereTheMemberIsVisible && token.isIdentifier(name)) {
+            if (token.isIdentifier(name)) {
                 return Outcome.refuse(
                         RefusalCodes.CONFLICTING_DECLARATION,
-                        "The name '" + name + "' is already written where the new " + kindOfMember
-                                + " would be visible; adding it could change what that name means.",
+                        "The name '" + name + "' is already written in the file; adding a " + kindOfMember
+                                + " of that name could change what it means.",
                         file,
                         token.start(),
                         token.end(),
-                        "Choose a name that the class does not use.");
+                        "Choose a name that the file does not use.");
             }
+        }
+        TreePath topLevelType = enclosingMethod;
+        while (topLevelType.getParentPath().getLeaf() != unit) {
+            topLevelType = topLevelType.getParentPath();
         }
         Outcome[] refusal = new Outcome[1];
         new TreePathScanner<Void, Void>() {
