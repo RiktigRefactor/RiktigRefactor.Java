@@ -166,11 +166,15 @@ public final class ExtractMethod {
         }
         boolean usesInstance =
                 captures.usesThis() || !captures.superUses.isEmpty() || !captures.outerInstanceMembers.isEmpty();
-        Outcome outcome = attemptWithShortOrQualifiedTypes(usesInstance, naive);
         boolean enclosingMethodIsStatic = ((MethodTree) enclosingMethod.getLeaf())
                 .getModifiers()
                 .getFlags()
                 .contains(Modifier.STATIC);
+        if (!naive && !enclosingMethodIsStatic && selectionDeclaresAClass()) {
+            // A class declared where there is a 'this' can hold it, and Java serialization writes what it holds.
+            usesInstance = true;
+        }
+        Outcome outcome = attemptWithShortOrQualifiedTypes(usesInstance, naive);
         if (isRefusedWith(outcome, NEEDS_INSTANCE) && !usesInstance && !enclosingMethodIsStatic) {
             // Something in the selection needs an instance without naming one, such as creating an inner class.
             outcome = attemptWithShortOrQualifiedTypes(true, naive);
@@ -318,6 +322,20 @@ public final class ExtractMethod {
             }.scan(root, null);
         }
         return refusal[0];
+    }
+
+    private boolean selectionDeclaresAClass() {
+        boolean[] found = new boolean[1];
+        for (TreePath root : selection.roots()) {
+            new TreePathScanner<Void, Void>() {
+                @Override
+                public Void visitClass(ClassTree tree, Void unused) {
+                    found[0] = true;
+                    return null;
+                }
+            }.scan(root, null);
+        }
+        return found[0];
     }
 
     private Outcome checkNoLocalTypeIsUsed() {
