@@ -11,6 +11,17 @@
       "files": { "Greeter.java": "class Greeter { }\n" },
       "workspace": ".",
       "rename": { "description": "class Greeter", "file": "Greeter.java", "line": 1, "column": 7, "newName": "Welcomer" }
+    },
+    {
+      "id": "10k",
+      "name": "Hamcrest",
+      "repo": "hamcrest/JavaHamcrest",
+      "commit": "3d58e993a5d12e65ec1309497cf8fab4bf5f3645",
+      "sparse": ["hamcrest/src/main/java"],
+      "directory": "hamcrest/src/main/java",
+      "countPaths": ["hamcrest/src/main/java"],
+      "workspace": ".",
+      "rename": { "description": "method Description.appendText", "file": "org/hamcrest/Description.java", "line": 102, "column": 28, "newName": "appendString" }
     }
   ]
 }
