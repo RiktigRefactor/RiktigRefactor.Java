@@ -110,7 +110,7 @@ public final class Main {
             e.printStackTrace(err);
             err.println("This is a bug in " + TOOL_NAME + " " + toolVersion() + ". To report it, run: " + TOOL_NAME
                     + " report-issue");
-            return REFUSED;
+            return ERROR;
         }
     }
 
