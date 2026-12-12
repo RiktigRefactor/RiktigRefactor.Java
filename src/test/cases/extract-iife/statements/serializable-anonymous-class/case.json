@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Java §15.9.2 Determining Enclosing Instances",
+    "Java §15.27.4 Run-Time Evaluation of Lambda Expressions"
+  ],
+  "notes": "An anonymous class declared in an instance method has an enclosing instance, and serializing it writes that instance too; inside the lambda it still has one."
+}
