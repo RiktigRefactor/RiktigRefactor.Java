@@ -943,10 +943,10 @@ public final class ExtractMethod {
                 String type = ((TypeElement) annotation.getAnnotationType().asElement())
                         .getQualifiedName()
                         .toString();
-                if (type.equals("java.lang.Deprecated")) {
+                if ("java.lang.Deprecated".equals(type)) {
                     warnings.add("deprecation");
                 }
-                if (!type.equals("java.lang.SuppressWarnings")) {
+                if (!"java.lang.SuppressWarnings".equals(type)) {
                     continue;
                 }
                 for (var value : annotation.getElementValues().values()) {
