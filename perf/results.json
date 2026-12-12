@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "language": "java",
   "refactoring": "rename",
-  "generatedAt": "2026-12-12T16:03:03Z",
+  "generatedAt": "2026-12-12T16:47:01Z",
   "tool": {
     "name": "riktig-java",
     "repository": "RiktigRefactor/RiktigRefactor.Java",
-    "commit": "459e13032f7f192e5581fbd970e8406aae1dcd0a",
+    "commit": "2b6ffbcc50208d8d556ea7bd19d292bb7fa97fe2",
     "version": null
   },
   "environment": {
     "os": "Linux 7.0.0-1020-azure",
-    "cpu": "Intel(R) Xeon(R) 6973P-C",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
     "cores": 4,
     "runner": "GitHub Actions",
-    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/runs/48995081595"
+    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/runs/48999619118"
   },
   "projects": [
     {
@@ -28,13 +28,32 @@
       "status": "ok",
       "runs": 5,
       "seconds": [
-        0.398,
-        0.398,
-        0.418,
-        0.388,
-        0.395
+        0.502,
+        0.508,
+        0.505,
+        0.544,
+        0.514
       ],
-      "medianSeconds": 0.398
+      "medianSeconds": 0.508
+    },
+    {
+      "id": "10k",
+      "name": "Hamcrest",
+      "repository": "hamcrest/JavaHamcrest",
+      "commit": "3d58e993a5d12e65ec1309497cf8fab4bf5f3645",
+      "lines": 9171,
+      "symbol": "method Description.appendText (the interface method)",
+      "filesEdited": 54,
+      "status": "ok",
+      "runs": 5,
+      "seconds": [
+        2.885,
+        2.955,
+        3.045,
+        2.682,
+        2.757
+      ],
+      "medianSeconds": 2.885
     }
   ]
 }
