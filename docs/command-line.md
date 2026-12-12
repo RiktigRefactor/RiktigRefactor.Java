@@ -121,7 +121,17 @@ Print a draft issue body, with the version and environment filled in, for you or
 riktig-java report-issue
 ```
 
-The exit code is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
+Check whether the tool can refactor in a workspace, before a refactoring is refused for it (it changes nothing; `--json` prints the same report as JSON):
+
+```shell
+riktig-java doctor --workspace .
+```
+
+`doctor` reports the tool's version, operating system and runtime; whether npm has a newer version (it waits for the registry, and reports an error instead of staying silent); whether the workspace has `.java` files it can load; the refactorings; whether `git` is on the path and the workspace is in a git repository; and, when `CLAUDECODE` is `1`, where Claude Code can find the skill.
+It skips the newer-version check when `CI`, `NO_UPDATE_NOTIFIER` or `RIKTIG_NO_UPDATE_CHECK` is set, and for a build from source.
+Its exit code is 2 when the workspace does not load, and 0 otherwise; a newer version, an unreachable registry, a missing git repository or a missing skill does not change it.
+
+The exit code of the other commands is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
 The MCP server, batch mode, and language server are not implemented yet.
 
 ## Java version

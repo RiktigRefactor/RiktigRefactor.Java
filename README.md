@@ -526,6 +526,8 @@ riktig-java rename --workspace . --file src/main/java/shop/Order.java --at 12:17
 `riktig-java install` prints instructions for your AI agent to install a `riktig-java` skill, so it knows to use the tool; give them to your agent.
 The skill runs `riktig-java skill`, which prints the instructions for AI agents (`SKILL.md`) that match the installed version.
 
+`riktig-java doctor --workspace .` checks that the tool can refactor in a workspace, and tells you what is missing.
+
 See [the command line](docs/command-line.md) for the options, exit codes and refusal codes.
 
 ## Java version
