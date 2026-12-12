@@ -21,7 +21,7 @@
       "directory": "hamcrest/src/main/java",
       "countPaths": ["hamcrest/src/main/java"],
       "workspace": ".",
-      "rename": { "description": "method Description.appendText", "file": "org/hamcrest/Description.java", "line": 102, "column": 28, "newName": "appendString" }
+      "rename": { "description": "method Description.appendText (the interface method)", "file": "org/hamcrest/Description.java", "line": 23, "column": 17, "newName": "appendString" }
     }
   ]
 }
