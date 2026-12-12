@@ -1,0 +1,10 @@
+{
+  "options": {},
+  "refuse": "receiver-may-be-null",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.26 Assignment Operators",
+    "Java §15.12.4.4 Locate Method to Invoke"
+  ],
+  "notes": "A local initialized with `new` is not provably non-null when an assignment in parentheses, (order) = null, writes it."
+}

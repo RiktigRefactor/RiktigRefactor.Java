@@ -112,7 +112,13 @@ public final class Support {
 
     public static boolean isWrite(TreePath path) {
         Tree tree = path.getLeaf();
-        return switch (path.getParentPath().getLeaf()) {
+        TreePath parent = path.getParentPath();
+        // A variable in parentheses is still the variable: (x) = 1 and (x)++ assign x.
+        while (parent.getLeaf() instanceof ParenthesizedTree) {
+            tree = parent.getLeaf();
+            parent = parent.getParentPath();
+        }
+        return switch (parent.getLeaf()) {
             case AssignmentTree assignment -> assignment.getVariable() == tree;
             case CompoundAssignmentTree assignment -> assignment.getVariable() == tree;
             case UnaryTree unary ->
