@@ -1,0 +1,33 @@
+exit code: 0
+
+Usage:
+  riktig-java rename --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
+  riktig-java extract-iife --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java move-static-member --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--json] [--commit-message]
+  riktig-java convert-to-instance-method --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--json] [--commit-message]
+  riktig-java make-method-static --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--json] [--commit-message]
+
+  riktig-java extract-constant --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --name NAME [--apply] [--json] [--commit-message]
+  riktig-java remove-unused-import --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java return-from-each-branch --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+
+  riktig-java extract-variable --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --name NAME [--apply] [--json] [--commit-message]
+  riktig-java inline-variable --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java remove-dead-assignment --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java introduce-guard-clause --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java unroll-loop --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java replace-parameter-with-value --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java replace-duplicate-method --workspace DIR --file FILE --at LINE:COLUMN --duplicate-at LINE:COLUMN [--duplicate-file FILE] [--apply] [--json] [--commit-message]
+  riktig-java inline-function --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java extract-object-from-arguments --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
+
+  riktig-java skill
+  riktig-java install
+  riktig-java report-issue
+
+The workspace is a directory (or a build file in it) whose .java files are compiled together.
+Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
+By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
+report-issue prints a draft issue body to fill in and file; it sends nothing.
+
+AI agents: run `riktig-java skill` for instructions on using this tool.
