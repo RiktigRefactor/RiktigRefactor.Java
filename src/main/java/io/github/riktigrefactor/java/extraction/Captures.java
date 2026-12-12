@@ -9,6 +9,7 @@ import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.NewClassTree;
+import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.ThrowTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.TryTree;
@@ -180,7 +181,13 @@ public final class Captures {
 
     public static boolean isWrite(TreePath path) {
         Tree tree = path.getLeaf();
-        return switch (path.getParentPath().getLeaf()) {
+        TreePath parent = path.getParentPath();
+        // A variable in parentheses is still the variable: (x) = 1 and (x)++ assign x.
+        while (parent.getLeaf() instanceof ParenthesizedTree) {
+            tree = parent.getLeaf();
+            parent = parent.getParentPath();
+        }
+        return switch (parent.getLeaf()) {
             case AssignmentTree assignment -> assignment.getVariable() == tree;
             case CompoundAssignmentTree assignment -> assignment.getVariable() == tree;
             case UnaryTree unary ->

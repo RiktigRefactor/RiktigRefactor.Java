@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §15.26 Assignment Operators",
+    "Java §15.8.5 Parenthesized Expressions"
+  ]
+}
