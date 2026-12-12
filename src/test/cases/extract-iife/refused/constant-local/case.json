@@ -1,0 +1,11 @@
+{
+  "options": {},
+  "refuse": "constant-expression",
+  "spec": [
+    "Java §4.12.4 final Variables",
+    "Java §15.29 Constant Expressions",
+    "Java §15.21.3 Reference Equality Operators == and !="
+  ],
+  "naiveShouldFail": true,
+  "notes": "A final local with a constant initializer is a constant variable, so \"a\" + suffix is a constant and is interned; a parameter is not, and the concatenation would make a new string."
+}

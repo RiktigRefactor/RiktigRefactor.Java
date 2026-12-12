@@ -85,6 +85,15 @@ public final class SelectionPreconditions {
         if (captures.refusalCode != null) {
             return refuse(captures.refusalCode, captures.refusalMessage);
         }
+        for (var local : captures.outerLocals.keySet()) {
+            if (local.getConstantValue() != null) {
+                return refuse(
+                        RefusalCodes.CONSTANT_EXPRESSION,
+                        "The local '" + local.getSimpleName()
+                                + "' is a compile-time constant; as a parameter it would not be, which can change conversions and the identity of strings.",
+                        "Include the declaration of '" + local.getSimpleName() + "' in the selection.");
+            }
+        }
         if (selection.isExpression() && !captures.written.isEmpty()) {
             return refuse(
                     RefusalCodes.WRITES_OUTER_VARIABLE,
