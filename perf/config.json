@@ -22,6 +22,17 @@
       "countPaths": ["hamcrest/src/main/java"],
       "workspace": ".",
       "rename": { "description": "method Description.appendText (the interface method)", "file": "org/hamcrest/Description.java", "line": 23, "column": 17, "newName": "appendString" }
+    },
+    {
+      "id": "100k",
+      "name": "Lucene 4.0.0 core",
+      "repo": "apache/lucene-solr",
+      "commit": "30b22298bacb5238437864128bc9005d49d0d3ed",
+      "sparse": ["lucene/core/src/java"],
+      "directory": "lucene/core/src/java",
+      "countPaths": ["lucene/core/src/java"],
+      "workspace": ".",
+      "rename": { "description": "method IndexReader.maxDoc", "file": "org/apache/lucene/index/IndexReader.java", "line": 399, "column": 23, "newName": "maxDocument" }
     }
   ]
 }
