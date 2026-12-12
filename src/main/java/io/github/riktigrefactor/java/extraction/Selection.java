@@ -86,7 +86,9 @@ public record Selection(int start, int end, TreePath expression, List<TreePath> 
             private void addRun(TreePath parent, List<? extends StatementTree> list) {
                 int first = -1;
                 for (int i = 0; i < list.size(); i++) {
-                    if (compilation.start(unit, list.get(i)) == selectionStart) {
+                    // The declarators of one declaration (int a = 1, b = 2;) are statements that start at the same
+                    // place, so the run starts at the first of them.
+                    if (first < 0 && compilation.start(unit, list.get(i)) == selectionStart) {
                         first = i;
                     }
                     if (first >= 0 && compilation.end(unit, list.get(i)) == selectionEnd) {
