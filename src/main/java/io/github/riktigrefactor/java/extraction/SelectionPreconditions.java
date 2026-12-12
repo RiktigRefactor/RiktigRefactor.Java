@@ -224,6 +224,10 @@ public final class SelectionPreconditions {
     /** Refuses return, and break, continue or yield whose target is outside the selection. */
     private Outcome checkControlFlow() {
         for (TreePath root : selection.roots()) {
+            if (root.getLeaf() instanceof ClassTree) {
+                // A local class declaration: jumps in its methods stay in them.
+                continue;
+            }
             Outcome[] refusal = new Outcome[1];
             new TreePathScanner<Void, Void>() {
                 private final Deque<Tree> jumpTargets = new ArrayDeque<>();

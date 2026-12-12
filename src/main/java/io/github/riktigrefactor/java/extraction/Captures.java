@@ -88,7 +88,7 @@ public final class Captures {
     }
 
     private void scan() {
-        for (TreePath path = selection.roots().getFirst(); path != null; path = path.getParentPath()) {
+        for (TreePath path = selection.roots().getFirst().getParentPath(); path != null; path = path.getParentPath()) {
             if (path.getLeaf() instanceof ClassTree && compilation.trees.getElement(path) instanceof TypeElement type) {
                 enclosingClass = type;
                 break;
