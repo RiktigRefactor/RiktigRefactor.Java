@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if ! command -v mise >/dev/null 2>&1; then
+    echo "[error] 'mise' is required but not found on PATH. Install Mise: https://mise.jdx.dev/"
+    exit 127
+fi
+
+(
+    cd "$repo"
+    mise --quiet install
+    mise exec -- bash ./mvnw --batch-mode --no-transfer-progress --quiet -DskipTests package
+) >&2
+
+eval "$(mise --cd "$repo" env --shell bash)"
+jars=("$repo"/target/riktigrefactor-java-*.jar)
+exec java -jar "${jars[0]}" "$@"
