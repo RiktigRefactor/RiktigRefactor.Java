@@ -674,6 +674,18 @@ public final class ExtractMethod {
                         originalKeys.elementKey(variable.asElement()), "inserted TYPE_PARAMETER " + variable);
             }
         }
+        if (!naive) {
+            List<TypeMirror> writtenInTheSignature = new ArrayList<>(signatureTypes);
+            ownTypeVariables.forEach(v -> writtenInTheSignature.add(v.getUpperBound()));
+            for (TypeMirror type : writtenInTheSignature) {
+                if (hasTypeAnnotation(type)) {
+                    return refuse(
+                            RefusalCodes.UNKNOWN_ANNOTATION,
+                            "The type " + type
+                                    + " has a type annotation, which the new method's signature would repeat; the tool does not know what an annotation processor would do with it there, such as add a null check.");
+                }
+            }
+        }
         String typeParameters = TypeVariables.declarationOf(ownTypeVariables, typeText);
         String typeArguments = ownTypeVariables.isEmpty()
                 ? ""
@@ -891,6 +903,27 @@ public final class ExtractMethod {
             }
             default -> {}
         }
+    }
+
+    /** Whether the type, or a type it is made of, is annotated, such as {@code List<@Nullable String>}. */
+    private static boolean hasTypeAnnotation(TypeMirror type) {
+        if (type == null) {
+            return false;
+        }
+        if (!type.getAnnotationMirrors().isEmpty()) {
+            return true;
+        }
+        return switch (type) {
+            case ArrayType array -> hasTypeAnnotation(array.getComponentType());
+            case DeclaredType declared ->
+                declared.getTypeArguments().stream().anyMatch(ExtractMethod::hasTypeAnnotation)
+                        || hasTypeAnnotation(declared.getEnclosingType());
+            case WildcardType wildcard ->
+                hasTypeAnnotation(wildcard.getExtendsBound()) || hasTypeAnnotation(wildcard.getSuperBound());
+            case IntersectionType intersection ->
+                intersection.getBounds().stream().anyMatch(ExtractMethod::hasTypeAnnotation);
+            default -> false;
+        };
     }
 
     /** Whether a type can be written where members are declared: nameable, and not a class declared in a method. */

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "unknown-annotation",
+  "spec": [
+    "Java §9.7.4 Where Annotations May Appear"
+  ],
+  "notes": "The parameter's type would repeat the type annotation; an annotation processor can act on annotations of a parameter (Lombok adds a null check for @NonNull), so the tool does not know what it would do there."
+}

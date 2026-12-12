@@ -31,6 +31,7 @@ It refuses, for example, when:
 - the new name is not an identifier, is one the runtime or a test framework looks up (`main`, `readObject`, `finalize`, `setUp`, `test...`), or contains `$`;
 - the new name, or the name of the result record, is written anywhere in the file, is a member that a class of the file or a subclass in the workspace declares or inherits, or comes from a static import;
 - the enclosing method has an annotation other than `@Override`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`, because the tool does not know what it does to the body;
+- a type of the new method's signature has a type annotation (`List<@NonNull String>`), because an annotation processor could act on it there;
 - the selection assigns a `final` field, uses a class declared in the enclosing method, or uses `Outer.this`;
 - the selection uses a local that is a constant variable (`final String s = "a";`), which a parameter would not be;
 - anything Extract Non-capturing Lambda / IIFE refuses for the selection itself: `return`, a `break` or `continue` that leaves it, a declaration used after it, an assignment inside a `try` that is read afterwards, a constant expression, a type that can't be written.
