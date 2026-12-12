@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "bump"
+  },
+  "refuse": "conflicting-declaration",
+  "spec": [
+    "Java §8.5 Member Class and Interface Declarations",
+    "Java §6.4.1 Shadowing"
+  ],
+  "naiveShouldFail": true
+}

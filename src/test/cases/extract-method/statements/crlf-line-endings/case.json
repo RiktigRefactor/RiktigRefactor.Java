@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "bump"
+  },
+  "spec": [
+    "Java §3.4 Line Terminators"
+  ],
+  "notes": "The new lines end as the lines of the file do."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "square"
+  },
+  "refuse": "unsupported-place",
+  "spec": [
+    "Java §15.9.5 Anonymous Class Declarations"
+  ]
+}

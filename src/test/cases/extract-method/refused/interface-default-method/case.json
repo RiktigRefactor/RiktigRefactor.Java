@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "square"
+  },
+  "refuse": "unsupported-place",
+  "spec": [
+    "Java §9.4 Method Declarations"
+  ]
+}

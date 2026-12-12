@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "twice"
+  },
+  "refuse": "unsupported-place",
+  "spec": [
+    "Java §8.8.7.1 Explicit Constructor Invocations"
+  ]
+}

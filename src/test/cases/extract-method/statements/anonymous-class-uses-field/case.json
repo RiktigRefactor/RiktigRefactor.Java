@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "bump"
+  },
+  "spec": [
+    "Java §15.9.5 Anonymous Class Declarations",
+    "Java §8.1.3 Inner Classes and Enclosing Instances"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The anonymous class uses a field of the enclosing instance, so the new method is an instance method."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "scaled"
+  },
+  "spec": [
+    "Java §15.27.2 Lambda Body"
+  ],
+  "notes": "The lambda parameter and the captured local are both passed in."
+}

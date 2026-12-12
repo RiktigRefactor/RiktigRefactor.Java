@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "search"
+  },
+  "spec": [
+    "Java §14.15 The break Statement",
+    "Java §14.7 Labeled Statements"
+  ],
+  "notes": "The label is in the selection, so the break may move with it."
+}

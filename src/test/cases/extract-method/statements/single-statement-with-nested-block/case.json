@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "collect"
+  },
+  "spec": [
+    "Java §14.14.1 The basic for Statement"
+  ],
+  "notes": "One statement with no write that later code reads: the new method returns nothing."
+}

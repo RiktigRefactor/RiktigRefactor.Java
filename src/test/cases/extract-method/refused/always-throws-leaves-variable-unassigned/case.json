@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "fail"
+  },
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "Java §14.22 Unreachable Statements",
+    "Java §16 Definite Assignment"
+  ],
+  "naiveShouldFail": true,
+  "notes": "A call can complete normally where the throw could not, so the variable would no longer be definitely assigned."
+}

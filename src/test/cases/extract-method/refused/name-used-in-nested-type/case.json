@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "scale"
+  },
+  "refuse": "conflicting-declaration",
+  "spec": [
+    "Java §6.3 Scope of a Declaration",
+    "Java §6.4.1 Shadowing"
+  ]
+}

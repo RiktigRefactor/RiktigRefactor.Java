@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "floorMod"
+  },
+  "refuse": "conflicting-declaration",
+  "spec": [
+    "Java §7.5.4 Static-Import-on-Demand Declarations"
+  ]
+}

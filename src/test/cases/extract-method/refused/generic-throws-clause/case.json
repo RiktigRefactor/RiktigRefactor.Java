@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "call"
+  },
+  "refuse": "checked-exception",
+  "spec": [
+    "Java §8.4.6 Method Throws",
+    "Java §11.2 Compile-Time Checking of Exceptions"
+  ]
+}

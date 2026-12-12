@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "find"
+  },
+  "spec": [
+    "Java §8.10 Record Classes",
+    "Java §8.4.4 Generic Methods"
+  ],
+  "notes": "A nested record is static, so it declares the type variable its components mention as its own."
+}

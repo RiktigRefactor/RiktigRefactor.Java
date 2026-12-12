@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "twice"
+  },
+  "refuse": "unsupported-place",
+  "spec": [
+    "Java §8.3.2 Field Initialization",
+    "Java §15.27.2 Lambda Body"
+  ]
+}

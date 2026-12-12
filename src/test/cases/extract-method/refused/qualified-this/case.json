@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "sum"
+  },
+  "refuse": "qualified-this",
+  "spec": [
+    "Java §15.8.4 Qualified this"
+  ]
+}

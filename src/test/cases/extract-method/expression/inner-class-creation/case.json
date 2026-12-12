@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "innerValue"
+  },
+  "spec": [
+    "Java §15.9.2 Determining Enclosing Instances"
+  ],
+  "naiveShouldFail": true,
+  "notes": "Creating an inner class needs this without naming it, so the new method is an instance method."
+}

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "compute"
+  },
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "Java §16 Definite Assignment"
+  ],
+  "naiveShouldFail": true,
+  "notes": "The written local is passed in, and it has no value yet."
+}

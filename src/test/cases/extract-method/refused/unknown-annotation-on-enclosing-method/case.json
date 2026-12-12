@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "twice"
+  },
+  "refuse": "unknown-annotation",
+  "spec": [
+    "Java §9.7 Annotations"
+  ]
+}

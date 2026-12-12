@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "scale"
+  },
+  "spec": [
+    "Java §8.4.3.2 static Methods"
+  ],
+  "notes": "The selection is in an instance method but uses no instance member, so the new method is static."
+}

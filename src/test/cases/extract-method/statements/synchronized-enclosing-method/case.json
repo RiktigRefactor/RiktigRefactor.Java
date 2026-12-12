@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "add"
+  },
+  "spec": [
+    "Java §8.4.3.6 synchronized Methods"
+  ],
+  "notes": "The new method is not synchronized: the moved code still runs inside the enclosing method, which holds the lock."
+}

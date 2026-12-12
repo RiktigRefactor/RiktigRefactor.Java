@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "listOf"
+  },
+  "spec": [
+    "Java §8.1.2 Generic Classes and Type Parameters",
+    "Java §8.4.4 Generic Methods"
+  ],
+  "notes": "A static method cannot see the type variable of its class, so the new method declares it as its own and the call names the type argument."
+}

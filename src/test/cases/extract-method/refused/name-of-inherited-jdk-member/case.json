@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "toString"
+  },
+  "refuse": "name-in-hierarchy",
+  "spec": [
+    "Java §8.4.8 Inheritance, Overriding, and Hiding",
+    "Java §4.3.2 The Class Object"
+  ]
+}

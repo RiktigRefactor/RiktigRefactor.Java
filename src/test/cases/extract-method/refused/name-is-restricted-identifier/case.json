@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "yield"
+  },
+  "refuse": "invalid-identifier",
+  "spec": [
+    "Java §3.9 Keywords"
+  ]
+}
