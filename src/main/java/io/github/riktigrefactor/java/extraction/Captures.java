@@ -48,6 +48,10 @@ public final class Captures {
     public final Set<VariableElement> written = new LinkedHashSet<>();
     public final List<Integer> explicitThis = new ArrayList<>();
     public final List<Integer> implicitMembers = new ArrayList<>();
+
+    /** The start of every `super` that means the superclass of the class the selection is in. */
+    public final List<Integer> superUses = new ArrayList<>();
+
     public Element thisElement;
     public String refusalCode;
     public String refusalMessage;
@@ -127,9 +131,7 @@ public final class Captures {
                         }
                     } else if (tree.getName().contentEquals("super")) {
                         if (classDepth == 0) {
-                            refuse(
-                                    RefusalCodes.SUPER_ACCESS,
-                                    "The selection uses `super`, which a parameter can't stand for.");
+                            superUses.add(start);
                         }
                     } else if (element instanceof VariableElement variable
                             && LOCAL_KINDS.contains(element.getKind())

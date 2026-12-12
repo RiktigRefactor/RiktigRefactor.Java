@@ -16,6 +16,7 @@ import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
 import io.github.riktigrefactor.java.extraction.Captures;
 import io.github.riktigrefactor.java.extraction.Selection;
+import io.github.riktigrefactor.java.extraction.SelectionPreconditions;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -91,7 +92,7 @@ final class IifeWriter {
                 return refuse(RefusalCodes.TYPE_NOT_NAMEABLE, "The receiver's class can't be named.");
             }
             TypeMirror selfType = captures.enclosingClass.asType();
-            if (!naive && !ExtractIife.isNameable(selfType)) {
+            if (!naive && !SelectionPreconditions.isNameable(selfType)) {
                 return refuse(
                         RefusalCodes.TYPE_NOT_NAMEABLE, "The receiver's class (" + selfType + ") can't be named.");
             }
@@ -106,7 +107,7 @@ final class IifeWriter {
         }
         for (VariableElement local : captures.outerLocals.keySet()) {
             TypeMirror type = local.asType();
-            if (!naive && !ExtractIife.isNameable(type)) {
+            if (!naive && !SelectionPreconditions.isNameable(type)) {
                 return refuse(
                         RefusalCodes.TYPE_NOT_NAMEABLE,
                         "The type of '" + local.getSimpleName() + "' (" + type
