@@ -1,6 +1,8 @@
 package io.github.riktigrefactor.java.cases;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -29,6 +31,28 @@ import javax.tools.ToolProvider;
 final class ProgramRunner {
     /** Null when the program compiled and ran without throwing; otherwise what went wrong. */
     static String failure(Map<String, String> sources) {
+        return compileAndRun(sources);
+    }
+
+    /** What the program prints, followed by how it failed, if it did. */
+    static String behavior(Map<String, String> sources) {
+        PrintStream out = System.out;
+        PrintStream err = System.err;
+        var printed = new ByteArrayOutputStream();
+        var printing = new PrintStream(printed, true, StandardCharsets.UTF_8);
+        System.setOut(printing);
+        System.setErr(printing);
+        String failure;
+        try {
+            failure = compileAndRun(sources);
+        } finally {
+            System.setOut(out);
+            System.setErr(err);
+        }
+        return printed.toString(StandardCharsets.UTF_8) + (failure == null ? "" : "\n" + failure);
+    }
+
+    private static String compileAndRun(Map<String, String> sources) {
         Path output;
         try {
             output = Files.createTempDirectory("riktig-case");
