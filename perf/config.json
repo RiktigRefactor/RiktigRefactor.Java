@@ -1,0 +1,16 @@
+{
+  "language": "java",
+  "toolName": "riktig-java",
+  "repository": "RiktigRefactor/RiktigRefactor.Java",
+  "extensions": [".java"],
+  "runs": 5,
+  "projects": [
+    {
+      "id": "1-line",
+      "name": "One line of Java",
+      "files": { "Greeter.java": "class Greeter { }\n" },
+      "workspace": ".",
+      "rename": { "description": "class Greeter", "file": "Greeter.java", "line": 1, "column": 7, "newName": "Welcomer" }
+    }
+  ]
+}
