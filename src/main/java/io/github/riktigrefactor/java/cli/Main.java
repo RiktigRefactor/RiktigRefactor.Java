@@ -207,7 +207,7 @@ public final class Main {
                 outcome = ExtractMethod.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), newName);
                 commit = commit(
-                        "Extract method " + newName, "extract-method", file, options.get("--range") + " " + newName);
+                        "Extract Method " + newName, "extract-method", file, options.get("--range") + " " + newName);
             }
             case "make-method-static" -> {
                 int cursor = offset(text, required(options, "--at"));
@@ -215,7 +215,7 @@ public final class Main {
                 String name = nameAt(text, cursor);
                 SourceText.Position at = SourceText.position(text, cursor);
                 commit = new CommitMessage(
-                        ". r Make " + name + " static",
+                        ". r Make " + name + " Static",
                         "Behavior-preserving change of an instance method to a static method taking its receiver.",
                         "Refactor: make-method-static java " + file + ":" + at.line() + ":" + at.column());
             }
@@ -238,7 +238,7 @@ public final class Main {
                 String name = nameAt(text, cursor);
                 SourceText.Position at = SourceText.position(text, cursor);
                 commit = new CommitMessage(
-                        ". r Move " + name + " to an instance method on " + receiver,
+                        ". r Move " + name + " to an Instance Method on " + receiver,
                         "Behavior-preserving move of a static method to an instance method of its parameter's class.",
                         "Refactor: convert-to-instance-method java " + file + ":" + at.line() + ":" + at.column() + " "
                                 + receiver);
@@ -252,7 +252,7 @@ public final class Main {
                 outcome = ExtractConstant.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
                 commit = new CommitMessage(
-                        ". r Extract constant " + name,
+                        ". r Extract Constant " + name,
                         "Behavior-preserving move of a literal to a static final field.",
                         "Refactor: extract-constant java " + file + ":" + options.get("--range") + " " + name);
             }
@@ -260,7 +260,7 @@ public final class Main {
                 int cursor = offset(text, required(options, "--at"));
                 outcome = RemoveUnusedImport.run(workspace.sources(), file, cursor);
                 commit = new CommitMessage(
-                        ". r Remove unused import in " + file,
+                        ". r Remove Unused Import in " + file,
                         "Behavior-preserving removal of an import that nothing uses.",
                         "Refactor: remove-unused-import java " + file + ":" + options.get("--at"));
             }
@@ -268,7 +268,7 @@ public final class Main {
                 int cursor = offset(text, required(options, "--at"));
                 outcome = ReturnFromEachBranch.run(workspace.sources(), file, cursor);
                 commit = new CommitMessage(
-                        ". r Return from each branch in " + file,
+                        ". r Return from Each Branch in " + file,
                         "Behavior-preserving replacement of assignments at the end of each branch with returns.",
                         "Refactor: return-from-each-branch java " + file + ":" + options.get("--at"));
             }
@@ -281,12 +281,12 @@ public final class Main {
                 outcome = ExtractVariable.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
                 commit = commit(
-                        "Extract variable " + name, "extract-variable", file, options.get("--range") + " " + name);
+                        "Extract Variable " + name, "extract-variable", file, options.get("--range") + " " + name);
             }
             case "inline-variable" -> {
                 outcome = InlineVariable.run(workspace.sources(), file, offset(text, required(options, "--at")));
                 commit = commit(
-                        "Inline variable " + nameAt(text, offset(text, options.get("--at"))),
+                        "Inline Variable " + nameAt(text, offset(text, options.get("--at"))),
                         "inline-variable",
                         file,
                         options.get("--at"));
@@ -294,22 +294,22 @@ public final class Main {
             case "remove-dead-assignment" -> {
                 outcome = RemoveDeadAssignment.run(workspace.sources(), file, offset(text, required(options, "--at")));
                 commit = commit(
-                        "Remove dead assignment in " + file, "remove-dead-assignment", file, options.get("--at"));
+                        "Remove Dead Assignment in " + file, "remove-dead-assignment", file, options.get("--at"));
             }
             case "introduce-guard-clause" -> {
                 outcome = IntroduceGuardClause.run(workspace.sources(), file, offset(text, required(options, "--at")));
                 commit = commit(
-                        "Introduce guard clause in " + file, "introduce-guard-clause", file, options.get("--at"));
+                        "Introduce Guard Clause in " + file, "introduce-guard-clause", file, options.get("--at"));
             }
             case "unroll-loop" -> {
                 outcome = UnrollLoop.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit("Unroll loop in " + file, "unroll-loop", file, options.get("--at"));
+                commit = commit("Unroll Loop in " + file, "unroll-loop", file, options.get("--at"));
             }
             case "replace-parameter-with-value" -> {
                 outcome = ReplaceParameterWithValue.run(
                         workspace.sources(), file, offset(text, required(options, "--at")));
                 commit = commit(
-                        "Replace parameter " + nameAt(text, offset(text, options.get("--at"))) + " with its value",
+                        "Replace Parameter " + nameAt(text, offset(text, options.get("--at"))) + " with its Value",
                         "replace-parameter-with-value",
                         file,
                         options.get("--at"));
@@ -329,7 +329,7 @@ public final class Main {
                         duplicateFile,
                         offset(duplicateText, required(options, "--duplicate-at")));
                 commit = commit(
-                        "Replace duplicate method with call of " + nameAt(text, offset(text, options.get("--at"))),
+                        "Replace Duplicate Method with Call of " + nameAt(text, offset(text, options.get("--at"))),
                         "replace-duplicate-method",
                         file,
                         options.get("--at") + " " + options.get("--duplicate-at"));
@@ -351,7 +351,7 @@ public final class Main {
                         required(options, "--type-name"),
                         required(options, "--parameter-name"));
                 commit = commit(
-                        "Extract " + options.get("--type-name") + " from arguments",
+                        "Extract " + options.get("--type-name") + " from Arguments",
                         "extract-object-from-arguments",
                         file,
                         options.get("--at"));
