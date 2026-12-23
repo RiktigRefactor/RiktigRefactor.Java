@@ -159,7 +159,7 @@ class CommitMessageTests {
                 """);
 
         assertSubject(
-                "Inline Variable `Order.Order.count`",
+                "Inline Variable `count` in `Order.Order`",
                 "Inline Variable",
                 "inline-variable",
                 "--at",
@@ -502,7 +502,7 @@ class CommitMessageTests {
                 """);
 
         assertSubject(
-                "Inline Variable `Order.total.x`",
+                "Inline Variable `x` in `Order.total`",
                 "Inline Variable",
                 "inline-variable",
                 "--at",
@@ -520,7 +520,7 @@ class CommitMessageTests {
                 """);
 
         assertSubject(
-                "Remove Dead Assignment `Order.total.x`",
+                "Remove Dead Assignment `x` in `Order.total`",
                 "Remove Dead Assignment",
                 "remove-dead-assignment",
                 "--at",

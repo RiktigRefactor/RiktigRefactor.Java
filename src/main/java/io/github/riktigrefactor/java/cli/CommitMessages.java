@@ -79,13 +79,19 @@ final class CommitMessages {
                 yield "Replace Parameter `" + parameter.substring(dot + 1) + "` of `" + parameter.substring(0, dot)
                         + "` with Value";
             }
-            case "inline-variable" -> "Inline Variable `" + names.variable(file, cursor()) + "`";
-            case "remove-dead-assignment" -> "Remove Dead Assignment `" + names.assigned(file, cursor()) + "`";
+            case "inline-variable" -> "Inline Variable " + localInMember(names.variable(file, cursor()));
+            case "remove-dead-assignment" -> "Remove Dead Assignment " + localInMember(names.assigned(file, cursor()));
             case "remove-unused-import" -> "Remove Unused Import `" + names.imported(file, cursor()) + "`";
             case "return-from-each-branch", "introduce-guard-clause", "unroll-loop" ->
                 titleCase(command) + " in `" + names.enclosingMember(file, cursor()) + "`";
             default -> throw new IllegalArgumentException("No commit subject for " + command);
         };
+    }
+
+    /** {@code Order.total.count} becomes {@code `count` in `Order.total`}. */
+    private static String localInMember(String qualifiedLocal) {
+        int dot = qualifiedLocal.lastIndexOf('.');
+        return "`" + qualifiedLocal.substring(dot + 1) + "` in `" + qualifiedLocal.substring(0, dot) + "`";
     }
 
     /** What follows the file name in the {@code Refactor:} trailer. */
