@@ -198,7 +198,7 @@ public final class InlineVariable {
         return String.join(" ; ", java.util.Collections.nCopies(useCount, binding.binding()));
     }
 
-    private static VariableElement variableAt(Compilation compilation, CompilationUnitTree unit, int cursor) {
+    public static VariableElement variableAt(Compilation compilation, CompilationUnitTree unit, int cursor) {
         VariableElement[] found = new VariableElement[1];
         new TreePathScanner<Void, Void>() {
             @Override

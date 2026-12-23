@@ -2,9 +2,7 @@ package io.github.riktigrefactor.java.cli;
 
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.Workspace;
-import io.github.riktigrefactor.java.analysis.Lexer;
 import io.github.riktigrefactor.java.analysis.TextEdit;
-import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
 import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
@@ -171,19 +169,11 @@ public final class Main {
             throw new UsageException("The file " + file + " is not a .java file in the workspace " + workspace.root());
         }
         Outcome outcome;
-        CommitMessage commit;
         switch (command) {
             case "rename" -> {
                 int cursor = offset(text, required(options, "--at"));
                 String newName = required(options, "--new-name");
                 outcome = Rename.run(workspace.sources(), file, cursor, newName);
-                String oldName = nameAt(text, cursor);
-                SourceText.Position at = SourceText.position(text, cursor);
-                commit = new CommitMessage(
-                        ". r Rename " + oldName + " to " + newName,
-                        "Behavior-preserving rename.",
-                        "Refactor: rename java " + file + ":" + at.line() + ":" + at.column() + " " + oldName + " -> "
-                                + newName);
             }
             case "extract-iife" -> {
                 String[] range = required(options, "--range").split("-", 2);
@@ -193,10 +183,6 @@ public final class Main {
                 int start = offset(text, range[0]);
                 int end = offset(text, range[1]);
                 outcome = ExtractIife.run(workspace.sources(), file, start, end);
-                commit = new CommitMessage(
-                        ". r Extract Non-capturing Lambda / IIFE in " + file,
-                        "Behavior-preserving wrap in an immediately-invoked lambda.",
-                        "Refactor: extract-iife java " + file + ":" + options.get("--range"));
             }
             case "extract-method" -> {
                 String[] range = required(options, "--range").split("-", 2);
@@ -206,42 +192,20 @@ public final class Main {
                 String newName = required(options, "--new-name");
                 outcome = ExtractMethod.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), newName);
-                commit = commit(
-                        "Extract Method " + newName, "extract-method", file, options.get("--range") + " " + newName);
             }
             case "make-method-static" -> {
                 int cursor = offset(text, required(options, "--at"));
                 outcome = MakeMethodStatic.run(workspace.sources(), file, cursor, options.get("--receiver-name"));
-                String name = nameAt(text, cursor);
-                SourceText.Position at = SourceText.position(text, cursor);
-                commit = new CommitMessage(
-                        ". r Make " + name + " Static",
-                        "Behavior-preserving change of an instance method to a static method taking its receiver.",
-                        "Refactor: make-method-static java " + file + ":" + at.line() + ":" + at.column());
             }
             case "move-static-member" -> {
                 int cursor = offset(text, required(options, "--at"));
                 String target = required(options, "--target");
                 outcome = MoveStaticMember.run(workspace.sources(), file, cursor, target);
-                String name = nameAt(text, cursor);
-                SourceText.Position at = SourceText.position(text, cursor);
-                commit = new CommitMessage(
-                        ". r Move " + name + " to " + target,
-                        "Behavior-preserving move of a static member.",
-                        "Refactor: move-static-member java " + file + ":" + at.line() + ":" + at.column() + " -> "
-                                + target);
             }
             case "convert-to-instance-method" -> {
                 int cursor = offset(text, required(options, "--at"));
                 String receiver = required(options, "--receiver");
                 outcome = ConvertToInstanceMethod.run(workspace.sources(), file, cursor, receiver);
-                String name = nameAt(text, cursor);
-                SourceText.Position at = SourceText.position(text, cursor);
-                commit = new CommitMessage(
-                        ". r Move " + name + " to an Instance Method on " + receiver,
-                        "Behavior-preserving move of a static method to an instance method of its parameter's class.",
-                        "Refactor: convert-to-instance-method java " + file + ":" + at.line() + ":" + at.column() + " "
-                                + receiver);
             }
             case "extract-constant" -> {
                 String[] range = required(options, "--range").split("-", 2);
@@ -251,26 +215,14 @@ public final class Main {
                 String name = required(options, "--name");
                 outcome = ExtractConstant.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
-                commit = new CommitMessage(
-                        ". r Extract Constant " + name,
-                        "Behavior-preserving move of a literal to a static final field.",
-                        "Refactor: extract-constant java " + file + ":" + options.get("--range") + " " + name);
             }
             case "remove-unused-import" -> {
                 int cursor = offset(text, required(options, "--at"));
                 outcome = RemoveUnusedImport.run(workspace.sources(), file, cursor);
-                commit = new CommitMessage(
-                        ". r Remove Unused Import in " + file,
-                        "Behavior-preserving removal of an import that nothing uses.",
-                        "Refactor: remove-unused-import java " + file + ":" + options.get("--at"));
             }
             case "return-from-each-branch" -> {
                 int cursor = offset(text, required(options, "--at"));
                 outcome = ReturnFromEachBranch.run(workspace.sources(), file, cursor);
-                commit = new CommitMessage(
-                        ". r Return from Each Branch in " + file,
-                        "Behavior-preserving replacement of assignments at the end of each branch with returns.",
-                        "Refactor: return-from-each-branch java " + file + ":" + options.get("--at"));
             }
             case "extract-variable" -> {
                 String[] range = required(options, "--range").split("-", 2);
@@ -280,39 +232,22 @@ public final class Main {
                 String name = required(options, "--name");
                 outcome = ExtractVariable.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
-                commit = commit(
-                        "Extract Variable " + name, "extract-variable", file, options.get("--range") + " " + name);
             }
             case "inline-variable" -> {
                 outcome = InlineVariable.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit(
-                        "Inline Variable " + nameAt(text, offset(text, options.get("--at"))),
-                        "inline-variable",
-                        file,
-                        options.get("--at"));
             }
             case "remove-dead-assignment" -> {
                 outcome = RemoveDeadAssignment.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit(
-                        "Remove Dead Assignment in " + file, "remove-dead-assignment", file, options.get("--at"));
             }
             case "introduce-guard-clause" -> {
                 outcome = IntroduceGuardClause.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit(
-                        "Introduce Guard Clause in " + file, "introduce-guard-clause", file, options.get("--at"));
             }
             case "unroll-loop" -> {
                 outcome = UnrollLoop.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit("Unroll Loop in " + file, "unroll-loop", file, options.get("--at"));
             }
             case "replace-parameter-with-value" -> {
                 outcome = ReplaceParameterWithValue.run(
                         workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit(
-                        "Replace Parameter " + nameAt(text, offset(text, options.get("--at"))) + " with its Value",
-                        "replace-parameter-with-value",
-                        file,
-                        options.get("--at"));
             }
             case "replace-duplicate-method" -> {
                 String duplicateFile = options.containsKey("--duplicate-file")
@@ -328,19 +263,9 @@ public final class Main {
                         offset(text, required(options, "--at")),
                         duplicateFile,
                         offset(duplicateText, required(options, "--duplicate-at")));
-                commit = commit(
-                        "Replace Duplicate Method with Call of " + nameAt(text, offset(text, options.get("--at"))),
-                        "replace-duplicate-method",
-                        file,
-                        options.get("--at") + " " + options.get("--duplicate-at"));
             }
             case "inline-function" -> {
                 outcome = InlineFunction.run(workspace.sources(), file, offset(text, required(options, "--at")));
-                commit = commit(
-                        "Inline " + nameAt(text, offset(text, options.get("--at"))),
-                        "inline-function",
-                        file,
-                        options.get("--at"));
             }
             case "extract-object-from-arguments" -> {
                 outcome = ExtractObjectFromArguments.run(
@@ -350,15 +275,15 @@ public final class Main {
                         List.of(required(options, "--parameters").split(",")),
                         required(options, "--type-name"),
                         required(options, "--parameter-name"));
-                commit = commit(
-                        "Extract " + options.get("--type-name") + " from Arguments",
-                        "extract-object-from-arguments",
-                        file,
-                        options.get("--at"));
             }
             default -> throw new UsageException("Unknown command: " + command + "\n" + USAGE);
         }
 
+        // Only a success has a message; naming the symbols of a refused request could fail.
+        boolean showsMessage = options.containsKey("--json") || options.containsKey("--commit-message");
+        CommitMessage commit = showsMessage && outcome instanceof Outcome.Success
+                ? CommitMessages.of(command, options, workspace, file)
+                : null;
         if (options.containsKey("--json")) {
             out.println(Json.write(ProtocolResult.of(workspace, outcome, commit)));
         }
@@ -439,22 +364,6 @@ public final class Main {
         return "Java " + System.getProperty("java.version");
     }
 
-    private static CommitMessage commit(String subject, String refactoring, String file, String location) {
-        return new CommitMessage(
-                ". r " + subject,
-                "Behavior-preserving " + refactoring.replace('-', ' ') + ".",
-                "Refactor: " + refactoring + " java " + file + ":" + location);
-    }
-
-    private static String nameAt(String text, int cursor) {
-        for (Token token : Lexer.tokenize(text)) {
-            if (token.kind() == Token.Kind.IDENTIFIER && token.start() <= cursor && cursor <= token.end()) {
-                return token.text();
-            }
-        }
-        return "the symbol";
-    }
-
     private static String required(Map<String, String> options, String name) throws UsageException {
         String value = options.get(name);
         if (value == null) {
@@ -463,7 +372,7 @@ public final class Main {
         return value;
     }
 
-    private static int offset(String text, String lineColumn) throws UsageException {
+    static int offset(String text, String lineColumn) throws UsageException {
         String[] parts = lineColumn.split(":");
         try {
             if (parts.length == 2) {
