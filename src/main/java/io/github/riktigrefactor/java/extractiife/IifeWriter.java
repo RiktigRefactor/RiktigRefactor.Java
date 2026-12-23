@@ -17,6 +17,7 @@ import io.github.riktigrefactor.java.analysis.Verification;
 import io.github.riktigrefactor.java.extraction.Captures;
 import io.github.riktigrefactor.java.extraction.Selection;
 import io.github.riktigrefactor.java.extraction.SelectionPreconditions;
+import io.github.riktigrefactor.java.extraction.TailReturn;
 import io.github.riktigrefactor.java.extraction.TypeVariables;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -116,12 +117,22 @@ final class IifeWriter {
             signatureTypes.add(type);
         }
 
-        List<VariableElement> written = new ArrayList<>(captures.written);
+        TailReturn tailReturn = naive ? null : TailReturn.of(compilation, selection);
+        // Nothing runs after a tail that returns, so no local it writes has to come back.
+        List<VariableElement> written = tailReturn == null ? new ArrayList<>(captures.written) : List.of();
         TypeMirror returnType;
         String returnTypeText;
         String recordName = null;
         if (selection.isExpression()) {
             returnType = compilation.trees.getTypeMirror(selection.expression());
+            returnTypeText = returnType.toString();
+        } else if (tailReturn != null) {
+            returnType = tailReturn.returnType();
+            if (tailReturn.returnsAValue() && !SelectionPreconditions.isNameable(returnType)) {
+                return refuse(
+                        RefusalCodes.TYPE_NOT_NAMEABLE,
+                        "The enclosing function's return type (" + returnType + ") can't be written.");
+            }
             returnTypeText = returnType.toString();
         } else if (written.isEmpty()) {
             returnType = compilation.types.getNoType(TypeKind.VOID);
@@ -230,7 +241,8 @@ final class IifeWriter {
             head = lambda;
             tail = ")" + call;
         } else if (written.isEmpty()) {
-            head = lambda + "{ ";
+            boolean returnsTheCall = tailReturn != null && tailReturn.returnsAValue();
+            head = (returnsTheCall ? "return " : "") + lambda + "{ ";
             tail = " })" + call + ";";
         } else if (written.size() == 1) {
             VariableElement only = written.getFirst();

@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §16 Definite Assignment"
+  ],
+  "notes": "The local has no value to pass in.",
+  "naiveShouldFail": true
+}

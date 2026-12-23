@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "type-not-nameable",
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §4.9 Intersection Types"
+  ],
+  "notes": "The lambda returns an intersection type, which can't be written as a return type.",
+  "naiveShouldFail": true
+}

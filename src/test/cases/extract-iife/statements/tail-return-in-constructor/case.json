@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §8.8.7 Constructor Body"
+  ],
+  "notes": "A constructor returns no value, so the call is a statement of its own."
+}

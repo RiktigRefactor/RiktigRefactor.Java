@@ -1,0 +1,10 @@
+{
+  "options": {},
+  "refuse": "type-not-nameable",
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §9.8 Functional Interfaces"
+  ],
+  "notes": "The lambda's interface inherits two methods with different return types; the tool does not choose between them.",
+  "naiveShouldFail": true
+}

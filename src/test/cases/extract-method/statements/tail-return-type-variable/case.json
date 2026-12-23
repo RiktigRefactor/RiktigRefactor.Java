@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §8.4.4 Generic Methods"
+  ],
+  "notes": "The return type is the method's type variable.",
+  "naiveShouldFail": true
+}
