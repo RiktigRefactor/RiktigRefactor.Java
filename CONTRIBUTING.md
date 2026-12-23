@@ -7,7 +7,7 @@ It needs [Mise](https://mise.jdx.dev/), which installs JDK 25; the Maven wrapper
 It compiles and runs every test; it does not check formatting.
 Run `./tidy-code` to format the code (palantir-java-format, through Spotless).
 
-Test cases live in `src/test/cases`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-format.md), with a `case.json` per case.
+Test cases live in `src/test/cases`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md), with a `case.json` per case.
 Every input and expected program is compiled and run, and edge cases must fail under a deliberately naive implementation.
 
 `ExtractMethodEveryPlaceTests` tries Extract Method on every expression and short run of statements of the programs in `src/test/every-place` and of the case inputs, and checks that each accepted change keeps what the program prints and throws.

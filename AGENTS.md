@@ -1,6 +1,6 @@
 This repo implements the Java side of RiktigRefactor.
 The specification is the source of truth: <https://github.com/RiktigRefactor/riktigrefactor.spec>
-Read its `README.md`, `principles.md`, and the page for the refactoring you are changing before you change behavior.
+Read its `README.md`, `correctness-and-refusal-principles.md`, and the page for the refactoring you are changing before you change behavior.
 Soundness comes before completeness: refusing is always acceptable, and wrong output never is.
 
 Don't bother touching line endings and BOMs.
@@ -12,7 +12,7 @@ Run `./run ARGS` to build the command line from source and run it with those arg
 
 ## Test cases
 
-Cases are directories under `src/test/cases/<refactoring>/<group>/<case>/`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-format.md): a `case.json`, an `input/` directory, and an `expected/` directory unless a refusal is expected.
+Cases are directories under `src/test/cases/<refactoring>/<group>/<case>/`, in the [format defined by the specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md): a `case.json`, an `input/` directory, and an `expected/` directory unless a refusal is expected.
 `CaseTests` finds every case directory and runs it; there is no per-case test code.
 Every input and expected file set is a complete program whose `main` method throws if its behavior is wrong.
 Rename cases mark the cursor with `/*|*/`; Extract Non-capturing Lambda / IIFE and Extract Method cases mark the selection with `/*[*/` and `/*]*/`.

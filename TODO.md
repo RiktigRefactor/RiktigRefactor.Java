@@ -7,6 +7,6 @@
   - A `module-info.java` in the workspace crashes the analysis with `IllegalArgumentException` (JavaFastPFOR, JGraphT, RoaringBitmap, jfreesvg, commons-jcs).
   - `would-rename-file`: a public top-level class cannot be renamed yet, so the performance projects rename a method.
   - `input-has-errors` for code that does not compile on JDK 25 alone: commons-collections 4 (`addLast` on a `List`), and anything that needs a library or generated sources (JCTools, HdrHistogram, commons-pool, commons-bcel, JUnit 4, Batik).
-- Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/principles.md#standalone)): bundle a `jlink` runtime that includes `jdk.compiler`.
+- Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone)): bundle a `jlink` runtime that includes `jdk.compiler`.
 - Read the classpath from the repo's Maven or Gradle instead of refusing code that uses libraries.
 - Refuse cleanly when the repo uses a language version the bundled analyzer cannot parse, and when the repo's build tool is missing but needed.

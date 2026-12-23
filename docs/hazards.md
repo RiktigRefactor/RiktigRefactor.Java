@@ -1,6 +1,6 @@
 # Hazards
 
-The specification lists the [hazards](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hazards.md): the ways a refactoring can change behavior while every name still refers to the same declaration.
+The specification lists the [hazards](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md): the ways a refactoring can change behavior while every name still refers to the same declaration.
 Every refactoring answers every hazard.
 This file holds the answers of Extract Method; the other refactorings have none written down yet.
 

@@ -10,7 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The shared protocol's result document (see the specification's protocol.md). */
+/** The shared protocol's result document (see the specification's request-and-result-protocol.md). */
 public final class ProtocolResult {
     private ProtocolResult() {}
 

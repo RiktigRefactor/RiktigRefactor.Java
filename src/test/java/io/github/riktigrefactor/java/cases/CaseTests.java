@@ -40,7 +40,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
-/** Runs every case directory under src/test/cases as described in the specification's test-format.md. */
+/** Runs every case directory under src/test/cases as described in the specification's test-case-format.md. */
 class CaseTests {
     static final Path CASES = Path.of("src", "test", "cases");
 

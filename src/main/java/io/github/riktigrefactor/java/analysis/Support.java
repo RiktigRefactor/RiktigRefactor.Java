@@ -194,7 +194,7 @@ public final class Support {
     }
 
     /**
-     * Whether two expressions are independent (principles.md): one of them is side-effect free and reads nothing the
+     * Whether two expressions are independent (correctness-and-refusal-principles.md): one of them is side-effect free and reads nothing the
      * other assigns.
      */
     public boolean areIndependent(TreePath a, TreePath b) {
