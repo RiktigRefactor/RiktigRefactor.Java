@@ -1,6 +1,6 @@
-# Unroll loop
+# Unroll Loop
 
-Unroll loop replaces a loop whose iterations are known from its header by one block per iteration.
+Unroll Loop replaces a loop whose iterations are known from its header by one block per iteration.
 The cursor is on the loop.
 
 ```java

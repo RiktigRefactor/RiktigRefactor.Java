@@ -38,7 +38,7 @@ public final class IntroduceGuardClause {
         return run(sources, file, cursor, false);
     }
 
-    /** The deliberately naive Introduce guard clause: skips the check that the if ends its block. */
+    /** The deliberately naive Introduce Guard Clause: skips the check that the if ends its block. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor) {
         return run(sources, file, cursor, true);
     }

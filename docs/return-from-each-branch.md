@@ -1,6 +1,6 @@
-# Return from each branch
+# Return from Each Branch
 
-Return from each branch replaces `x = value;` at the end of each branch of an `if` / `else if` / `else` chain with `return value;`, when `return x;` follows the chain, and deletes that final `return x;`.
+Return from Each Branch replaces `x = value;` at the end of each branch of an `if` / `else if` / `else` chain with `return value;`, when `return x;` follows the chain, and deletes that final `return x;`.
 The cursor is on the `if` statement.
 
 ```java
@@ -23,7 +23,7 @@ if (flag) {
 ```
 
 A branch that ends with `return` or `throw` is left alone.
-Earlier assignments stay, including ones a branch still reads; follow up with Inline Variable or Remove dead assignment to remove them.
+Earlier assignments stay, including ones a branch still reads; follow up with Inline Variable or Remove Dead Assignment to remove them.
 
 It refuses when:
 

@@ -1,6 +1,6 @@
-# Remove dead assignment
+# Remove Dead Assignment
 
-Remove dead assignment deletes `x = value;` or `T x = value;` when the local variable `x` is never read anywhere and evaluating the value has no effect.
+Remove Dead Assignment deletes `x = value;` or `T x = value;` when the local variable `x` is never read anywhere and evaluating the value has no effect.
 The cursor goes on the statement.
 
 ```java

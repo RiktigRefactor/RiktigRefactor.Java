@@ -1,6 +1,6 @@
-# Make method static
+# Make Method Static
 
-Make method static turns an instance method into a static method of the same class that takes the receiver as its first parameter (named after the class, `order` for `Order`, unless `--receiver-name` says otherwise), and rewrites every call `recv.total(3)` to `Order.total(recv, 3)`:
+Make Method Static turns an instance method into a static method of the same class that takes the receiver as its first parameter (named after the class, `order` for `Order`, unless `--receiver-name` says otherwise), and rewrites every call `recv.total(3)` to `Order.total(recv, 3)`:
 
 ```java
 // Before

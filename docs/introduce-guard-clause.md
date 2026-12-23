@@ -1,6 +1,6 @@
-# Introduce guard clause
+# Introduce Guard Clause
 
-Introduce guard clause turns an `if` that ends a void method, constructor or loop body into an early exit followed by the old body:
+Introduce Guard Clause turns an `if` that ends a void method, constructor or loop body into an early exit followed by the old body:
 
 ```java
 // Before

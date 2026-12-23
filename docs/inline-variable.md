@@ -1,6 +1,6 @@
-# Inline variable
+# Inline Variable
 
-Inline variable replaces every use of a local variable with its initializer and deletes the declaration.
+Inline Variable replaces every use of a local variable with its initializer and deletes the declaration.
 The cursor is on the variable's name, at its declaration or at a use.
 
 ```java

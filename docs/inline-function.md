@@ -1,6 +1,6 @@
-# Inline function
+# Inline Function
 
-Inline function replaces a call of a static method with the method's body.
+Inline Function replaces a call of a static method with the method's body.
 The arguments are assigned to new locals named after the parameters, the statements before the final `return` run before the call's statement, and the returned expression takes the call's place.
 The method's definition stays, and other calls are not changed.
 

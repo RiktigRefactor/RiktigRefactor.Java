@@ -1,6 +1,6 @@
-# Remove unused import
+# Remove Unused Import
 
-Remove unused import deletes the import declaration at the cursor when nothing depends on it:
+Remove Unused Import deletes the import declaration at the cursor when nothing depends on it:
 
 ```java
 // Before

@@ -39,7 +39,7 @@ public final class InlineVariable {
         return run(sources, file, cursor, false);
     }
 
-    /** The deliberately naive Inline variable: inlines any initializer with no checks and no verification. */
+    /** The deliberately naive Inline Variable: inlines any initializer with no checks and no verification. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor) {
         return run(sources, file, cursor, true);
     }

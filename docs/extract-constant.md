@@ -1,6 +1,6 @@
-# Extract constant
+# Extract Constant
 
-Extract constant moves a selected number, character, boolean or string literal to a `static final` field at the top of the innermost class that contains it, and names the field in place of the literal:
+Extract Constant moves a selected number, character, boolean or string literal to a `static final` field at the top of the innermost class that contains it, and names the field in place of the literal:
 
 ```java
 // Before

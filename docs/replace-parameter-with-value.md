@@ -1,6 +1,6 @@
-# Replace parameter with value
+# Replace Parameter with Value
 
-Replace parameter with value removes a parameter that every call of the method passes the same literal for.
+Replace Parameter with Value removes a parameter that every call of the method passes the same literal for.
 The arguments are deleted from all calls, and the parameter becomes a local variable of the same name, assigned the literal at the start of the body.
 
 ```java

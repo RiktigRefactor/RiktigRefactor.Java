@@ -25,25 +25,25 @@ Preview an Extract Method of the same text, as a method named `subtotal`:
 riktig-java extract-method --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30 --new-name subtotal
 ```
 
-Preview an Extract constant of the literal at line 12, columns 19 to 21, as a field named `PRICE`:
+Preview an Extract Constant of the literal at line 12, columns 19 to 21, as a field named `PRICE`:
 
 ```shell
 riktig-java extract-constant --workspace . --file src/main/java/shop/Order.java --range 12:19-12:21 --name PRICE
 ```
 
-Preview a Replace parameter with value for the parameter at line 12, column 30:
+Preview a Replace Parameter with Value for the parameter at line 12, column 30:
 
 ```shell
 riktig-java replace-parameter-with-value --workspace . --file src/main/java/shop/Order.java --at 12:30
 ```
 
-Preview a Remove dead assignment of the statement at line 12, column 9:
+Preview a Remove Dead Assignment of the statement at line 12, column 9:
 
 ```shell
 riktig-java remove-dead-assignment --workspace . --file src/main/java/shop/Order.java --at 12:9
 ```
 
-Preview an Extract variable of the expression at line 12, columns 19 to 30, as a variable named `subtotal`:
+Preview an Extract Variable of the expression at line 12, columns 19 to 30, as a variable named `subtotal`:
 
 ```shell
 riktig-java extract-variable --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30 --name subtotal

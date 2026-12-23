@@ -39,7 +39,7 @@ public final class RemoveDeadAssignment {
         return run(sources, file, cursor, false);
     }
 
-    /** The deliberately naive Remove dead assignment: deletes the statement with no checks. */
+    /** The deliberately naive Remove Dead Assignment: deletes the statement with no checks. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor) {
         return run(sources, file, cursor, true);
     }

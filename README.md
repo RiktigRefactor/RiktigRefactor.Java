@@ -22,21 +22,21 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
     * [Rename](#rename)
     * [Extract Non-capturing Lambda / IIFE](#extract-non-capturing-lambda--iife)
     * [Extract Method](#extract-method)
-    * [Make method static](#make-method-static)
-    * [Move static member](#move-static-member)
-    * [Convert static method to instance method](#convert-static-method-to-instance-method)
-    * [Remove unused import](#remove-unused-import)
-    * [Extract constant](#extract-constant)
-    * [Return from each branch](#return-from-each-branch)
-    * [Remove dead assignment](#remove-dead-assignment)
-    * [Introduce guard clause](#introduce-guard-clause)
-    * [Extract variable](#extract-variable)
-    * [Replace parameter with value](#replace-parameter-with-value)
-    * [Inline variable](#inline-variable)
-    * [Unroll loop](#unroll-loop)
-    * [Inline function](#inline-function)
-    * [Replace duplicate method](#replace-duplicate-method)
-    * [Extract object from arguments](#extract-object-from-arguments)
+    * [Make Method Static](#make-method-static)
+    * [Move Static Member](#move-static-member)
+    * [Convert Static Method to Instance Method](#convert-static-method-to-instance-method)
+    * [Remove Unused Import](#remove-unused-import)
+    * [Extract Constant](#extract-constant)
+    * [Return from Each Branch](#return-from-each-branch)
+    * [Remove Dead Assignment](#remove-dead-assignment)
+    * [Introduce Guard Clause](#introduce-guard-clause)
+    * [Extract Variable](#extract-variable)
+    * [Replace Parameter with Value](#replace-parameter-with-value)
+    * [Inline Variable](#inline-variable)
+    * [Unroll Loop](#unroll-loop)
+    * [Inline Function](#inline-function)
+    * [Replace Duplicate Method](#replace-duplicate-method)
+    * [Extract Object from Arguments](#extract-object-from-arguments)
   * [Using it](#using-it)
   * [Java version](#java-version)
   * [Reporting issues](#reporting-issues)
@@ -51,24 +51,24 @@ The tool has these refactorings:
 | [Rename](docs/rename.md) | 🟡 |
 | [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | 🟡 |
 | [Extract Method](docs/extract-method.md) | 🟡 |
-| [Make method static](docs/make-method-static.md) | 🟡 |
-| [Move static member](docs/move-static-member.md) | 🟡 |
-| [Convert to instance method](docs/convert-static-method-to-instance-method.md) | 🟡 |
-| [Extract object from arguments](docs/extract-object-from-arguments.md) | 🟡 |
-| [Replace duplicate method](docs/replace-duplicate-method.md) | 🟡 |
-| [Replace parameter with value](docs/replace-parameter-with-value.md) | 🟡 |
-| [Return from each branch](docs/return-from-each-branch.md) | 🟡 |
-| [Unroll loop](docs/unroll-loop.md) | 🟡 |
-| [Extract constant](docs/extract-constant.md) | 🟡 |
-| [Extract variable](docs/extract-variable.md) | 🟡 |
-| [Inline function](docs/inline-function.md) | 🟡 |
-| [Inline variable](docs/inline-variable.md) | 🟡 |
-| [Remove dead assignment](docs/remove-dead-assignment.md) | 🟡 |
-| [Remove unused import](docs/remove-unused-import.md) | 🟡 |
-| [Introduce guard clause](docs/introduce-guard-clause.md) | 🟡 |
-| Move to module level | N/A: Java has no module-level functions; use Move static member |
-| Move to module | N/A: Java has no modules of functions; use Move static member |
-| Extract generator | N/A: Java has no generator functions |
+| [Make Method Static](docs/make-method-static.md) | 🟡 |
+| [Move Static Member](docs/move-static-member.md) | 🟡 |
+| [Convert to Instance Method](docs/convert-static-method-to-instance-method.md) | 🟡 |
+| [Extract Object from Arguments](docs/extract-object-from-arguments.md) | 🟡 |
+| [Replace Duplicate Method](docs/replace-duplicate-method.md) | 🟡 |
+| [Replace Parameter with Value](docs/replace-parameter-with-value.md) | 🟡 |
+| [Return from Each Branch](docs/return-from-each-branch.md) | 🟡 |
+| [Unroll Loop](docs/unroll-loop.md) | 🟡 |
+| [Extract Constant](docs/extract-constant.md) | 🟡 |
+| [Extract Variable](docs/extract-variable.md) | 🟡 |
+| [Inline Function](docs/inline-function.md) | 🟡 |
+| [Inline Variable](docs/inline-variable.md) | 🟡 |
+| [Remove Dead Assignment](docs/remove-dead-assignment.md) | 🟡 |
+| [Remove Unused Import](docs/remove-unused-import.md) | 🟡 |
+| [Introduce Guard Clause](docs/introduce-guard-clause.md) | 🟡 |
+| Move to Module Level | N/A: Java has no module-level functions; use Move Static Member |
+| Move to Module | N/A: Java has no modules of functions; use Move Static Member |
+| Extract Generator | N/A: Java has no generator functions |
 
 ✅ available · 🚧 in development · 🟡 prototype: may change behavior of your program · ❌ not yet · N/A does not apply to Java
 
@@ -178,9 +178,9 @@ class Order {
 
 See more details in [docs/extract-method.md](docs/extract-method.md).
 
-### Make method static
+### Make Method Static
 
-Make method static turns an instance method into a static method of the same class that takes the receiver as its first parameter.
+Make Method Static turns an instance method into a static method of the same class that takes the receiver as its first parameter.
 
 #### Before
 
@@ -226,9 +226,9 @@ int use(Order order) {
 
 See more details in [docs/make-method-static.md](docs/make-method-static.md).
 
-### Move static member
+### Move Static Member
 
-Move static member moves a static method or field to another class or record in the workspace, and rewrites every reference to name the target.
+Move Static Member moves a static method or field to another class or record in the workspace, and rewrites every reference to name the target.
 
 #### Before
 
@@ -278,9 +278,9 @@ int use(Order order) {
 
 See more details in [docs/move-static-member.md](docs/move-static-member.md).
 
-### Convert static method to instance method
+### Convert Static Method to Instance Method
 
-Convert static method to instance method is the inverse of Make method static: a parameter of a static method becomes the receiver.
+Convert Static Method to Instance Method is the inverse of Make Method Static: a parameter of a static method becomes the receiver.
 
 #### Before
 
@@ -330,9 +330,9 @@ int use(Order order) {
 
 See more details in [docs/convert-static-method-to-instance-method.md](docs/convert-static-method-to-instance-method.md).
 
-### Remove unused import
+### Remove Unused Import
 
-Remove unused import deletes an import declaration that nothing depends on, and refuses when it is in use or a documentation comment may refer to it.
+Remove Unused Import deletes an import declaration that nothing depends on, and refuses when it is in use or a documentation comment may refer to it.
 
 ```java
 // Before
@@ -345,9 +345,9 @@ import java.util.ArrayList;
 
 See more details in [docs/remove-unused-import.md](docs/remove-unused-import.md).
 
-### Extract constant
+### Extract Constant
 
-Extract constant moves a number, character, boolean or string literal to a `static final` field in the innermost class, and names the field in place of the literal.
+Extract Constant moves a number, character, boolean or string literal to a `static final` field in the innermost class, and names the field in place of the literal.
 
 ```java
 // Before
@@ -362,9 +362,9 @@ int total = qty * PRICE;
 Additional occurrences of the same literal are not supported yet.
 See more details in [docs/extract-constant.md](docs/extract-constant.md).
 
-### Return from each branch
+### Return from Each Branch
 
-Return from each branch replaces `x = v;` at the end of each `if` / `else` branch with `return v;`, when `return x;` follows.
+Return from Each Branch replaces `x = v;` at the end of each `if` / `else` branch with `return v;`, when `return x;` follows.
 
 ```java
 // Before
@@ -387,9 +387,9 @@ if (flag) {
 
 See more details in [docs/return-from-each-branch.md](docs/return-from-each-branch.md).
 
-### Remove dead assignment
+### Remove Dead Assignment
 
-Remove dead assignment deletes an assignment or declaration of a local that is never read, when the value has no effect.
+Remove Dead Assignment deletes an assignment or declaration of a local that is never read, when the value has no effect.
 
 ```java
 // Before
@@ -402,9 +402,9 @@ int used = 2;
 
 See more details in [docs/remove-dead-assignment.md](docs/remove-dead-assignment.md).
 
-### Introduce guard clause
+### Introduce Guard Clause
 
-Introduce guard clause turns `if (c) { A }` that ends a void method, constructor or loop body into `if (!c) { return; } A` (`continue` in a loop).
+Introduce Guard Clause turns `if (c) { A }` that ends a void method, constructor or loop body into `if (!c) { return; } A` (`continue` in a loop).
 
 ```java
 // Before
@@ -421,9 +421,9 @@ greet();
 
 See more details in [docs/introduce-guard-clause.md](docs/introduce-guard-clause.md).
 
-### Extract variable
+### Extract Variable
 
-Extract variable assigns a selected expression to a new local variable declared just before its statement, when evaluating it earlier cannot be observed.
+Extract Variable assigns a selected expression to a new local variable declared just before its statement, when evaluating it earlier cannot be observed.
 
 ```java
 // Before
@@ -437,9 +437,9 @@ return subtotal + shipping;
 Other occurrences of the expression are not replaced.
 See more details in [docs/extract-variable.md](docs/extract-variable.md).
 
-### Replace parameter with value
+### Replace Parameter with Value
 
-Replace parameter with value drops a parameter that every call passes the same literal for, and assigns the literal to a local of the same name at the start of the method.
+Replace Parameter with Value drops a parameter that every call passes the same literal for, and assigns the literal to a local of the same name at the start of the method.
 
 ```java
 // Before
@@ -457,9 +457,9 @@ static int shift(int value) {
 Methods that are overridden, overload-ambiguous after the change, or used through a method reference are refused.
 See more details in [docs/replace-parameter-with-value.md](docs/replace-parameter-with-value.md).
 
-### Inline variable
+### Inline Variable
 
-Inline variable replaces every use of a local variable with its initializer, and deletes the declaration, when the initializer is a literal or an expression of literals and never-reassigned locals that cannot throw.
+Inline Variable replaces every use of a local variable with its initializer, and deletes the declaration, when the initializer is a literal or an expression of literals and never-reassigned locals that cannot throw.
 
 ```java
 // Before
@@ -472,9 +472,9 @@ int scaled = (2 + 3) * 4;
 
 See more details in [docs/inline-variable.md](docs/inline-variable.md).
 
-### Unroll loop
+### Unroll Loop
 
-Unroll loop replaces a counting `for` loop over integer literals, or an enhanced `for` over an array creation of literals, by one block per iteration.
+Unroll Loop replaces a counting `for` loop over integer literals, or an enhanced `for` over an array creation of literals, by one block per iteration.
 
 ```java
 // Before
@@ -495,9 +495,9 @@ for (String word : new String[] {"a", "b"}) {
 
 See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 
-### Inline function
+### Inline Function
 
-Inline function replaces a call of a static method with the method's body, assigning the arguments to locals named after the parameters.
+Inline Function replaces a call of a static method with the method's body, assigning the arguments to locals named after the parameters.
 
 ```java
 // Before
@@ -512,9 +512,9 @@ int result = (a + b) * 2;
 Methods that are not static, return early, or use names that mean something else at the call are refused.
 See more details in [docs/inline-function.md](docs/inline-function.md).
 
-### Replace duplicate method
+### Replace Duplicate Method
 
-Replace duplicate method points every reference to a duplicate method at an identical method of the same class, and deletes the duplicate.
+Replace Duplicate Method points every reference to a duplicate method at an identical method of the same class, and deletes the duplicate.
 
 ```java
 // Before
@@ -530,9 +530,9 @@ static int factorial(int n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 Methods in different classes, overridable methods, and methods whose names bind differently are refused.
 See more details in [docs/replace-duplicate-method.md](docs/replace-duplicate-method.md).
 
-### Extract object from arguments
+### Extract Object from Arguments
 
-Extract object from arguments groups some parameters of a method into a new nested record, declared after the method.
+Extract Object from Arguments groups some parameters of a method into a new nested record, declared after the method.
 The method gets a record parameter and copies its components into locals of the old parameter names, and every call builds the record.
 
 ```java
