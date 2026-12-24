@@ -4,6 +4,7 @@ import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.ImportTree;
+import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.Tree;
@@ -14,6 +15,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.MemberMove;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Prepared;
@@ -31,6 +33,7 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 
 /** Moves a static method or field to another class, and rewrites every reference to name the new class. */
 public final class MoveStaticMember {
@@ -222,11 +225,14 @@ public final class MoveStaticMember {
                             "Split the declaration first.");
                 }
             }
-            if (variable.getInitializer() != null
-                    && !staticInitialization.isFreeOfObservableEffects(new TreePath(path, variable.getInitializer()))) {
+            boolean isConstant = ((VariableElement) member).getConstantValue() != null
+                    || (variable.getInitializer() instanceof LiteralTree
+                            && (Expressions.canBeConstant(member.asType())
+                                    || variable.getInitializer().getKind() == Tree.Kind.NULL_LITERAL));
+            if (variable.getInitializer() != null && !isConstant) {
                 return Outcome.refuse(
                         RefusalCodes.STATIC_INITIALIZATION,
-                        "The field's initializer may have observable effects, which would run when the target class is initialized instead.",
+                        "The field's initializer is not a constant, so it would be evaluated when the target class is initialized instead.",
                         sourceFile,
                         at,
                         at);
