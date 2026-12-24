@@ -72,7 +72,7 @@ A new code is listed in the release notes.
 | `loop-too-long` | Unroll Loop: the loop runs more than 10 times. |
 | `loop-exit` | Unroll Loop: the loop has a label, or its body has a `break` or `continue` that targets it. |
 | `loop-variable-assigned` | Unroll Loop: the body assigns the loop's counter. |
-| `not-simple-body` | Inline Function: the body does not end with a `return` of a value (or is empty for a `void` method), returns earlier, creates a lambda or a class, or contains a text block. |
+| `not-simple-body` | Inline Function: the body does not end with a `return` of a value (or is empty for a `void` method), returns earlier, has a lambda, a method reference or a class, or contains a text block. |
 | `not-equivalent` | Replace Duplicate Method: the methods differ in signature, modifiers or synchronization, a body contains a class, or the bodies are not identical once names are replaced by what they bind to. |
 | `unsupported-place` | Extract Method: the selection is not in the body of a method or constructor of a top-level or member class, enum or record (or a lambda there): a field initializer, an initializer block, an explicit constructor call or a statement before it, an interface, an annotation interface, an anonymous class or a local class. |
 | `unknown-annotation` | Extract Method: the enclosing method has an annotation other than `@Override`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`; the tool does not know whether it changes how the body runs. Extract Method, or Extract Non-capturing Lambda / IIFE: a type in the signature of the new method or the lambda has a type annotation (`List<@NonNull String>`), which an annotation processor could act on there. |

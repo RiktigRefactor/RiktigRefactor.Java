@@ -8,6 +8,7 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.LiteralTree;
+import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
@@ -467,6 +468,12 @@ public final class InlineFunction {
             @Override
             public Void visitLambdaExpression(LambdaExpressionTree node, Void unused) {
                 problem[0] = "The body creates a closure.";
+                return null;
+            }
+
+            @Override
+            public Void visitMemberReference(MemberReferenceTree node, Void unused) {
+                problem[0] = "The body has a method reference, which would create another object than the method's.";
                 return null;
             }
 
