@@ -182,7 +182,7 @@ final class ProjectBuild {
     private static String key(ProjectFiles files) throws IOException {
         List<String> parts = new ArrayList<>();
         String version = ProjectBuild.class.getPackage().getImplementationVersion();
-        parts.add(version);
+        parts.add(version == null ? "unknown" : version);
         parts.add(HexFormat.of().formatHex(ProjectFiles.digest().digest(agentJar())));
         parts.add(files.hashOfInputs());
         new TreeMap<>(System.getenv()).forEach((name, value) -> {
