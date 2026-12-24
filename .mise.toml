@@ -1,6 +1,6 @@
 [tools]
 java = "microsoft-25"
-dotnet = "11.0.100"
+dotnet = "11.0.101"
 node = "26.15.1"
 
 [tasks.build-and-test]
