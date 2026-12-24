@@ -20,6 +20,7 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.MemberMove;
+import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.SourceTypes;
@@ -183,6 +184,10 @@ public final class ConvertToInstanceMethod {
 
     private Outcome check(
             MethodTree declaration, CompilationUnitTree unit, String file, int at, SourceTypes sourceTypes) {
+        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        if (signatureRefusal != null) {
+            return signatureRefusal;
+        }
         if (!method.getTypeParameters().isEmpty()) {
             return Outcome.refuse(RefusalCodes.TYPE_PARAMETERS, "Generic methods are not supported yet.", file, at, at);
         }

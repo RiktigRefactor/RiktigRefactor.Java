@@ -29,6 +29,7 @@ Grouped parameters need not be next to each other, as long as each argument betw
 It refuses, for example, when:
 
 - the method is overridden, overrides another method, or has no body;
+- the method is named `main` or has a name that the runtime looks up, such as `readResolve`;
 - the method is used other than by calling it, such as through a method reference;
 - the method has a varargs parameter, or a grouped parameter has an annotation or a comment;
 - a grouped parameter's type uses a type variable;

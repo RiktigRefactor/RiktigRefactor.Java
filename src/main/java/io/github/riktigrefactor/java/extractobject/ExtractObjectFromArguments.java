@@ -354,6 +354,10 @@ public final class ExtractObjectFromArguments {
             CompilationUnitTree unit,
             String typeName,
             String parameterName) {
+        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        if (signatureRefusal != null) {
+            return signatureRefusal;
+        }
         if (method.isVarArgs()) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The method has a varargs parameter.", file, at);
         }

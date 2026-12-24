@@ -27,6 +27,7 @@ It refuses, for example, when:
 - the method has a varargs parameter, or the parameter is annotated;
 - the parameter is `final` and of a primitive type or `String`, because the new local would be a compile-time constant;
 - the method overrides, or is overridden by, another method;
+- the method is named `main` or has a name that the runtime looks up, such as `readResolve`;
 - the method is used other than by calling it, such as through a method reference;
 - the method has no calls;
 - a call passes anything other than a literal (a leading `-` or `+` is fine), such as a variable or an expression;

@@ -17,6 +17,7 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
+import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Support;
@@ -204,6 +205,10 @@ public final class MakeMethodStatic {
                     file,
                     at,
                     at);
+        }
+        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        if (signatureRefusal != null) {
+            return signatureRefusal;
         }
         Hierarchy.Result hierarchy = new Hierarchy(compilation).of(method);
         if (hierarchy.methods().size() > 1 || hierarchy.externalOverridden() != null) {

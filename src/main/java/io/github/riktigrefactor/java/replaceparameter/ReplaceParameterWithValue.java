@@ -82,6 +82,10 @@ public final class ReplaceParameterWithValue {
         VariableTree parameterTree = methodTree.getParameters().get(index);
         int methodStart = (int) compilation.start(methodUnit, methodTree);
         if (!naive) {
+            Outcome signatureRefusal = Names.refusalToChangeSignature(method, methodFile, methodStart);
+            if (signatureRefusal != null) {
+                return signatureRefusal;
+            }
             if (method.isVarArgs()) {
                 return refuse(
                         RefusalCodes.INVALID_SELECTION, "The method has a varargs parameter.", methodFile, methodStart);

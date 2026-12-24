@@ -13,6 +13,7 @@ import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.NameLocator;
+import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Occurrences.Occurrence;
 import io.github.riktigrefactor.java.analysis.Overriding;
@@ -40,15 +41,6 @@ import javax.lang.model.type.TypeMirror;
 public final class Rename {
     private static final Set<String> RESTRICTED_IDENTIFIERS =
             Set.of("var", "yield", "record", "sealed", "permits", "_");
-    private static final Set<String> NAMES_LOOKED_UP_BY_THE_RUNTIME = Set.of(
-            "serialVersionUID",
-            "serialPersistentFields",
-            "writeObject",
-            "readObject",
-            "readObjectNoData",
-            "writeReplace",
-            "readResolve",
-            "finalize");
 
     private final Compilation compilation;
     private final String newName;
@@ -237,12 +229,12 @@ public final class Rename {
         }
         boolean isMember = target.getKind() == ElementKind.FIELD || target.getKind() == ElementKind.METHOD;
         if (isMember
-                && (NAMES_LOOKED_UP_BY_THE_RUNTIME.contains(oldName)
-                        || NAMES_LOOKED_UP_BY_THE_RUNTIME.contains(newName))) {
+                && (Names.LOOKED_UP_BY_THE_RUNTIME.contains(oldName)
+                        || Names.LOOKED_UP_BY_THE_RUNTIME.contains(newName))) {
             return Outcome.refuse(
                     RefusalCodes.NAME_USED_BY_RUNTIME,
                     "The Java runtime looks up members named '"
-                            + (NAMES_LOOKED_UP_BY_THE_RUNTIME.contains(oldName) ? oldName : newName)
+                            + (Names.LOOKED_UP_BY_THE_RUNTIME.contains(oldName) ? oldName : newName)
                             + "' by name (serialization or finalization).",
                     file,
                     at.start(),

@@ -1,0 +1,14 @@
+{
+  "options": {
+    "parameters": [
+      "args"
+    ],
+    "typeName": "Arguments",
+    "parameterName": "arguments"
+  },
+  "refuse": "entry-point",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §12.1.4 Invoke a main Method"
+  ]
+}
