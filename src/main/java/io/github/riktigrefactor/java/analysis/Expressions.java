@@ -14,7 +14,9 @@ import com.sun.source.tree.UnaryTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 
@@ -83,6 +85,15 @@ public final class Expressions {
             case MemberSelectTree t -> isConstantVariable(compilation, path);
             default -> false;
         };
+    }
+
+    /** Whether a final variable of the type is a constant variable when its initializer is constant (JLS 4.12.4). */
+    public static boolean canBeConstant(TypeMirror type) {
+        return type.getKind().isPrimitive()
+                || (type instanceof DeclaredType declared
+                        && ((TypeElement) declared.asElement())
+                                .getQualifiedName()
+                                .contentEquals("java.lang.String"));
     }
 
     private static boolean isConstantVariable(Compilation compilation, TreePath path) {

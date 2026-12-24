@@ -25,6 +25,7 @@ It refuses, for example, when:
 
 - the cursor is not on a parameter of a method, or the method has no body in the workspace;
 - the method has a varargs parameter, or the parameter is annotated;
+- the parameter is `final` and of a primitive type or `String`, because the new local would be a compile-time constant;
 - the method overrides, or is overridden by, another method;
 - the method is used other than by calling it, such as through a method reference;
 - the method has no calls;
