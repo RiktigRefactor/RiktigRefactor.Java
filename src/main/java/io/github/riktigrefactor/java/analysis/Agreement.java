@@ -1,6 +1,8 @@
 package io.github.riktigrefactor.java.analysis;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -42,11 +44,24 @@ public final class Agreement {
         }
     }
 
-    public static Differences differences(Compilation whole, Compilation part, Set<String> files) {
-        Bindings inWhole = Bindings.seenFrom(whole, files);
-        Bindings inPart = Bindings.seenFrom(part, files);
-        Map<String, Bindings.Binding> alone = inPart.record(true);
-        Map<String, Bindings.Binding> together = inWhole.record(true);
+    /**
+     * @param edits what the texts of the compilations were made with. Where other files name a declaration, it is
+     *     described by where it was before them, so that differences before and after can be compared.
+     */
+    public static Differences differences(
+            Compilation whole, Compilation part, Set<String> files, List<TextEdit> edits) {
+        Map<String, List<TextEdit>> editsByFile = TextEdit.byFile(edits);
+        Set<String> edited = new HashSet<>(files);
+        edited.retainAll(editsByFile.keySet());
+        Set<String> others = new HashSet<>(files);
+        others.removeAll(edited);
+        Bindings inWhole = Bindings.seenFrom(whole, editsByFile, files);
+        Bindings inPart = Bindings.seenFrom(part, editsByFile, files);
+        Map<String, Bindings.Binding> alone = inPart.record(true, others);
+        Map<String, Bindings.Binding> together = inWhole.record(true, others);
+        // In an edited file, every name counts, also those in the new text.
+        alone.putAll(Bindings.seenFrom(part, Map.of(), files).record(true, edited));
+        together.putAll(Bindings.seenFrom(whole, Map.of(), files).record(true, edited));
         Set<String> places = new TreeSet<>(alone.keySet());
         places.addAll(together.keySet());
         Map<String, Map<String, String>> byFile = new HashMap<>();

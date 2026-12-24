@@ -48,6 +48,7 @@ final class Compilations {
     /** Where each part does not agree with the program, before the edits. */
     private final Map<Part, Agreement.Differences> differencesBefore = new HashMap<>();
 
+    private List<TextEdit> edits = List.of();
     private Set<String> editedFiles = Set.of();
     private Program program;
 
@@ -113,6 +114,7 @@ final class Compilations {
         }
         Map<String, String> edited = TextEdit.apply(program, edits);
         Function<String, String> editedText = file -> edited.getOrDefault(file, texts.get(file));
+        this.edits = edits;
         editedFiles = TextEdit.byFile(edits).keySet();
         Set<Part> affectedParts = all.withThoseThatUse(all.compiling(editedFiles));
         List<Part> affected = parts.stream().filter(affectedParts::contains).toList();
@@ -167,7 +169,7 @@ final class Compilations {
             if (together != null) {
                 Set<String> files = new HashSet<>(sources.keySet());
                 files.removeIf(Compilations::isModuleDeclaration);
-                compare(part, Agreement.differences(together, alone, files), isEdited);
+                compare(part, Agreement.differences(together, alone, files, isEdited ? edits : List.of()), isEdited);
             }
             alone.writeClasses();
         }

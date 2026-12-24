@@ -46,8 +46,8 @@ public final class Bindings {
     }
 
     /** Bindings of some files, described as a compilation of these files alone would describe them. */
-    static Bindings seenFrom(Compilation compilation, Set<String> files) {
-        return new Bindings(compilation, Map.of(), files);
+    static Bindings seenFrom(Compilation compilation, Map<String, List<TextEdit>> editsByFile, Set<String> files) {
+        return new Bindings(compilation, editsByFile, files);
     }
 
     private EditMap mapOf(String file) {
@@ -59,10 +59,14 @@ public final class Bindings {
      * expression. Trees that lie inside edited text have no original position and are left out.
      */
     public Map<String, Binding> record(boolean includeTypes) {
+        return record(includeTypes, files);
+    }
+
+    Map<String, Binding> record(boolean includeTypes, Set<String> recordedFiles) {
         Map<String, Binding> result = new LinkedHashMap<>();
         for (var entry : compilation.unitsByFile.entrySet()) {
             String file = entry.getKey();
-            if (!files.contains(file)) {
+            if (!recordedFiles.contains(file)) {
                 continue;
             }
             CompilationUnitTree unit = entry.getValue();
