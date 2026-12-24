@@ -109,7 +109,7 @@ public final class Bindings {
         return result;
     }
 
-    private static String normalize(String type) {
+    static String normalize(String type) {
         return type.replaceAll("capture#\\d+", "capture#");
     }
 
