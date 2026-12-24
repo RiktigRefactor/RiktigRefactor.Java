@@ -10,3 +10,10 @@
 - Read the classpath from the repo's Maven or Gradle instead of refusing code that uses libraries.
 - Refuse cleanly when the repo uses a language version the bundled analyzer cannot parse, and when the repo's build tool is missing but needed.
 - Decide on moving from JDK 25 to JDK 27: it raises the Java that users need, and Microsoft, whose build `.mise.toml` uses, ships no JDK 27.
+- Experimental opt-in (D15): the check is in the library class `Experimental`, but only the command line calls it.
+  Give the library one entry point that takes the request with its `options`, and check there, before the MCP server is built.
+- Options of the specification that are not supported yet: `--selection-pattern` and `--keep-selection-pattern`, and `--also` / `additionalOccurrences` for Extract Constant and Extract Variable.
+- Move Static Member and Convert to Instance Method leave a comment above the moved member behind, where it seems to describe the next one.
+- `HelpSmokeTests` fails where `JAVA_TOOL_OPTIONS` is set, because the output of the JVM that it starts includes the `Picked up` lines.
+- Decide whether refusing to rename or re-sign a member of a serializable class without `serialVersionUID` (`serial-version-would-change`) should be a documented limitation in the specification instead.
+  It also refuses many changes to exception classes.
