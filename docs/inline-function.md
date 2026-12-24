@@ -27,6 +27,7 @@ It refuses, for example, when:
 - with the returned value in the call's place, a string expression or the initializer of a `final` variable would become a compile-time constant;
 - a parameter or local of the body has a name the calling method already uses;
 - the body uses a name of its own class that is not visible, or might mean something else, at the call (such as a private field when the call is in another class);
+- the call would initialize the method's class, or a supertype, and that may have observable effects;
 - the call is qualified by an expression rather than a type;
 - evaluating the body before the call's statement could be observed: something with an effect is evaluated earlier in the statement, or the call is in a loop condition, on the right of `&&` or `||`, or in a branch of a conditional;
 - the call is not in a block, or a void call is not a statement of its own.

@@ -28,6 +28,8 @@ import io.github.riktigrefactor.java.analysis.EvaluationOrder;
 import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.SourceTypes;
+import io.github.riktigrefactor.java.analysis.StaticInitialization;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
@@ -114,6 +116,12 @@ public final class InlineFunction {
                     "Only a static, non-generic method without varargs can be inlined.",
                     file,
                     callStart);
+        }
+        if (!naive) {
+            Outcome refusal = checkCallInitializesNothing(compilation, method, callPath, file, callStart);
+            if (refusal != null) {
+                return refusal;
+            }
         }
         if (statements.isEmpty() && isVoid) {
             return refuse(RefusalCodes.NOT_SIMPLE_BODY, "The body is empty.", file, callStart);
@@ -380,6 +388,27 @@ public final class InlineFunction {
                     callStart);
         }
         return new Outcome.Success(edits, List.of());
+    }
+
+    /** The call initializes the method's class, which the inlined body would not do. */
+    private static Outcome checkCallInitializesNothing(
+            Compilation compilation, ExecutableElement method, TreePath callPath, String file, int callStart) {
+        TypeElement callee = (TypeElement) method.getEnclosingElement();
+        boolean isAlreadyInitialized = enclosingClass(compilation, callPath) instanceof TypeElement caller
+                && (caller.equals(callee)
+                        || (callee.getKind().isClass()
+                                && new SourceTypes(compilation)
+                                        .supertypes(caller)
+                                        .contains(callee)));
+        String problem = isAlreadyInitialized ? null : new StaticInitialization(compilation).problem(callee);
+        return problem == null
+                ? null
+                : refuse(
+                        RefusalCodes.STATIC_INITIALIZATION,
+                        "The call initializes " + callee.getSimpleName() + ", whose static initialization " + problem
+                                + "; the inlined body might not.",
+                        file,
+                        callStart);
     }
 
     private static boolean isDeclaredIn(Element element, ExecutableElement method) {
