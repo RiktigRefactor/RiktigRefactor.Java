@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §8.4.8.1 Overriding (by Instance Methods)"
+  ],
+  "options": {
+    "newName": "title"
+  },
+  "refuse": "overriding-would-change",
+  "naiveShouldFail": true
+}

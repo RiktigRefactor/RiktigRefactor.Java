@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §8.4.8 Inheritance, Overriding, and Hiding"
+  ],
+  "options": {
+    "target": "Program.Base"
+  },
+  "refuse": "name-in-hierarchy",
+  "naiveShouldFail": true
+}

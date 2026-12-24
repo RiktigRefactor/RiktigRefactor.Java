@@ -57,6 +57,9 @@ public final class Hierarchy {
     }
 
     private boolean related(ExecutableElement a, ExecutableElement b) {
+        if (Dispatch.overridesInOnePackage(compilation, a, b) || Dispatch.overridesInOnePackage(compilation, b, a)) {
+            return true;
+        }
         for (TypeElement type : sourceTypes.all) {
             if (sourceTypes.isMemberOf(a, type)
                     && sourceTypes.isMemberOf(b, type)

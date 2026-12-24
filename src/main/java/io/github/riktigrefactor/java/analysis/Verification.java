@@ -90,6 +90,16 @@ public final class Verification {
             return refused(
                     edited, editsByFile, edits, RefusalCodes.INACCESSIBLE, "After the change, " + newUse + ".", null);
         }
+        Dispatch.Change change = Dispatch.change(original, edited, editsByFile);
+        if (change != null) {
+            return refused(
+                    edited,
+                    editsByFile,
+                    edits,
+                    change.refusalCode(),
+                    "After the change, " + change.description() + ".",
+                    null);
+        }
         TypeElement reshaped = SerialVersion.changedBy(original, edited);
         if (reshaped != null) {
             return new Verification(

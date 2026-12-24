@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Java §8.10.3 Record Members"
+  ],
+  "refuse": "record-component",
+  "naiveShouldFail": true
+}

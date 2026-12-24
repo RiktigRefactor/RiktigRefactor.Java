@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Java §8.4.8 Inheritance, Overriding, and Hiding"
+  ],
+  "options": {
+    "newName": "show"
+  }
+}

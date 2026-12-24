@@ -1,0 +1,11 @@
+{
+  "spec": [
+    "Java §8.4.8 Inheritance, Overriding, and Hiding",
+    "Java §9.4.1 Inheritance and Overriding"
+  ],
+  "options": {
+    "newName": "show"
+  },
+  "refuse": "name-in-hierarchy",
+  "naiveShouldFail": true
+}

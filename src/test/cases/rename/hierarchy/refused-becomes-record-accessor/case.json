@@ -1,0 +1,11 @@
+{
+  "spec": [
+    "Java §8.10.3 Record Members",
+    "Java §14.30.2 Pattern Matching"
+  ],
+  "options": {
+    "newName": "x"
+  },
+  "refuse": "record-component",
+  "naiveShouldFail": true
+}
