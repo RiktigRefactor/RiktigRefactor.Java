@@ -20,6 +20,7 @@ import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.ListEdits;
 import io.github.riktigrefactor.java.analysis.Names;
+import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
@@ -217,6 +218,14 @@ public final class ReplaceParameterWithValue {
                                 old.binding(), parameterKey, "inserted LOCAL_VARIABLE " + parameter.getSimpleName()));
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
+        }
+        String changedOverriding = Overriding.change(compilation, verification);
+        if (changedOverriding != null) {
+            return refuse(
+                    RefusalCodes.OVERRIDING_WOULD_CHANGE,
+                    "Without the parameter, the method would change which methods override which: " + changedOverriding,
+                    methodFile,
+                    methodStart);
         }
         return new Outcome.Success(edits, List.of());
     }
