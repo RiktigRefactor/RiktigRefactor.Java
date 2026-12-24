@@ -222,6 +222,13 @@ class McpServerTests {
     }
 
     @Test
+    void listRefactoringsNamesThemAsTheirToolsAreNamed() throws IOException {
+        JsonNode refactorings = call("list_refactorings", "{}").at("/structuredContent/refactorings");
+
+        assertEquals("extract_iife", refactorings.at("/1/name").asString());
+    }
+
+    @Test
     void listRefactoringsMarksThemExperimental() throws IOException {
         JsonNode first = call("list_refactorings", "{}").at("/structuredContent/refactorings/0");
 

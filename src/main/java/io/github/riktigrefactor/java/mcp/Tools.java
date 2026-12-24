@@ -175,7 +175,7 @@ final class Tools {
         for (Refactoring refactoring : Refactoring.values()) {
             refactorings.add(ordered(
                     "name",
-                    refactoring.commandName(),
+                    toolName(refactoring),
                     "summary",
                     refactoring.summary(),
                     "location",
