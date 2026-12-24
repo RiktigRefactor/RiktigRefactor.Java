@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Java §7.7.4 Provided Services"
+  ],
+  "options": {
+    "newName": "make"
+  },
+  "refuse": "name-used-by-runtime"
+}

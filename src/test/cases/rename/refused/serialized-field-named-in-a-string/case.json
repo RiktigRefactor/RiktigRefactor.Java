@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §8.3 Field Declarations"
+  ],
+  "options": {
+    "newName": "total"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true
+}

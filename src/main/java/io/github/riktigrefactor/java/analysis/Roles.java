@@ -3,10 +3,14 @@ package io.github.riktigrefactor.java.analysis;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import java.util.Set;
+import java.util.stream.Stream;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
+import javax.lang.model.util.ElementFilter;
 
 /**
  * Members that matter without a reference that names them, by convention (correctness-and-refusal-principles.md
@@ -47,6 +51,10 @@ public final class Roles {
                     at,
                     at);
         }
+        String role = roleOfName(member, name);
+        if (role != null) {
+            return Outcome.refuse(RefusalCodes.NAME_USED_BY_RUNTIME, role, file, at, at);
+        }
         if (isMethod && isFoundByATestFramework((TypeElement) member.getEnclosingElement(), name)) {
             return Outcome.refuse(
                     RefusalCodes.NAME_USED_BY_RUNTIME,
@@ -69,6 +77,52 @@ public final class Roles {
             }
         }
         return null;
+    }
+
+    /** What finds the member when it has this name, by a convention that depends on its class; or null. */
+    public static String roleOfName(Element member, String name) {
+        if (member.getKind() == ElementKind.METHOD && "provider".equals(name)) {
+            for (Element e = member; e != null; e = e.getEnclosingElement()) {
+                if (e instanceof ModuleElement module
+                        && ElementFilter.providesIn(module.getDirectives()).stream()
+                                .anyMatch(provides ->
+                                        provides.getImplementations().contains(member.getEnclosingElement()))) {
+                    return "ServiceLoader calls a method named 'provider' of a class that the module provides.";
+                }
+            }
+        }
+        return null;
+    }
+
+    /** What finds the type by a convention that a rename would break or meet; or null. */
+    public static String roleOfTypeName(Compilation compilation, TypeElement type, String newName) {
+        SourceTypes sourceTypes = new SourceTypes(compilation);
+        for (TypeElement declaring : sourceTypes.all) {
+            boolean hasNativeMethod = ElementFilter.methodsIn(declaring.getEnclosedElements()).stream()
+                    .anyMatch(method -> method.getModifiers().contains(Modifier.NATIVE));
+            if (hasNativeMethod && isInOrIs(declaring, type)) {
+                return "The native code of a method in '" + declaring.getSimpleName()
+                        + "' is found by a name that has the name of this type in it.";
+            }
+        }
+        String oldName = type.getSimpleName().toString();
+        boolean isManagementInterface = type.getKind().isInterface()
+                && Stream.of(oldName, newName).anyMatch(name -> name.endsWith("MBean") || name.endsWith("MXBean"));
+        boolean hasManagementInterface = sourceTypes.supertypes(type).stream()
+                .map(supertype -> supertype.getSimpleName().toString())
+                .anyMatch(name -> name.equals(oldName + "MBean") || name.equals(newName + "MBean"));
+        return isManagementInterface || hasManagementInterface
+                ? "JMX finds the interface of a managed class by the names of both, such as HelloMBean for Hello."
+                : null;
+    }
+
+    private static boolean isInOrIs(Element inner, Element outer) {
+        for (Element e = inner; e != null; e = e.getEnclosingElement()) {
+            if (e.equals(outer)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isFoundByATestFramework(TypeElement type, String name) {

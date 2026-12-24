@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §8.9.3 Enum Members"
+  ],
+  "options": {
+    "newName": "CRIMSON"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true
+}

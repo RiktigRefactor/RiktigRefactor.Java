@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §15.12 Method Invocation Expressions"
+  ],
+  "options": {
+    "newName": "shape"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true
+}

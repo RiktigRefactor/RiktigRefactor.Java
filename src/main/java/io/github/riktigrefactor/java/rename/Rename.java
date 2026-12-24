@@ -22,6 +22,7 @@ import io.github.riktigrefactor.java.analysis.OutsideVisibility;
 import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
+import io.github.riktigrefactor.java.analysis.Roles;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
@@ -36,6 +37,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.TypeKind;
@@ -168,7 +170,7 @@ public final class Rename {
             return staticImportRefusal;
         }
         List<TextEdit> edits = new ArrayList<>(editsByPosition.values());
-        List<Warning> warnings = stringsEqualToName(oldName);
+        List<Warning> warnings = stringsWithName(oldName, qualifiedNames(target, oldName));
         if (naive) {
             return new Outcome.Success(edits, warnings);
         }
@@ -216,11 +218,23 @@ public final class Rename {
     }
 
     /** The old and new names, and for a type also the longer names that reflection can find it by. */
-    private Set<String> spellings(Element target, String oldName) {
-        Set<String> names = new LinkedHashSet<>(List.of(oldName, newName));
+    private DynamicAccess.Names spellings(Element target, String oldName) {
+        Set<String> qualified = new LinkedHashSet<>(qualifiedNames(target, oldName));
+        qualified.addAll(qualifiedNames(target, newName));
+        return new DynamicAccess.Names(Set.of(oldName, newName), qualified);
+    }
+
+    /** The full names of a type, with dots and with {@code $}, when its own name is {@code name}. */
+    private Set<String> qualifiedNames(Element target, String name) {
+        Set<String> names = new LinkedHashSet<>();
         if (target instanceof TypeElement type) {
-            names.add(type.getQualifiedName().toString());
-            names.add(compilation.elements.getBinaryName(type).toString());
+            String simple = type.getSimpleName().toString();
+            for (Name full : List.of(compilation.elements.getBinaryName(type), type.getQualifiedName())) {
+                // A local class has no name with dots.
+                if (full.toString().endsWith(simple)) {
+                    names.add(full.toString().substring(0, full.length() - simple.length()) + name);
+                }
+            }
         }
         return names;
     }
@@ -334,6 +348,14 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
+        String role = Roles.roleOfName(target, oldName);
+        role = role == null ? Roles.roleOfName(target, newName) : role;
+        if (role == null && target instanceof TypeElement type) {
+            role = Roles.roleOfTypeName(compilation, type, newName);
+        }
+        if (role != null) {
+            return Outcome.refuse(RefusalCodes.NAME_USED_BY_RUNTIME, role, file, at.start(), at.end());
+        }
         if (target instanceof TypeElement type
                 && owner.getKind() == ElementKind.PACKAGE
                 && type.getModifiers().contains(Modifier.PUBLIC)) {
@@ -439,18 +461,24 @@ public final class Rename {
         return null;
     }
 
-    private List<Warning> stringsEqualToName(String oldName) {
+    private List<Warning> stringsWithName(String oldName, Set<String> oldQualifiedNames) {
+        DynamicAccess.Names names = new DynamicAccess.Names(Set.of(), oldQualifiedNames);
         List<Warning> warnings = new ArrayList<>();
         for (var entry : compilation.unitsByFile.entrySet()) {
             CompilationUnitTree unit = entry.getValue();
             new TreePathScanner<Void, Void>() {
                 @Override
                 public Void visitLiteral(LiteralTree literal, Void unused) {
-                    if (oldName.equals(literal.getValue())) {
+                    String qualified = literal.getValue() instanceof String text ? names.qualifiedNameIn(text) : null;
+                    // Without a package, a text such as "Order: 3" has the name by accident.
+                    boolean isOldQualifiedName = qualified != null && !qualified.equals(oldName);
+                    if (isOldQualifiedName || oldName.equals(literal.getValue())) {
                         int start = (int) compilation.start(unit, literal);
                         warnings.add(new Warning(
                                 WarningCodes.STRING_MATCHES_NAME,
-                                "This string equals the old name '" + oldName
+                                (isOldQualifiedName
+                                                ? "This string has the old name '" + qualified
+                                                : "This string equals the old name '" + oldName)
                                         + "' and is not updated; check whether it is used to look the symbol up by name.",
                                 entry.getKey(),
                                 start,

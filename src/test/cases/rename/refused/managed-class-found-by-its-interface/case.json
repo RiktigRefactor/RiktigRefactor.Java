@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §8.1.5 Superinterfaces"
+  ],
+  "options": {
+    "newName": "Greeter"
+  },
+  "refuse": "name-used-by-runtime",
+  "naiveShouldFail": true
+}

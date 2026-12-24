@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Java §8.4.3.4 native Methods"
+  ],
+  "options": {
+    "newName": "Quick"
+  },
+  "refuse": "name-used-by-runtime"
+}

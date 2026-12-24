@@ -1,0 +1,11 @@
+{
+  "spec": [
+    "Java §13.1 The Form of a Binary",
+    "Java §10.8 Class Objects for Arrays"
+  ],
+  "options": {
+    "newName": "Shape"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true
+}
