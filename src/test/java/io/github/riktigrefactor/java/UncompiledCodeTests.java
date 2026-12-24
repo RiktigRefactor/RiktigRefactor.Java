@@ -104,7 +104,10 @@ class UncompiledCodeTests {
                 Refactoring.RENAME,
                 false);
         if (checked instanceof Outcome.Refused refused) {
-            assertEquals("dynamic-access", refused.reason().code());
+            assertTrue(
+                    List.of("dynamic-access", "separate-compilations")
+                            .contains(refused.reason().code()),
+                    refused.reason().toString());
             return refused.reason().file();
         }
         return ACCEPTED;
@@ -277,6 +280,15 @@ class UncompiledCodeTests {
                 "package core; public class Report { public String render() { return \"\"; } }");
 
         assertEquals("java9/core/Report.java", rename("String render()", "text"));
+        assertEquals(ACCEPTED, rename("String text()", "words"));
+    }
+
+    @Test
+    void anotherVersionOfAClassThatInheritsWhatIsRenamed() {
+        program.put("core/Fancy.java", "package core; class Fancy extends Report {}");
+        uncompiled.put("java9/core/Fancy.java", "package core; class Fancy { public String render() { return \"\"; } }");
+
+        assertEquals("java9/core/Fancy.java", rename("String render()", "text"));
         assertEquals(ACCEPTED, rename("String text()", "words"));
     }
 }

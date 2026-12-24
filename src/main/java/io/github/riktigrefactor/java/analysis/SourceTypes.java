@@ -4,8 +4,10 @@ import com.sun.source.tree.ClassTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -32,6 +34,26 @@ public final class SourceTypes {
                 }
             }.scan(new TreePath(unit), null);
         }
+    }
+
+    /** The files that declare the types with these full names, and those of the types that inherit from them. */
+    public static Map<String, String> filesOfThoseThatInherit(Map<String, String> sources, Set<String> qualifiedNames) {
+        Compilation compilation = Compilation.analyze(sources);
+        SourceTypes types = new SourceTypes(compilation);
+        Map<String, String> files = new HashMap<>();
+        for (TypeElement type : types.all) {
+            String name = type.getQualifiedName().toString();
+            if (!name.isEmpty()
+                    && (qualifiedNames.contains(name)
+                            || types.supertypes(type).stream()
+                                    .anyMatch(supertype -> qualifiedNames.contains(
+                                            supertype.getQualifiedName().toString())))) {
+                files.put(
+                        name,
+                        compilation.fileOfUnit.get(compilation.pathTo(type).getCompilationUnit()));
+            }
+        }
+        return files;
     }
 
     public boolean isInSource(Element element) {

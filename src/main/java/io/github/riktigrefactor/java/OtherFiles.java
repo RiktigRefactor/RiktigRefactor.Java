@@ -69,8 +69,7 @@ final class OtherFiles {
             Outcome outcome,
             Refactoring refactoring,
             boolean allowDynamicAccess) {
-        if (!(outcome instanceof Outcome.Success success)
-                || workspace.otherFiles().isEmpty()) {
+        if (!(outcome instanceof Outcome.Success success)) {
             return outcome;
         }
         Map<String, String> before = new HashMap<>(workspace.sources());
@@ -78,6 +77,15 @@ final class OtherFiles {
         DeclaredNames declaredBefore = DeclaredNames.of(before);
         DeclaredNames declaredAfter = DeclaredNames.of(TextEdit.apply(before, success.edits()));
         DeclaredNames lost = declaredBefore.without(declaredAfter);
+        List<DeclaredNames> changed = List.of(lost, declaredAfter.without(declaredBefore));
+        Outcome otherVersion = OtherVersions.refusal(workspace, program, changed);
+        if (otherVersion != null) {
+            return otherVersion;
+        }
+        Outcome provider = refusalOfProvider(workspace, program, changed);
+        if (provider != null) {
+            return provider;
+        }
         List<Warning> warnings = new ArrayList<>(success.warnings());
         for (String file : workspace.otherFiles()) {
             String text = workspace.textOf(file);
@@ -102,7 +110,7 @@ final class OtherFiles {
                     WarningCodes.DYNAMIC_ACCESS, message + "it is not updated.", file, mention.start(), mention.end()));
         }
         UncompiledCode.Problem problem = UncompiledCode.problem(
-                program, success.edits(), List.of(lost, declaredAfter.without(declaredBefore)), uncompiled);
+                program, success.edits(), changed, uncompiled);
         if (problem != null) {
             String message = problem.message() + "; the build does not compile the file. ";
             if (!allowDynamicAccess) {
@@ -122,6 +130,37 @@ final class OtherFiles {
                     problem.end()));
         }
         return new Outcome.Success(success.edits(), warnings);
+    }
+
+    /**
+     * ServiceLoader calls a public static method {@code provider()} of a class that a module provides. A program of
+     * several modules has no module declarations, so the refactoring did not see that.
+     */
+    private static Outcome refusalOfProvider(
+            Workspace workspace, Map<String, String> program, List<DeclaredNames> changed) {
+        for (var source : workspace.sources().entrySet()) {
+            if (!source.getKey().endsWith("module-info.java") || program.containsKey(source.getKey())) {
+                continue;
+            }
+            for (DeclaredNames names : changed) {
+                for (DeclaredNames.Member member : names.members()) {
+                    boolean isProvider = "provider".equals(member.name()) && "() static".equals(member.shape());
+                    if (isProvider
+                            && Pattern.compile("\\bwith\\b[^;]*\\b"
+                                            + Pattern.quote(member.owner().simpleName()) + "\\b")
+                                    .matcher(source.getValue())
+                                    .find()) {
+                        return Outcome.refuse(
+                                RefusalCodes.NAME_USED_BY_RUNTIME,
+                                "ServiceLoader calls a method named 'provider' of a class that the module provides.",
+                                source.getKey(),
+                                0,
+                                0);
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private static String suggestion(Refactoring refactoring) {

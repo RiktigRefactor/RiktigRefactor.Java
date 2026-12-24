@@ -314,6 +314,24 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void aServiceProviderIsFoundInAModuleOfAnotherPart() throws IOException, InputException {
+        copy("maven-module");
+        Files.writeString(
+                project.resolve("src/main/java/module-info.java"),
+                "module sample.shop { requires com.google.gson; exports shop; provides Runnable with shop.Task; }");
+        Files.writeString(
+                project.resolve("src/main/java/shop/Task.java"),
+                "package shop;\n\npublic class Task implements Runnable {\n    public static Task create() {\n"
+                        + "        return new Task();\n    }\n\n    public void run() {}\n}\n");
+
+        assertEquals(
+                "name-used-by-runtime",
+                refusal(rename("src/main/java/shop/Task.java", "Task (create)", "provider"))
+                        .code());
+        changedLines(rename("src/main/java/shop/Task.java", "Task (create)", "make"));
+    }
+
+    @Test
     void refusesAChangeOfWhatAnAnnotationProcessorGenerates() throws IOException, InputException {
         copy("maven-processor");
 
