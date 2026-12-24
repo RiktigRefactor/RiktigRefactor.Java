@@ -144,6 +144,20 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void aModuleThatTheBuildLeavesOutCanOverrideWhatIsRenamed() throws IOException, InputException {
+        copy("maven-multi");
+        Path heavy = project.resolve("extras/src/main/java/extras/Heavy.java");
+        Files.createDirectories(heavy.getParent());
+        Files.writeString(heavy.resolveSibling("Base.java"), "package extras; class Base extends model.Item {}");
+        Files.writeString(heavy, "package extras; class Heavy extends Base { public int weight() { return 9; } }");
+
+        Refusal refusal = refusal(rename("model/src/main/java/model/Item.java", "int (weight)", "mass"));
+
+        assertEquals("dynamic-access", refusal.code());
+        assertEquals("extras/src/main/java/extras/Heavy.java", refusal.file());
+    }
+
+    @Test
     void findsReferencesAndOverridesInEveryModule() throws IOException, InputException {
         copy("maven-multi");
 

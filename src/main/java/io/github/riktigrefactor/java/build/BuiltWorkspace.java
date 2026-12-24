@@ -138,6 +138,13 @@ public final class BuiltWorkspace implements AutoCloseable {
                 .toList();
     }
 
+    /** The texts of the .java files of the workspace that no part of the build has. */
+    public Map<String, String> uncompiledFiles() {
+        Map<String, String> uncompiled = new LinkedHashMap<>(ownSources);
+        parts.all.forEach(part -> uncompiled.keySet().removeAll(part.files()));
+        return uncompiled;
+    }
+
     /** The files that the program has to be made for too, because the edits change them and parts outside it use them. */
     public Set<String> filesWhoseUsesAreMissing(Outcome.Success success) {
         Set<String> edited = new HashSet<>(TextEdit.byFile(success.edits()).keySet());

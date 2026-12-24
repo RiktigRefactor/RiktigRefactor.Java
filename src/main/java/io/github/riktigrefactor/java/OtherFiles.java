@@ -2,6 +2,7 @@ package io.github.riktigrefactor.java;
 
 import io.github.riktigrefactor.java.analysis.DeclaredNames;
 import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.analysis.UncompiledCode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -55,23 +56,32 @@ final class OtherFiles {
                 || OTHER_LANGUAGES.contains(extensionOf(path));
     }
 
-    /** The outcome, or a refusal of it (warnings, if allowed) for what other files name and the edits take away. */
-    static Outcome check(Workspace workspace, Outcome outcome, Refactoring refactoring, boolean allowDynamicAccess) {
+    /**
+     * The outcome, or a refusal of it (warnings, if allowed) for what other files name and the edits take away, and for
+     * what else Java code that the build does not compile could notice of them.
+     *
+     * @param uncompiled the texts of the .java files that the build does not compile at all
+     */
+    static Outcome check(
+            Workspace workspace,
+            Map<String, String> program,
+            Map<String, String> uncompiled,
+            Outcome outcome,
+            Refactoring refactoring,
+            boolean allowDynamicAccess) {
         if (!(outcome instanceof Outcome.Success success)
                 || workspace.otherFiles().isEmpty()) {
             return outcome;
         }
         Map<String, String> before = new HashMap<>(workspace.sources());
         before.keySet().retainAll(TextEdit.byFile(success.edits()).keySet());
-        DeclaredNames lost =
-                DeclaredNames.of(before).without(DeclaredNames.of(TextEdit.apply(before, success.edits())));
-        if (lost.isEmpty()) {
-            return outcome;
-        }
+        DeclaredNames declaredBefore = DeclaredNames.of(before);
+        DeclaredNames declaredAfter = DeclaredNames.of(TextEdit.apply(before, success.edits()));
+        DeclaredNames lost = declaredBefore.without(declaredAfter);
         List<Warning> warnings = new ArrayList<>(success.warnings());
         for (String file : workspace.otherFiles()) {
             String text = workspace.textOf(file);
-            Mention mention = mentionIn(file, text, lost);
+            Mention mention = mentionIn(file, text, uncompiled.containsKey(file) ? lost.withoutMembers() : lost);
             if (mention == null) {
                 continue;
             }
@@ -86,14 +96,38 @@ final class OtherFiles {
                         file,
                         mention.start(),
                         mention.end(),
-                        refactoring == Refactoring.RENAME
-                                ? "Pass allowDynamicAccess (--allow-dynamic-access) to rename anyway, and change the file too."
-                                : null);
+                        suggestion(refactoring));
             }
             warnings.add(new Warning(
                     WarningCodes.DYNAMIC_ACCESS, message + "it is not updated.", file, mention.start(), mention.end()));
         }
+        UncompiledCode.Problem problem = UncompiledCode.problem(
+                program, success.edits(), List.of(lost, declaredAfter.without(declaredBefore)), uncompiled);
+        if (problem != null) {
+            String message = problem.message() + "; the build does not compile the file. ";
+            if (!allowDynamicAccess) {
+                return Outcome.refuse(
+                        RefusalCodes.DYNAMIC_ACCESS,
+                        message.strip(),
+                        problem.file(),
+                        problem.start(),
+                        problem.end(),
+                        suggestion(refactoring));
+            }
+            warnings.add(new Warning(
+                    WarningCodes.DYNAMIC_ACCESS,
+                    message + "It is not updated, and there can be more such places.",
+                    problem.file(),
+                    problem.start(),
+                    problem.end()));
+        }
         return new Outcome.Success(success.edits(), warnings);
+    }
+
+    private static String suggestion(Refactoring refactoring) {
+        return refactoring == Refactoring.RENAME
+                ? "Pass allowDynamicAccess (--allow-dynamic-access) to rename anyway, and change the file too."
+                : null;
     }
 
     private record Mention(String name, int start, int end) {}

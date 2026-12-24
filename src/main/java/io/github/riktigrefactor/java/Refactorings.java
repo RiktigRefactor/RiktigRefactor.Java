@@ -250,7 +250,13 @@ public final class Refactorings {
         if (built != null && outcome instanceof Outcome.Success success) {
             outcome = built.checkThatFilesMayBeEdited(success);
         }
-        outcome = OtherFiles.check(seen, outcome, refactoring, Boolean.TRUE.equals(options.get("allowDynamicAccess")));
+        outcome = OtherFiles.check(
+                seen,
+                program,
+                built == null ? Map.of() : built.uncompiledFiles(),
+                outcome,
+                refactoring,
+                Boolean.TRUE.equals(options.get("allowDynamicAccess")));
         if (outcome instanceof Outcome.Success success) {
             outcome = check(built, success);
         }

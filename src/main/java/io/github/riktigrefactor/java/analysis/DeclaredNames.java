@@ -74,7 +74,7 @@ public record DeclaredNames(Set<Type> types, Set<Member> members) {
         return new DeclaredNames(lostTypes, lostMembers);
     }
 
-    public boolean isEmpty() {
-        return types.isEmpty() && members.isEmpty();
+    public DeclaredNames withoutMembers() {
+        return new DeclaredNames(types, Set.of());
     }
 }
