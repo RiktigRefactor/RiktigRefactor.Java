@@ -26,6 +26,8 @@ The method's body starts by assigning each component to a local of the old param
 Every call, in any file of the workspace, builds the record from its grouped arguments; a call outside the declaring class names the record as `Outer.Size`.
 Grouped parameters need not be next to each other, as long as each argument between them cannot depend on a later grouped argument (see below).
 
+`--parameter-name` is optional; by default the parameter is named after the type, with a lowercase first letter.
+
 It refuses, for example, when:
 
 - the method is overridden, overrides another method, or has no body;

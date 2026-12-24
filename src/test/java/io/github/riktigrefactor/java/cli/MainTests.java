@@ -311,6 +311,33 @@ class MainTests {
     }
 
     @Test
+    void extractObjectFromArgumentsNamesTheParameterAfterTheType() throws IOException {
+        Files.writeString(workspace.resolve("Area.java"), """
+                class Area {
+                    static int of(int width, int height) {
+                        return width * height;
+                    }
+                }
+                """);
+        Result result = run(
+                "extract-object-from-arguments",
+                "--experimental",
+                "--workspace",
+                workspace.toString(),
+                "--file",
+                "Area.java",
+                "--at",
+                "2:16",
+                "--parameters",
+                "width,height",
+                "--type-name",
+                "BoxSize");
+
+        assertEquals(0, result.exitCode(), result.out() + result.err());
+        assertTrue(result.out().contains("static int of(BoxSize boxSize)"), result.out());
+    }
+
+    @Test
     void anUnknownOptionIsAUsageError() throws IOException {
         Result result = run("rename", "--experimental", "--new-nmae", "cost");
         assertEquals(2, result.exitCode(), result.out());

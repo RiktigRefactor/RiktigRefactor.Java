@@ -1,0 +1,12 @@
+{
+  "options": {
+    "parameters": [
+      "width",
+      "height"
+    ],
+    "typeName": "BoxSize"
+  },
+  "spec": [
+    "Java §8.10 Record Classes"
+  ]
+}

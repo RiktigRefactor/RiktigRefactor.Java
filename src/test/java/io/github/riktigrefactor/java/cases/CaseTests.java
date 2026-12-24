@@ -221,7 +221,7 @@ class CaseTests {
                 List<String> grouped = new java.util.ArrayList<>();
                 testCase.options().path("parameters").forEach(p -> grouped.add(p.asString()));
                 String typeName = testCase.options().path("typeName").asString();
-                String parameterName = testCase.options().path("parameterName").asString();
+                String parameterName = testCase.options().path("parameterName").asString(null);
                 yield naive
                         ? ExtractObjectFromArguments.runNaive(
                                 testCase.input(),

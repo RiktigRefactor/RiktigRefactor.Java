@@ -32,7 +32,7 @@ Review the diff and run the tests after using one.
 | `replace-parameter-with-value` | cursor on the parameter | Drops a parameter that every call passes the same literal, and assigns the literal to a local at the start of the method. |
 | `unroll-loop` | cursor on the loop | Replaces a counting `for` over integer literals, or an enhanced `for` over an array of literals, with one block per iteration. |
 | `replace-duplicate-method --keep-at LINE:COLUMN [--keep-file FILE]` | cursor on the duplicate to delete | Points every reference to the duplicate to the identical method at `--keep-at`, and deletes the duplicate. |
-| `extract-object-from-arguments --parameters NAME,NAME --type-name NAME --parameter-name NAME` | cursor on the method name | Groups parameters into a new nested record and updates every call. |
+| `extract-object-from-arguments --parameters NAME,NAME --type-name NAME [--parameter-name NAME]` | cursor on the method name | Groups parameters into a new nested record and updates every call. |
 
 ## When to refactor
 

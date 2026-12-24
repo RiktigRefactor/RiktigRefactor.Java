@@ -194,7 +194,8 @@ public enum Refactoring {
             List.of(
                     new Option("parameters", OptionType.NAMES, "The parameters to group.", true),
                     Option.text("typeName", "The name of the new record.", true),
-                    Option.text("parameterName", "The name of the new parameter.", true)));
+                    Option.text(
+                            "parameterName", "The name of the new parameter; by default typeName as a local.", false)));
 
     /** What a location of a refactoring marks. */
     public enum LocationKind {

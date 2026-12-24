@@ -68,8 +68,11 @@ public final class ExtractObjectFromArguments {
             int cursor,
             List<String> grouped,
             String typeName,
-            String parameterName,
+            String givenParameterName,
             boolean naive) {
+        String parameterName = givenParameterName != null
+                ? givenParameterName
+                : typeName.isEmpty() ? typeName : Character.toLowerCase(typeName.charAt(0)) + typeName.substring(1);
         Prepared prepared = Prepared.analyze(sources);
         if (prepared.refusal() != null) {
             return prepared.refusal();

@@ -12,7 +12,6 @@
 - Decide on moving from JDK 25 to JDK 27: it raises the Java that users need, and Microsoft, whose build `.mise.toml` uses, ships no JDK 27.
 - Options of the specification that are not supported yet: `--also` / `additionalOccurrences` for Extract Constant and Extract Variable.
 - MCP server and `explain-refusal`: no `batch` tool until the tool has batch mode; `explain_refusal` gives no `example`.
-- `extract-object-from-arguments` requires `parameterName`, which the specification makes optional.
 - Move Static Member and Convert to Instance Method leave a comment above the moved member behind, where it seems to describe the next one.
 - Decide whether refusing to rename or re-sign a member of a serializable class without `serialVersionUID` (`serial-version-would-change`) should be a documented limitation in the specification instead.
   It also refuses many changes to exception classes.
