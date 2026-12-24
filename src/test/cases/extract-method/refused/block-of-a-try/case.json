@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Java §14.20 The try statement"
+  ],
+  "options": {
+    "newName": "parse"
+  },
+  "refuse": "invalid-selection"
+}

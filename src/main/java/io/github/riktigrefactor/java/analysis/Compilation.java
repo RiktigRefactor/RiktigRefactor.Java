@@ -56,7 +56,10 @@ public final class Compilation {
         Iterable<? extends CompilationUnitTree> units;
         try {
             units = task.parse();
-            task.analyze();
+            // The compiler itself can fail on trees that its parser has made up for what is missing.
+            if (diagnostics.getDiagnostics().stream().noneMatch(d -> d.getKind() == Diagnostic.Kind.ERROR)) {
+                task.analyze();
+            }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

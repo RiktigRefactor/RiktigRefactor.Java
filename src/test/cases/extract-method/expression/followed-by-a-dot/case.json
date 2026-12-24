@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Java §15.12 Method Invocation Expressions"
+  ],
+  "options": {
+    "newName": "square"
+  }
+}

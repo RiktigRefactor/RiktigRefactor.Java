@@ -65,7 +65,8 @@ public final class ReplaceParameterWithValue {
         if (parameter == null
                 || parameter.getKind() != ElementKind.PARAMETER
                 || !(parameter.getEnclosingElement() instanceof ExecutableElement method)
-                || method.getKind() != ElementKind.METHOD) {
+                || method.getKind() != ElementKind.METHOD
+                || !method.getParameters().contains(parameter)) {
             return Outcome.refuse(
                     RefusalCodes.NO_SYMBOL, "The cursor is not on a parameter of a method.", file, cursor, cursor);
         }

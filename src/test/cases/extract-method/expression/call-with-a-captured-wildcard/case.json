@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Java §5.1.10 Capture Conversion",
+    "Java §18.5.2 Invocation Type Inference"
+  ],
+  "options": {
+    "newName": "lastOf"
+  }
+}

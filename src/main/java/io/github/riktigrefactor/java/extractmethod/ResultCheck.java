@@ -110,9 +110,12 @@ final class ResultCheck {
                 || !method.getModifiers().contains(Modifier.PRIVATE)) {
             return "The new method is not a private method.";
         }
-        // Calls that start at the same place are the receiver chain of one another; the outermost is the new call.
-        TreePath call = calls.getFirst();
-        if (!method.equals(result.trees.getElement(call))) {
+        // Calls that start at the same place are the receiver chain of one another.
+        TreePath call = calls.stream()
+                .filter(each -> method.equals(result.trees.getElement(each)))
+                .findFirst()
+                .orElse(null);
+        if (call == null) {
             return "The call does not reach the new method.";
         }
         if (method.getParameters().size() != inputs.size()) {
@@ -226,7 +229,15 @@ final class ResultCheck {
             return "The moved call would reach " + keyAfter + " instead of " + keyBefore + ".";
         }
         String typeBefore = identity(original, original.trees.getTypeMirror(selection.expression()));
-        String typeAfter = identity(result, result.trees.getTypeMirror(moved[0]));
+        TypeMirror movedType = result.trees.getTypeMirror(moved[0]);
+        if (movedType.toString().contains("capture#")) {
+            // Where the call stood, its type was inferred to fit; after `return`, it can be a captured wildcard, which
+            // differs from that only for the compiler when both have one erasure.
+            typeBefore =
+                    identity(original, original.types.erasure(original.trees.getTypeMirror(selection.expression())));
+            movedType = result.types.erasure(movedType);
+        }
+        String typeAfter = identity(result, movedType);
         if (!typeBefore.equals(typeAfter)) {
             return "The moved call has the type " + typeAfter + " instead of " + typeBefore + ".";
         }

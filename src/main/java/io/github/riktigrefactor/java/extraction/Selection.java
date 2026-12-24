@@ -2,11 +2,14 @@ package io.github.riktigrefactor.java.extraction;
 
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CaseTree;
+import com.sun.source.tree.CatchTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.StatementTree;
+import com.sun.source.tree.SynchronizedTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.TryTree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
@@ -68,6 +71,7 @@ public record Selection(int start, int end, TreePath expression, List<TreePath> 
                 if (tree instanceof StatementTree
                         && !(tree instanceof VariableTree)
                         && !(tree instanceof ClassTree)
+                        && !isPartOfALargerForm(path)
                         && treeStart == selectionStart
                         && treeEnd == selectionEnd) {
                     statementRuns.add(List.of(path));
@@ -81,6 +85,19 @@ public record Selection(int start, int end, TreePath expression, List<TreePath> 
                     addRun(path, list);
                 }
                 return super.scan(tree, unused);
+            }
+
+            /** The braces of a try, a method or a lambda belong to it: no other statement can stand there. */
+            private static boolean isPartOfALargerForm(TreePath path) {
+                return path.getLeaf() instanceof BlockTree
+                        && switch (path.getParentPath().getLeaf()) {
+                            case TryTree t -> true;
+                            case CatchTree t -> true;
+                            case SynchronizedTree t -> true;
+                            case StatementTree t -> false;
+                            case CaseTree t -> false;
+                            default -> true;
+                        };
             }
 
             private void addRun(TreePath parent, List<? extends StatementTree> list) {
