@@ -287,6 +287,30 @@ class MainTests {
     }
 
     @Test
+    void anApplyThatMustNotBeWrittenExitsWithTwoAndPrintsNoResult(@TempDir Path outside) throws IOException {
+        Path target = Files.writeString(outside.resolve("Caller.java"), "class Caller { int price; }\n");
+        Files.createSymbolicLink(workspace.resolve("Caller.java"), target);
+        Result result = run(
+                "rename",
+                "--experimental",
+                "--workspace",
+                workspace.toString(),
+                "--file",
+                "Caller.java",
+                "--selection-pattern",
+                "int (price)",
+                "--new-name",
+                "cost",
+                "--apply",
+                "--json");
+
+        assertEquals(2, result.exitCode(), result.out());
+        assertTrue(result.err().contains("Caller.java"), result.err());
+        assertEquals("", result.out());
+        assertEquals("class Caller { int price; }\n", Files.readString(target));
+    }
+
+    @Test
     void anUnknownOptionIsAUsageError() throws IOException {
         Result result = run("rename", "--experimental", "--new-nmae", "cost");
         assertEquals(2, result.exitCode(), result.out());

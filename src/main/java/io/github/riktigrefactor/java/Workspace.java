@@ -16,11 +16,13 @@ public record Workspace(Path root, Map<String, String> sources) {
     /** Loads a directory, or the directory of a build file such as pom.xml. */
     public static Workspace load(Path path) throws IOException {
         Path root = rootOf(path);
+        // A walk does not go into the directory that it starts at when that is a link.
+        Path directory = root.toRealPath();
         Map<String, String> sources = new TreeMap<>();
-        try (Stream<Path> files = Files.walk(root)) {
+        try (Stream<Path> files = Files.walk(directory)) {
             for (Path file : files.filter(f -> f.toString().endsWith(".java") && Files.isRegularFile(f))
                     .toList()) {
-                Path relative = root.relativize(file);
+                Path relative = directory.relativize(file);
                 if (isSkipped(relative)) {
                     continue;
                 }

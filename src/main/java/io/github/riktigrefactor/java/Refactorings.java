@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -52,18 +53,47 @@ public final class Refactorings {
             return ProtocolResult.of(workspace, outcome, commit);
         }
 
-        /** Writes the files that a success changes; a refusal writes nothing. */
-        public void apply() throws IOException {
+        /**
+         * Writes the files that a success changes; a refusal writes nothing. Every file is checked before the first
+         * one is written, and nothing is written when a check fails (the specification's "Writing files").
+         */
+        public void apply() throws IOException, InputException {
             if (!(outcome instanceof Outcome.Success success)) {
                 return;
             }
+            Map<Path, String> changed = new LinkedHashMap<>();
             for (var entry :
                     TextEdit.apply(workspace.sources(), success.edits()).entrySet()) {
-                if (!entry.getValue().equals(workspace.sources().get(entry.getKey()))) {
-                    Files.writeString(
-                            workspace.root().resolve(entry.getKey()), entry.getValue(), StandardCharsets.UTF_8);
+                String read = workspace.sources().get(entry.getKey());
+                if (!entry.getValue().equals(read)) {
+                    Path file = workspace.root().resolve(entry.getKey());
+                    checkThatItMayBeWritten(file, read);
+                    changed.put(file, entry.getValue());
                 }
             }
+            for (var entry : changed.entrySet()) {
+                Files.writeString(entry.getKey(), entry.getValue(), StandardCharsets.UTF_8);
+            }
+        }
+
+        private void checkThatItMayBeWritten(Path file, String read) throws IOException, InputException {
+            if (Files.notExists(file)) {
+                throw nothingWritten(file, "was deleted after it was read");
+            }
+            // Resolves symbolic links and Windows junctions, those of the workspace itself too.
+            if (!file.toRealPath().startsWith(workspace.root().toRealPath())) {
+                throw nothingWritten(file, "goes through a link to a file outside the workspace");
+            }
+            if (!Files.isWritable(file)) {
+                throw nothingWritten(file, "cannot be written");
+            }
+            if (!Files.readString(file, StandardCharsets.UTF_8).equals(read)) {
+                throw nothingWritten(file, "changed after it was read");
+            }
+        }
+
+        private static InputException nothingWritten(Path file, String problem) {
+            return new InputException("Nothing was written: " + file + " " + problem);
         }
     }
 

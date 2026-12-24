@@ -257,6 +257,10 @@ public final class Main {
             }
             throw e;
         }
+        // Before anything is shown: a result that could not be written is not one to report.
+        if (flags.containsKey("--apply")) {
+            result.apply();
+        }
         boolean json = flags.containsKey("--json");
         if (json) {
             out.println(Json.write(result.toProtocol()));
@@ -275,9 +279,6 @@ public final class Main {
                 CommitMessage commit = result.commitMessage();
                 out.println(commit.subject() + "\n\n" + commit.body() + "\n\n" + commit.trailer());
             }
-        }
-        if (flags.containsKey("--apply")) {
-            result.apply();
         }
         return SUCCESS;
     }
