@@ -287,6 +287,14 @@ class MainTests {
     }
 
     @Test
+    void anUnknownOptionIsAUsageError() throws IOException {
+        Result result = run("rename", "--experimental", "--new-nmae", "cost");
+        assertEquals(2, result.exitCode(), result.out());
+        assertTrue(result.err().startsWith("Unknown option of rename: --new-nmae"), result.err());
+        assertEquals("", result.out());
+    }
+
+    @Test
     void reportIssuePrintsADraftIssueBody() {
         assertEquals("""
                 <!--

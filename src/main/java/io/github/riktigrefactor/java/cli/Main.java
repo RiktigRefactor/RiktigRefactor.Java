@@ -134,7 +134,7 @@ public final class Main {
             if (UNSUPPORTED_FLAGS.contains(args[i])) {
                 return usageError(args[i] + " is not supported yet", err);
             }
-            if (!allowed.contains(args[i]) && !(args[i].startsWith("--") && i + 1 < args.length)) {
+            if (!allowed.contains(args[i])) {
                 return usageError(
                         (args[i].startsWith("--") ? "Unknown option of " + args[0] + ": " : "Unexpected argument: ")
                                 + args[i],
