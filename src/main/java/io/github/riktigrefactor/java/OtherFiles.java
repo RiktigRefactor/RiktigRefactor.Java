@@ -54,7 +54,7 @@ final class OtherFiles {
     }
 
     /** The outcome, or a refusal of it (warnings, if allowed) for what other files name and the edits take away. */
-    static Outcome check(Workspace workspace, Outcome outcome, boolean allowDynamicAccess) {
+    static Outcome check(Workspace workspace, Outcome outcome, Refactoring refactoring, boolean allowDynamicAccess) {
         if (!(outcome instanceof Outcome.Success success)
                 || workspace.otherFiles().isEmpty()) {
             return outcome;
@@ -80,7 +80,10 @@ final class OtherFiles {
                         message + "the tool does not change files that are not Java.",
                         file,
                         mention.start(),
-                        mention.end());
+                        mention.end(),
+                        refactoring == Refactoring.RENAME
+                                ? "Pass allowDynamicAccess (--allow-dynamic-access) to rename anyway, and change the file too."
+                                : null);
             }
             warnings.add(new Warning(
                     WarningCodes.DYNAMIC_ACCESS, message + "it is not updated.", file, mention.start(), mention.end()));

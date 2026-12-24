@@ -172,7 +172,10 @@ public final class Refactorings {
                 keep.start(),
                 additionalOccurrences);
         outcome = OtherFiles.check(
-                workspace, outcome, Boolean.TRUE.equals(request.options().get("allowDynamicAccess")));
+                workspace,
+                outcome,
+                refactoring,
+                Boolean.TRUE.equals(request.options().get("allowDynamicAccess")));
         var target = new CommitMessages.Target(
                 refactoring,
                 workspace.sources(),

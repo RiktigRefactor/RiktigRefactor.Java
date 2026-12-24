@@ -15,3 +15,8 @@
 - Move Static Member and Convert to Instance Method leave a comment above the moved member behind, where it seems to describe the next one.
 - Decide whether refusing to rename or re-sign a member of a serializable class without `serialVersionUID` (`serial-version-would-change`) should be a documented limitation in the specification instead.
   It also refuses many changes to exception classes.
+- Decide whether these belong in the specification's limitations; the tool accepts them, some with the warning `string-matches-name`:
+  a name compared with `Method.getName()`, as in a `Proxy` handler or a `switch`; a constant of a non-Java file that names a member alone, or that code matches with a listing (`getFields`, `Introspector`); the names `Main$1`, `Main$2` of anonymous classes, which Extract Method can swap; and code that walks the stack to find its class.
+- `class-dependent-code` refuses every `Method.invoke`, `Field.get` and similar call in code that moves to another class.
+  It could accept one whose object is known to be of a public member.
+- Names in Kotlin, Groovy, Scala and Clojure sources are found as words, not bound: a use of an inherited member that does not name its class, or of `getTotal` as `total`, is missed.
