@@ -280,6 +280,12 @@ public final class UnrollLoop {
             case GREATER_THAN -> to + 1;
             default -> to;
         };
+        long lastBeforeOverflow = "int".equals(type)
+                ? (up ? Integer.MAX_VALUE : Integer.MIN_VALUE)
+                : (up ? Long.MAX_VALUE : Long.MIN_VALUE);
+        if (up ? limitValue >= lastBeforeOverflow : limitValue <= lastBeforeOverflow) {
+            return "The counter overflows before the condition is false, so the loop does not end there.";
+        }
         for (long v = from; up ? v <= limitValue : v >= limitValue; v += step1) {
             values.add(Long.toString(v) + ("long".equals(type) ? "L" : ""));
             if (values.size() > 1000) {

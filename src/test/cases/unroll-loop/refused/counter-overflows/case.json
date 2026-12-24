@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "unsupported-loop",
+  "spec": [
+    "Java §15.14.2 Postfix Increment Operator ++",
+    "Java §4.2.2 Integer Operations"
+  ]
+}

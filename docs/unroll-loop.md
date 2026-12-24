@@ -34,7 +34,7 @@ Each copy sits in its own block that declares a fresh loop variable, so locals d
 It refuses (`unsupported-loop`) when:
 
 - the loop is a `while` or `do` loop, or its header has any other shape: a non-literal bound or start, a step other than one, several counters, an array that is not a creation with literal elements;
-- the loop never runs.
+- the loop never runs, or its counter overflows before the condition is false.
 
 It also refuses when:
 

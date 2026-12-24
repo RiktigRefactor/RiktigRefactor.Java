@@ -68,7 +68,7 @@ A new code is listed in the release notes.
 | `unfollowable-reference` | Replace Parameter with Value: the method is used other than by calling it (such as through a method reference), or a call does not pass every parameter. Replace Duplicate Method: a reference to the duplicate could not be located in the text. Extract Object from Arguments: the method is used other than by calling it, or a call does not pass every parameter. |
 | `no-uses` | Inline Variable: the variable is never used. |
 | `not-a-loop` | Unroll Loop: the cursor is not on a loop. |
-| `unsupported-loop` | Unroll Loop: the loop is not a counting `for` over integer literals or an enhanced `for` over an array creation of literals, or it never runs. |
+| `unsupported-loop` | Unroll Loop: the loop is not a counting `for` over integer literals or an enhanced `for` over an array creation of literals, it never runs, or its counter overflows before the condition is false. |
 | `loop-too-long` | Unroll Loop: the loop runs more than 10 times. |
 | `loop-exit` | Unroll Loop: the loop has a label, or its body has a `break` or `continue` that targets it. |
 | `loop-variable-assigned` | Unroll Loop: the body assigns the loop's counter. |
