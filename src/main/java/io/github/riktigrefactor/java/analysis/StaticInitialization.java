@@ -9,6 +9,7 @@ import com.sun.source.tree.NewClassTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
+import java.util.Set;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
@@ -18,6 +19,34 @@ import javax.lang.model.element.VariableElement;
 
 /** Decides whether anything can tell when a class is initialized. */
 public final class StaticInitialization {
+    private static final int LARGEST_ARRAY = 100_000;
+
+    /** Classes of the JDK whose constructor without parameters can't fail and has no effect anything could see. */
+    private static final Set<String> CLASSES_WHOSE_CONSTRUCTOR_HAS_NO_EFFECT = Set.of(
+            "java.lang.Object",
+            "java.lang.StringBuffer",
+            "java.lang.StringBuilder",
+            "java.util.ArrayDeque",
+            "java.util.ArrayList",
+            "java.util.HashMap",
+            "java.util.HashSet",
+            "java.util.IdentityHashMap",
+            "java.util.LinkedHashMap",
+            "java.util.LinkedHashSet",
+            "java.util.LinkedList",
+            "java.util.PriorityQueue",
+            "java.util.TreeMap",
+            "java.util.TreeSet",
+            "java.util.Vector",
+            "java.util.WeakHashMap",
+            "java.util.concurrent.ConcurrentHashMap",
+            "java.util.concurrent.ConcurrentLinkedQueue",
+            "java.util.concurrent.CopyOnWriteArrayList",
+            "java.util.concurrent.atomic.AtomicBoolean",
+            "java.util.concurrent.atomic.AtomicInteger",
+            "java.util.concurrent.atomic.AtomicLong",
+            "java.util.concurrent.locks.ReentrantLock");
+
     private final Compilation compilation;
 
     public StaticInitialization(Compilation compilation) {
@@ -78,7 +107,8 @@ public final class StaticInitialization {
     }
 
     /**
-     * Conservatively: a constant, a literal, null, an array of such, or creating a java.* object with such arguments.
+     * Conservatively: a constant, a literal, null, an array of such or of a known size, or creating an empty JDK
+     * collection or another object whose constructor is known to do nothing else.
      */
     public boolean isFreeOfObservableEffects(TreePath path) {
         Tree tree = path.getLeaf();
@@ -91,19 +121,38 @@ public final class StaticInitialization {
                 case LiteralTree literal -> true;
                 case NewArrayTree array ->
                     array.getInitializers() == null
-                            ? array.getDimensions().stream()
-                                    .allMatch(d -> isFreeOfObservableEffects(new TreePath(path, d)))
+                            ? canBeAllocated(path, array)
                             : array.getInitializers().stream()
                                     .allMatch(i -> isFreeOfObservableEffects(new TreePath(path, i)));
                 case NewClassTree creation ->
                     creation.getClassBody() == null
+                            && creation.getArguments().isEmpty()
                             && compilation.trees.getElement(path) instanceof ExecutableElement constructor
-                            && Support.packageOf(constructor).startsWith("java.")
-                            && creation.getArguments().stream()
-                                    .allMatch(a -> isFreeOfObservableEffects(new TreePath(path, a)));
+                            && CLASSES_WHOSE_CONSTRUCTOR_HAS_NO_EFFECT.contains(
+                                    constructor.getEnclosingElement().toString());
                 default -> false;
             };
         }
         return false;
+    }
+
+    /** Whether every length is a constant, not negative, and small enough not to run out of memory. */
+    private boolean canBeAllocated(TreePath path, NewArrayTree array) {
+        long size = 1;
+        for (ExpressionTree dimension : array.getDimensions()) {
+            Object length = dimension instanceof LiteralTree literal
+                    ? literal.getValue()
+                    : compilation.trees.getElement(new TreePath(path, dimension)) instanceof VariableElement variable
+                            ? variable.getConstantValue()
+                            : null;
+            if (!(length instanceof Integer number) || number < 0 || number > LARGEST_ARRAY) {
+                return false;
+            }
+            size *= Math.max(1, number);
+            if (size > LARGEST_ARRAY) {
+                return false;
+            }
+        }
+        return true;
     }
 }
