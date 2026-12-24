@@ -277,7 +277,7 @@ public final class UnrollLoop {
         TreePath array = new TreePath(loop, each.getExpression());
         TypeMirror elementType = ((ArrayType) compilation.trees.getTypeMirror(array)).getComponentType();
         boolean isVar = compilation.tokensByFile.get(file).stream()
-                .anyMatch(token -> token.text().equals("var")
+                .anyMatch(token -> "var".equals(token.text())
                         && compilation.start(loop.getCompilationUnit(), each.getVariable()) <= token.start()
                         && token.end() <= compilation.end(loop.getCompilationUnit(), each.getVariable()));
         boolean convertsLikeTheArray = !isVar && compilation.types.isSameType(variable.asType(), elementType);
