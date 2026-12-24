@@ -198,8 +198,13 @@ It records what the build passes to the JDK's compiler: source files (generated 
   With both a Maven and a Gradle build, give the build file as the workspace.
 - Maven runs `test-compile`, and `package` without tests when that fails.
   Gradle compiles every source set of every project.
-- The build runs in a copy of the project (of its whole git repository, or of the builds around it), so it writes nothing into the project.
+- The build runs in a copy of the project (of its whole git repository, or of the builds around it), so what it writes by relative paths, or below the directories that Maven or Gradle gives it, is not in the project.
   It does use your Maven repository or Gradle home, as any build does.
+- The copy has a git repository of its own, with the project's commits, branches, tags, index and basic settings.
+  So a build can read the commit or the status, and what it stages, commits, configures or adds as a hook stays in the copy.
+  Hooks, credentials and settings of plugins are not copied, and a build can still push to a remote.
+  The copy has no git data when git is not on the path, or when it is of a kind that the tool can't copy, such as a linked worktree with reftable references.
+- A build can still change the project when something gives it the project's absolute path: a build script, an environment variable such as `MAVEN_OPTS`, your own Maven, Gradle or git settings, or a link to a directory outside the project.
 - The build gets no input, and its output goes to a file.
 - When the build fails, such as without the network that it needs, the refusal says what it said.
 

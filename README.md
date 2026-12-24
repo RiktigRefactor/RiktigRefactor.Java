@@ -563,7 +563,7 @@ This is an early preview.
 Download the jar from the [releases page](https://github.com/RiktigRefactor/RiktigRefactor.Java/releases) and run it with Java 25, as `java -jar riktigrefactor-java-VERSION.jar`; the example below calls that `riktig-java`.
 Opening a workspace runs its Maven or Gradle build, also for a preview and for `doctor`.
 A build runs code that the project and its plugins choose, with your permissions, so use the tool only on code that you would build.
-The build tells the tool how the code is compiled; it runs in a copy, so it does not change your project (see [the workspace](docs/command-line.md#the-workspace)).
+The build tells the tool how the code is compiled; it runs in a copy, so what it writes and commits there does not change your project (see [the workspace](docs/command-line.md#the-workspace)).
 
 ```shell
 riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17 --new-name total

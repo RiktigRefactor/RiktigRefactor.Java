@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>sample</groupId>
+  <artifactId>git</artifactId>
+  <version>1.0</version>
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>6.1.3</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.2.0</version>
+        <executions>
+          <execution>
+            <phase>initialize</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <exec executable="git" failonerror="true" output="target/status.txt">
+                  <arg value="status" />
+                  <arg value="--porcelain" />
+                </exec>
+                <exec executable="git" failonerror="true" output="target/describe.txt">
+                  <arg value="describe" />
+                  <arg value="--tags" />
+                </exec>
+                <exec executable="git" failonerror="true" outputproperty="git">
+                  <arg value="rev-parse" />
+                  <arg value="--absolute-git-dir" />
+                </exec>
+                <echo file="${git}/hooks/pre-commit">#!/bin/sh&#10;exit 0</echo>
+                <echo file="stamp.txt">built</echo>
+                <exec executable="git" failonerror="true">
+                  <arg value="add" />
+                  <arg value="-A" />
+                </exec>
+                <exec executable="git" failonerror="true">
+                  <arg value="commit" />
+                  <arg value="--quiet" />
+                  <arg value="--message" />
+                  <arg value="From the build" />
+                </exec>
+                <exec executable="git" failonerror="true">
+                  <arg value="tag" />
+                  <arg value="built" />
+                </exec>
+                <exec executable="git" failonerror="true">
+                  <arg value="config" />
+                  <arg value="core.hooksPath" />
+                  <arg value="changed" />
+                </exec>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

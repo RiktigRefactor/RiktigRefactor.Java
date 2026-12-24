@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 
 /**
  * The files that a build starts from: everything under the project's directory except version control's data and what
- * earlier builds wrote. The build runs in a copy of them, so it can't change the project.
+ * earlier builds wrote. The build runs in a copy of them, so that it does not change the project.
  */
 final class ProjectFiles {
     private static final Set<String> OUTPUT_DIRECTORIES = Set.of("target", "build", "out", "bin");
@@ -131,38 +131,44 @@ final class ProjectFiles {
         }
     }
 
-    /** Copies the files, and lets the build find the project's git data where it is. */
+    /** Copies the files, with git data of their own, so that the build finds a commit but can't change the project's. */
     void copyTo(Path copy) throws IOException {
         Files.createDirectories(copy);
+        List<Path> links = new ArrayList<>();
         for (Path file : files) {
             Path from = directory.resolve(file);
             Path to = copy.resolve(file);
             Files.createDirectories(to.getParent());
             if (Files.isSymbolicLink(from)) {
-                copyLink(from, to);
+                links.add(file);
             } else {
                 Files.copy(from, to, StandardCopyOption.COPY_ATTRIBUTES);
             }
         }
-        Path git = directory.resolve(".git");
-        if (Files.isDirectory(git)) {
-            Files.writeString(copy.resolve(".git"), "gitdir: " + git.toRealPath() + "\n");
-        } else if (Files.isRegularFile(git)) {
-            String place = Files.readString(git).replaceFirst("^gitdir:", "").strip();
-            Files.writeString(
-                    copy.resolve(".git"), "gitdir: " + directory.resolve(place).normalize() + "\n");
+        // Windows makes a link to a directory only when the directory is already there.
+        for (Path link : links) {
+            copyLink(directory.resolve(link), copy.resolve(link), copy);
         }
+        GitData.copy(directory, copy);
     }
 
-    private void copyLink(Path from, Path to) throws IOException {
+    /** A link that leads into the project must lead into the copy, or the build could write to the project by it. */
+    private void copyLink(Path from, Path to, Path copy) throws IOException {
         Path target = Files.readSymbolicLink(from);
-        Path resolved = from.resolveSibling(target).normalize();
-        if (!target.isAbsolute() && resolved.startsWith(directory)) {
+        Path named = from.resolveSibling(target).normalize();
+        boolean exists = Files.exists(from);
+        Path project = directory.toRealPath();
+        Path actual = exists ? from.toRealPath() : named;
+        boolean staysInside = named.startsWith(directory)
+                && from.getParent().relativize(named).equals(target.normalize());
+        if (staysInside && (!exists || actual.startsWith(project))) {
             Files.createSymbolicLink(to, target);
         } else if (Files.isRegularFile(from)) {
             Files.copy(from, to);
-        } else if (Files.exists(from)) {
-            Files.createSymbolicLink(to, resolved);
+        } else if (exists && actual.startsWith(project)) {
+            Files.createSymbolicLink(to, to.getParent().relativize(copy.resolve(project.relativize(actual))));
+        } else if (exists && !project.startsWith(actual)) {
+            Files.createSymbolicLink(to, actual);
         }
     }
 

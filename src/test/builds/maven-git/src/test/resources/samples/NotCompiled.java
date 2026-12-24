@@ -1,0 +1,3 @@
+class NotCompiled {
+    void broken( {
+}

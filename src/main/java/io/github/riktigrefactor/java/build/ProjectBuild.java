@@ -72,6 +72,10 @@ final class ProjectBuild {
             "PROMPT",
             "PS1");
 
+    /** Maven's scripts take the project's directory from the first two, and npm sets the last. */
+    private static final Set<String> VARIABLES_THAT_NAME_THE_PROJECT =
+            Set.of("MAVEN_BASEDIR", "MAVEN_PROJECTBASEDIR", "OLDPWD", "INIT_CWD");
+
     private final BuildTool tool;
     private final Path root;
     /** The directory that is copied: the workspace, or one around it that its build can use. */
@@ -333,6 +337,7 @@ final class ProjectBuild {
         String agent = "\"-javaagent:" + entry.resolve("agent.jar") + "=" + recordings + "\"";
         environment.merge("JAVA_TOOL_OPTIONS", agent, (old, added) -> old + " " + added);
         environment.put("GIT_OPTIONAL_LOCKS", "0");
+        keepInTheCopy(environment, command.directory(), entry);
         environment.putIfAbsent("JAVA_HOME", System.getProperty("java.home"));
         Process process = builder.start();
         process.getOutputStream().close();
@@ -351,6 +356,13 @@ final class ProjectBuild {
             process.descendants().forEach(ProcessHandle::destroyForcibly);
             process.destroyForcibly();
         }
+    }
+
+    /** Takes away the variables by which the programs of a build find the project instead of the copy. */
+    static void keepInTheCopy(Map<String, String> environment, Path directory, Path entry) {
+        GitData.isolate(environment, entry);
+        environment.keySet().removeIf(name -> VARIABLES_THAT_NAME_THE_PROJECT.contains(name.toUpperCase(Locale.ROOT)));
+        environment.computeIfPresent("PWD", (_, _) -> directory.toString());
     }
 
     /** A build can format or complete its own sources; then what it compiles is not what the workspace holds. */

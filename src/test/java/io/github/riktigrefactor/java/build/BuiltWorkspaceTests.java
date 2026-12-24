@@ -82,6 +82,34 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void aBuildThatUsesGitDoesNotChangeTheRepositoryOfTheProject() throws IOException, InputException {
+        copy("maven-git");
+        // The build gets no copy of this file, which must not look deleted.
+        Files.createDirectories(project.resolve(".vscode"));
+        Files.writeString(project.resolve(".vscode/settings.json"), "{}");
+        Files.writeString(project.resolve(".gitignore"), "target/\n");
+        Git.initialize(project);
+        var before = Git.contents(project);
+
+        assertEquals(
+                2,
+                changedLines(rename("src/main/java/shop/Order.java", "int (total)", "sum"))
+                        .size());
+
+        assertEquals(before, Git.contents(project));
+        assertEquals("", builtFile("status.txt"));
+        assertEquals("v1", builtFile("describe.txt").strip());
+    }
+
+    private String builtFile(String name) throws IOException {
+        try (var files = Files.walk(directory.resolve("cache"))) {
+            return Files.readString(files.filter(file -> file.endsWith(Path.of("target", name)))
+                    .findFirst()
+                    .orElseThrow());
+        }
+    }
+
+    @Test
     void saysWhatAFailedBuildSaid() throws IOException, InputException {
         copy("maven-single");
         replace("src/main/java/shop/Order.java", "return price", "return prise");
