@@ -178,9 +178,54 @@ Batch mode is not implemented yet.
 The tool targets Java 25, the newest JDK available where it is developed, and analyzes code as the running JDK's compiler does.
 The specification asks for the latest stable language version; moving to it is planned.
 
-A workspace is, for now, a directory whose `.java` files are compiled together against the JDK alone.
-The specification's workspace for Java is a Maven or Gradle build, whose dependencies would be on the class path; reading those builds is not implemented yet.
+## The workspace
+
+A workspace is the directory of a Maven or Gradle build, or a build file in it.
+Without a build file, it is a directory whose `.java` files are compiled together against the JDK alone.
 A workspace that does not compile is refused, because the meaning of its names can't be known.
+
+### Running the build
+
+**Opening a workspace runs its build**, also for a preview and for `doctor`.
+A build runs code that the project and its plugins choose, with your permissions: it can use the network and write files.
+So use the tool only on code that you would build.
+
+The tool runs the real build because nothing else tells for certain how the code is compiled.
+It records what the build passes to the JDK's compiler: source files (generated ones too), class path and module path, Java version, encoding, options and annotation processors.
+
+- It runs the project's own `mvnw` or `gradlew`, or else the `mvn` or `gradle` on the path.
+  With both a Maven and a Gradle build, give the build file as the workspace.
+- Maven runs `test-compile`, and `package` without tests when that fails.
+  Gradle compiles every source set of every project.
+- The build runs in a copy of the project (of its whole git repository, or of the builds around it), so it writes nothing into the project.
+  It does use your Maven repository or Gradle home, as any build does.
+- The build gets no input, and its output goes to a file.
+- When the build fails, such as without the network that it needs, the refusal says what it said.
+
+The copy and its results are kept in the user's cache directory (`~/.cache/riktig-java`, `~/Library/Caches/riktig-java` or `%LOCALAPPDATA%\riktig-java`), or in the directory that `RIKTIG_CACHE_DIR` names.
+They are used again until any file but a `.java` file, the list of `.java` files, a `module-info.java`, a library, the environment, or the settings of Maven or Gradle changes.
+When the build generates code, runs annotation processors, or compiles another language too, a change of any `.java` file makes it run again as well.
+A build that uses a `SNAPSHOT` or a version such as `1.+` runs every time, because the next one could use another library.
+
+### What the build compiles apart
+
+A build compiles code in parts: each module, main code apart from tests.
+The tool finds references in every part that can see the code that changes.
+It then compiles each part alone, as the build does, before and after the change, and refuses when a name means something else there.
+A file that the build does not compile can't be refactored, and what it names can't be taken away.
+
+Generated files are read, and never edited; a change that would alter what an annotation processor generates is refused.
+
+Not supported, and refused:
+
+- Lombok, and compiler plugins that change code.
+- Parts that the tool can't also compile together, such as two that depend on each other's code and declare the same class.
+- Code for a Java older than 8, or newer than the one that runs the tool.
+- `--module-source-path`, and other compilers than the JDK's, such as that of Eclipse.
+- A jar of the workspace, used by another module, whose classes were changed or left out when it was packaged.
+
+### Files
+
 
 These files are not read:
 
@@ -195,7 +240,7 @@ Some files that are not Java are read, but never changed: those below `META-INF`
 A change that takes away a type or member that one of them names, by the type's full name or in code by its simple name, is refused (`dynamic-access`).
 A member alone in such a file, or a name made at run time, is not noticed.
 
-A move that would make main code use test code, or code of one source directory use another that it does not use yet, is refused (`inaccessible`), because a build compiles these apart.
+Without a build file, a move that would make main code use test code, or code of one source directory use another that it does not use yet, is refused (`inaccessible`), because a build would compile these apart.
 
 See [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md) for what is out of scope, such as reflection, serialization by name, and updating comments and strings.
 Unicode escapes (`\uXXXX`) are supported in literals and comments.

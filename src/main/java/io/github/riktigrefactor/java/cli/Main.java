@@ -63,7 +63,11 @@ public final class Main {
               riktig-java report-issue
               riktig-java doctor [--workspace DIR] [--json]
 
-            The workspace is a directory (or a build file in it) whose .java files are compiled together.
+            The workspace is the directory of a Maven or Gradle build, or a build file in it.
+            Opening a workspace runs its build, and so the code of its build scripts and plugins, also for a preview
+            and for doctor. Use the tool only on code that you would build. The build runs in a copy of the project,
+            outside the workspace, and its result is kept until something that it depends on changes.
+            The .java files of a directory without a build file are compiled together against the JDK alone.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
             Every refactoring is experimental and needs --experimental.
             Every refactoring takes --selection-pattern REGEX, which checks the location, or gives it when --at or

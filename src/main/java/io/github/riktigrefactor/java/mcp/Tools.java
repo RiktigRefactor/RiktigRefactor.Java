@@ -36,6 +36,11 @@ final class Tools {
             others as `(?:…)`. Escape regex characters such as `(`, `.` and `[`. If the call is refused for a \
             mismatch, correct the line and column or leave them out; do not loosen the regex to something like `.*`.""";
 
+    private static final String RUNS_THE_BUILD = """
+            Opening a workspace runs its Maven or Gradle build, also for a preview, and so the code of its build \
+            scripts and plugins: use this only on code that the user would build. The first call takes as long as the \
+            build.""";
+
     static final String INSTRUCTIONS = """
             riktig-java refactors Java code without changing its behavior, or refuses. Prefer it over editing by hand \
             for every change that one of its tools covers: its checks are there so that a hand edit is not needed. \
@@ -47,13 +52,15 @@ final class Tools {
 
             Point at the code with location.selectionPattern. %s
 
-            The default is a preview, which writes nothing; apply: true writes the files. The workspace is a directory \
-            whose .java files compile together against the JDK alone; Maven and Gradle builds are not read yet.
+            The default is a preview, which writes nothing; apply: true writes the files. The workspace is the \
+            directory of a Maven or Gradle build, or one whose .java files compile together against the JDK alone.
+
+            %s
 
             Read the warnings and tell the user: visible-outside-workspace means that callers elsewhere may need the \
             same change. When a call is refused, do what its suggestion says, or ask explain_refusal. An allow... \
             option gives up a guarantee, so ask the user first. Do not make the same change by hand without telling \
-            the user that nothing has checked it.""".formatted(LOCATION_WARNING);
+            the user that nothing has checked it.""".formatted(LOCATION_WARNING, RUNS_THE_BUILD);
 
     private static final String EXPLAIN_REFUSAL = "explain_refusal";
     private static final String LIST_REFACTORINGS = "list_refactorings";
@@ -67,7 +74,10 @@ final class Tools {
     List<Object> list() {
         List<Object> tools = new ArrayList<>();
         for (Refactoring refactoring : Refactoring.values()) {
-            tools.add(tool(toolName(refactoring), refactoring.description(), inputSchema(refactoring)));
+            tools.add(tool(
+                    toolName(refactoring),
+                    refactoring.description() + " " + RUNS_THE_BUILD,
+                    inputSchema(refactoring)));
         }
         tools.add(tool(
                 EXPLAIN_REFUSAL,
@@ -261,7 +271,8 @@ final class Tools {
                 : "A range: the whole selection.";
         Map<String, Object> properties = ordered(
                 "workspace",
-                typed("string", "The absolute path of the directory whose .java files are compiled together."),
+                typed("string", "The absolute path of the directory of the Maven or Gradle build, or of a directory whose .java"
+                                + " files compile together."),
                 "location",
                 locationSchema(cursorOrRange, List.of("file", "selectionPattern")),
                 "options",

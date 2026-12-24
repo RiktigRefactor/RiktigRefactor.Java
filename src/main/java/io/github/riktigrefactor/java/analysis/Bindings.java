@@ -9,6 +9,7 @@ import com.sun.source.util.TreePathScanner;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
@@ -27,14 +28,23 @@ public final class Bindings {
     private final Compilation compilation;
     private final Map<String, List<TextEdit>> editsByFile;
 
-    private Bindings(Compilation compilation, Map<String, List<TextEdit>> editsByFile) {
+    /** The files whose names are recorded; what is declared in others is described as if read from class files. */
+    private final Set<String> files;
+
+    private Bindings(Compilation compilation, Map<String, List<TextEdit>> editsByFile, Set<String> files) {
         this.compilation = compilation;
         this.editsByFile = editsByFile;
+        this.files = files;
     }
 
     /** Bindings of a compilation of text that {@code editsByFile} produced from the original. */
     public static Bindings of(Compilation compilation, Map<String, List<TextEdit>> editsByFile) {
-        return new Bindings(compilation, editsByFile);
+        return new Bindings(compilation, editsByFile, compilation.unitsByFile.keySet());
+    }
+
+    /** Bindings of some files, described as a compilation of these files alone would describe them. */
+    static Bindings seenFrom(Compilation compilation, Set<String> files) {
+        return new Bindings(compilation, Map.of(), files);
     }
 
     private EditMap mapOf(String file) {
@@ -49,6 +59,9 @@ public final class Bindings {
         Map<String, Binding> result = new LinkedHashMap<>();
         for (var entry : compilation.unitsByFile.entrySet()) {
             String file = entry.getKey();
+            if (!files.contains(file)) {
+                continue;
+            }
             CompilationUnitTree unit = entry.getValue();
             EditMap edits = mapOf(file);
             new TreePathScanner<Void, Void>() {
@@ -116,7 +129,7 @@ public final class Bindings {
     /** A description of an element that is the same in the original and in an edited copy. */
     public String elementKey(Element element) {
         TreePath declaration = compilation.trees.getPath(element);
-        if (declaration != null && compilation.fileOfUnit.containsKey(declaration.getCompilationUnit())) {
+        if (isInTheFiles(declaration)) {
             CompilationUnitTree unit = declaration.getCompilationUnit();
             String file = compilation.fileOfUnit.get(unit);
             Tree leaf = declaration.getLeaf();
@@ -154,9 +167,13 @@ public final class Bindings {
         };
     }
 
+    private boolean isInTheFiles(TreePath declaration) {
+        return declaration != null && files.contains(compilation.fileOfUnit.get(declaration.getCompilationUnit()));
+    }
+
     private boolean hasSourceEnclosure(Element element) {
         for (Element e = element; e != null; e = e.getEnclosingElement()) {
-            if (compilation.trees.getPath(e) != null) {
+            if (isInTheFiles(compilation.trees.getPath(e))) {
                 return true;
             }
         }

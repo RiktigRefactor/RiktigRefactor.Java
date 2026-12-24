@@ -1,6 +1,10 @@
 package io.github.riktigrefactor.java;
 
+import io.github.riktigrefactor.java.analysis.CompilerSettings;
+import io.github.riktigrefactor.java.analysis.Program;
 import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.build.BuildProblem;
+import io.github.riktigrefactor.java.build.BuiltWorkspace;
 import io.github.riktigrefactor.java.commit.CommitMessages;
 import io.github.riktigrefactor.java.protocol.ProtocolResult;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
@@ -11,9 +15,11 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The entry point of the library: it carries out one request. The command line and the MCP server only write requests
@@ -26,12 +32,12 @@ public final class Refactorings {
     public static final class Result {
         private final Workspace workspace;
         private final Outcome outcome;
-        private final CommitMessages.Target target;
+        private final CommitMessage commitMessage;
 
-        private Result(Workspace workspace, Outcome outcome, CommitMessages.Target target) {
+        private Result(Workspace workspace, Outcome outcome, CommitMessage commitMessage) {
             this.workspace = workspace;
             this.outcome = outcome;
-            this.target = target;
+            this.commitMessage = commitMessage;
         }
 
         /** The workspace as it was read, without any sources when the request was refused before reading it. */
@@ -45,7 +51,7 @@ public final class Refactorings {
 
         /** The suggested commit message of a success. */
         public CommitMessage commitMessage() {
-            return CommitMessages.of(target);
+            return commitMessage;
         }
 
         /** The protocol's result document. */
@@ -119,7 +125,7 @@ public final class Refactorings {
                 Boolean.TRUE.equals(request.options().get(Refactoring.EXPERIMENTAL)),
                 experimentalAsSpelled);
         if (notOptedIn != null) {
-            return new Result(new Workspace(Workspace.rootOf(workspacePath), Map.of(), List.of()), notOptedIn, null);
+            return new Result(new Workspace(Workspace.rootOf(workspacePath), Map.of(), List.of(), Map.of()), notOptedIn, null);
         }
 
         checkOptions(refactoring, request.options());
@@ -162,30 +168,96 @@ public final class Refactorings {
             }
         }
 
+        Places places = new Places(file, place, keepFile, keep.start(), additionalOccurrences);
+        try (BuiltWorkspace built =
+                BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources())) {
+            if (built == null) {
+                Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
+                return result(
+                        workspace, workspace, program, refactoring, places, request.options(), null);
+            }
+            Workspace withBuilt = workspace.withBuilt(built.otherSources());
+            Set<String> files = new HashSet<>(places.files());
+            while (true) {
+                Program program = built.programFor(files);
+                Workspace seen = withBuilt.withOtherFiles(built.filesOutsideTheProgram());
+                Result result =
+                        result(withBuilt, seen, program, refactoring, places, request.options(), built);
+                Set<String> missing = result.outcome() instanceof Outcome.Success success
+                        ? built.filesWhoseUsesAreMissing(success)
+                        : Set.of();
+                if (!files.addAll(missing)) {
+                    return result;
+                }
+            }
+        } catch (BuildProblem problem) {
+            return new Result(workspace, BuiltWorkspace.refusal(problem), null);
+        }
+    }
+
+    /** The places in the workspace that a request names. */
+    private record Places(
+            String file,
+            SelectionPatterns.Result place,
+            String keepFile,
+            int keepStart,
+            List<Place> additionalOccurrences) {
+        Set<String> files() {
+            Set<String> files = new HashSet<>(Set.of(file));
+            if (keepFile != null) {
+                files.add(keepFile);
+            }
+            additionalOccurrences.forEach(occurrence -> files.add(occurrence.file()));
+            return files;
+        }
+    }
+
+    /** Checks a success against the build, which a plain directory does not have. */
+    private static Outcome check(BuiltWorkspace built, Outcome.Success success) throws IOException {
+        return built == null ? success : built.check(success);
+    }
+
+    /**
+     * @param seen the workspace, with every file that may name what is in the program as one of its other files
+     */
+    private static Result result(
+            Workspace workspace,
+            Workspace seen,
+            Program program,
+            Refactoring refactoring,
+            Places places,
+            Map<String, Object> options,
+            BuiltWorkspace built)
+            throws IOException {
         Outcome outcome = refactoring.run(
-                workspace.sources(),
-                file,
-                place.start(),
-                place.end(),
-                request.options(),
-                keepFile,
-                keep.start(),
-                additionalOccurrences);
+                program,
+                places.file(),
+                places.place().start(),
+                places.place().end(),
+                options,
+                places.keepFile(),
+                places.keepStart(),
+                places.additionalOccurrences());
+        if (built != null && outcome instanceof Outcome.Success success) {
+            outcome = built.checkThatFilesMayBeEdited(success);
+        }
         outcome = OtherFiles.check(
-                workspace,
-                outcome,
-                refactoring,
-                Boolean.TRUE.equals(request.options().get("allowDynamicAccess")));
-        var target = new CommitMessages.Target(
-                refactoring,
-                workspace.sources(),
-                file,
-                place.start(),
-                place.end(),
-                request.options(),
-                keepFile,
-                keep.start());
-        return new Result(workspace, outcome, target);
+                seen, outcome, refactoring, Boolean.TRUE.equals(options.get("allowDynamicAccess")));
+        if (outcome instanceof Outcome.Success success) {
+            outcome = check(built, success);
+        }
+        CommitMessage commitMessage = outcome instanceof Outcome.Success
+                ? CommitMessages.of(new CommitMessages.Target(
+                        refactoring,
+                        program,
+                        places.file(),
+                        places.place().start(),
+                        places.place().end(),
+                        options,
+                        places.keepFile(),
+                        places.keepStart()))
+                : null;
+        return new Result(workspace, outcome, commitMessage);
     }
 
     private static Path workspacePath(String workspace) throws InputException {

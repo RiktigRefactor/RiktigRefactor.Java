@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /**
  * Files of the workspace that are not Java and can name its declarations: providers in META-INF/services,
  * configuration, build files, and the sources of other languages for the virtual machine. The tool does not change
- * them, so what they name must stay.
+ * them, so what they name must stay. The same holds for Java code that the build compiles apart or not at all.
  */
 final class OtherFiles {
     /** Files that hold the names of types, and with them those of members, such as an init-method of Spring. */
@@ -40,7 +40,8 @@ final class OtherFiles {
     /** Files that hold only the names of types. */
     private static final Set<String> COMMANDS = Set.of("sh", "bat", "cmd", "mf");
 
-    private static final Set<String> OTHER_LANGUAGES = Set.of("kt", "groovy", "scala", "clj");
+    /** Java code is among them where the build does not compile it with what it could name. */
+    private static final Set<String> OTHER_LANGUAGES = Set.of("kt", "groovy", "scala", "clj", "java");
     private static final String SERVICES = "META-INF/services/";
 
     private OtherFiles() {}
@@ -77,7 +78,10 @@ final class OtherFiles {
             if (!allowDynamicAccess) {
                 return Outcome.refuse(
                         RefusalCodes.DYNAMIC_ACCESS,
-                        message + "the tool does not change files that are not Java.",
+                        message
+                                + (file.endsWith(".java")
+                                        ? "the build does not compile it with the code that changes."
+                                        : "the tool does not change files that are not Java."),
                         file,
                         mention.start(),
                         mention.end(),

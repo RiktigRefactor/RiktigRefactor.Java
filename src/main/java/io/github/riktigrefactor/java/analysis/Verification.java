@@ -60,7 +60,7 @@ public final class Verification {
         Compilation edited = Compilation.analyze(TextEdit.apply(original.sources, edits));
         if (!edited.errors.isEmpty()) {
             var error = edited.errors.getFirst();
-            String file = Compilation.fileOf(error);
+            String file = edited.fileOf(error);
             int offset = originalOffset(editsByFile, file, error.getStartPosition());
             return new Verification(
                     edited,

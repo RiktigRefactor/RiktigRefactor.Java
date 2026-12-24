@@ -3,6 +3,9 @@ package io.github.riktigrefactor.java;
 /** The stable refusal codes; refusal-codes.md documents each one. */
 public final class RefusalCodes {
     public static final String INPUT_HAS_ERRORS = "input-has-errors";
+    public static final String GENERATED_CODE = "generated-code";
+    public static final String ANNOTATION_PROCESSOR = "annotation-processor";
+    public static final String SEPARATE_COMPILATIONS = "separate-compilations";
     public static final String UNICODE_ESCAPE = "unicode-escape";
     public static final String NO_SYMBOL = "no-symbol";
     public static final String NOT_RENAMEABLE = "not-renameable";

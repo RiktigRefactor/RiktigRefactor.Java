@@ -1,0 +1,277 @@
+package io.github.riktigrefactor.java.build;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+
+/**
+ * The files that a build starts from: everything under the project's directory except version control's data and what
+ * earlier builds wrote. The build runs in a copy of them, so it can't change the project.
+ */
+final class ProjectFiles {
+    private static final Set<String> OUTPUT_DIRECTORIES = Set.of("target", "build", "out", "bin");
+    /** What Maven, Gradle and IDEs write into such a directory. A project can also keep its own files in one. */
+    private static final Set<String> CONTENTS_OF_OUTPUT = Set.of(
+            "classes",
+            "test-classes",
+            "generated",
+            "generated-sources",
+            "generated-test-sources",
+            "maven-status",
+            "maven-archiver",
+            "surefire-reports",
+            "kotlin",
+            "libs",
+            "reports",
+            "resources",
+            "test-results",
+            "tmp",
+            "production",
+            "test",
+            "main",
+            "default");
+
+    private static final Set<String> NOT_READ_BY_A_BUILD =
+            Set.of(".git", ".gradle", ".idea", ".vscode", ".settings", ".hg", ".svn", "node_modules", ".kotlin");
+
+    private static final Pattern VERSION_THAT_CAN_MOVE = Pattern.compile(
+            "latest\\.(release|integration|milestone)|:[\\w.-]*\\+['\"]|\\bchanging\\s*=\\s*true|isChanging\\s*=\\s*true"
+                    + "|<version>\\s*(LATEST|RELEASE|[\\[(])|['\":][\\[(][\\d.]+\\s*,|version(\\.ref)?\\s*=\\s*\"[\\d.]*\\+\"");
+
+    final Path directory;
+    /** Relative to the directory. */
+    final Set<Path> files = new TreeSet<>();
+
+    private ProjectFiles(Path directory) {
+        this.directory = directory;
+    }
+
+    static ProjectFiles in(Path directory) throws IOException {
+        ProjectFiles result = new ProjectFiles(directory);
+        List<Path> skipped = new ArrayList<>();
+        Files.walkFileTree(directory, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path visited, BasicFileAttributes attributes) {
+                if (visited.equals(directory)) {
+                    return FileVisitResult.CONTINUE;
+                }
+                if (NOT_READ_BY_A_BUILD.contains(visited.getFileName().toString())) {
+                    return FileVisitResult.SKIP_SUBTREE;
+                }
+                if (isOutput(visited)) {
+                    skipped.add(visited);
+                    return FileVisitResult.SKIP_SUBTREE;
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+                boolean isData = attributes.isRegularFile() || attributes.isSymbolicLink();
+                if (isData && !NOT_READ_BY_A_BUILD.contains(file.getFileName().toString())) {
+                    result.files.add(directory.relativize(file));
+                }
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        if (!skipped.isEmpty() && Files.exists(directory.resolve(".git"))) {
+            result.addTrackedFilesIn(skipped);
+        }
+        return result;
+    }
+
+    static boolean isOutput(Path directory) {
+        if (!OUTPUT_DIRECTORIES.contains(directory.getFileName().toString())
+                || !BuildTool.hasABuildFile(directory.getParent())
+                || BuildTool.hasABuildFile(directory)) {
+            return false;
+        }
+        String[] names = directory.toFile().list();
+        return names != null && (names.length == 0 || Set.of(names).stream().anyMatch(CONTENTS_OF_OUTPUT::contains));
+    }
+
+    /** A project can keep files of its own next to what its build writes. */
+    private void addTrackedFilesIn(List<Path> directories) throws IOException {
+        List<String> command = new ArrayList<>(List.of("git", "ls-files", "-z", "--"));
+        directories.forEach(skipped -> command.add(directory.relativize(skipped).toString()));
+        ProcessBuilder builder = new ProcessBuilder(command)
+                .directory(directory.toFile())
+                .redirectError(ProcessBuilder.Redirect.DISCARD);
+        builder.environment().put("GIT_OPTIONAL_LOCKS", "0");
+        Process git;
+        try {
+            git = builder.start();
+        } catch (IOException noGit) {
+            return;
+        }
+        git.getOutputStream().close();
+        String listed = new String(git.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        for (String name : listed.split("\0")) {
+            if (!name.isEmpty() && Files.isRegularFile(directory.resolve(name))) {
+                files.add(Path.of(name));
+            }
+        }
+    }
+
+    /** Copies the files, and lets the build find the project's git data where it is. */
+    void copyTo(Path copy) throws IOException {
+        Files.createDirectories(copy);
+        for (Path file : files) {
+            Path from = directory.resolve(file);
+            Path to = copy.resolve(file);
+            Files.createDirectories(to.getParent());
+            if (Files.isSymbolicLink(from)) {
+                copyLink(from, to);
+            } else {
+                Files.copy(from, to, StandardCopyOption.COPY_ATTRIBUTES);
+            }
+        }
+        Path git = directory.resolve(".git");
+        if (Files.isDirectory(git)) {
+            Files.writeString(copy.resolve(".git"), "gitdir: " + git.toRealPath() + "\n");
+        } else if (Files.isRegularFile(git)) {
+            String place = Files.readString(git).replaceFirst("^gitdir:", "").strip();
+            Files.writeString(
+                    copy.resolve(".git"), "gitdir: " + directory.resolve(place).normalize() + "\n");
+        }
+    }
+
+    private void copyLink(Path from, Path to) throws IOException {
+        Path target = Files.readSymbolicLink(from);
+        Path resolved = from.resolveSibling(target).normalize();
+        if (!target.isAbsolute() && resolved.startsWith(directory)) {
+            Files.createSymbolicLink(to, target);
+        } else if (Files.isRegularFile(from)) {
+            Files.copy(from, to);
+        } else if (Files.exists(from)) {
+            Files.createSymbolicLink(to, resolved);
+        }
+    }
+
+    Set<Path> javaFiles() {
+        Set<Path> java = new TreeSet<>(files);
+        java.removeIf(file -> !isJava(file));
+        return java;
+    }
+
+    /**
+     * What decides how the project is compiled, as far as its files tell: the names of all, and what is in those that
+     * are not Java, and in module-info.java, by which build tools choose between the class path and the module path.
+     */
+    String hashOfInputs() throws IOException {
+        MessageDigest digest = digest();
+        for (Path file : files) {
+            add(digest, name(file).getBytes(StandardCharsets.UTF_8));
+            if (!isJava(file) || file.endsWith("module-info.java")) {
+                addContent(digest, file);
+            }
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    String hashOfJavaFiles() throws IOException {
+        MessageDigest digest = digest();
+        for (Path file : javaFiles()) {
+            add(digest, name(file).getBytes(StandardCharsets.UTF_8));
+            addContent(digest, file);
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private void addContent(MessageDigest digest, Path file) throws IOException {
+        Path path = directory.resolve(file);
+        add(
+                digest,
+                Files.isRegularFile(path)
+                        ? Files.readAllBytes(path)
+                        : Files.readSymbolicLink(path).toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Whether a build file asks for a version of a library that can be another one tomorrow. */
+    boolean namesAVersionThatCanMove() throws IOException {
+        for (Path file : files) {
+            String name = file.getFileName().toString();
+            boolean isBuildFile = name.equals("pom.xml")
+                    || name.endsWith(".gradle")
+                    || name.endsWith(".gradle.kts")
+                    || name.endsWith(".versions.toml")
+                    || name.equals("gradle.properties");
+            if (isBuildFile
+                    && VERSION_THAT_CAN_MOVE
+                            .matcher(new String(
+                                    Files.readAllBytes(directory.resolve(file)), StandardCharsets.ISO_8859_1))
+                            .find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isJava(Path file) {
+        return file.toString().endsWith(".java");
+    }
+
+    private static String name(Path file) {
+        return file.toString().replace('\\', '/');
+    }
+
+    static MessageDigest digest() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Adds the length too, so that two lists of parts that are the same when joined do not count as equal. */
+    static void add(MessageDigest digest, byte[] part) {
+        digest.update(Integer.toString(part.length).getBytes(StandardCharsets.UTF_8));
+        digest.update((byte) ':');
+        digest.update(part);
+    }
+
+    static void deleteRecursively(Path directory) {
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        try {
+            Files.walkFileTree(directory, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+                    try {
+                        Files.delete(file);
+                    } catch (IOException e) {
+                        // Windows does not delete a file that is read-only.
+                        file.toFile().setWritable(true);
+                        file.toFile().delete();
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path visited, IOException failure) {
+                    visited.toFile().delete();
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+}

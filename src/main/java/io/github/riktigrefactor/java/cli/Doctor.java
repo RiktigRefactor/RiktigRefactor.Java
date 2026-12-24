@@ -3,6 +3,8 @@ package io.github.riktigrefactor.java.cli;
 import io.github.riktigrefactor.java.InputException;
 import io.github.riktigrefactor.java.Refactoring;
 import io.github.riktigrefactor.java.Workspace;
+import io.github.riktigrefactor.java.build.BuildProblem;
+import io.github.riktigrefactor.java.build.BuiltWorkspace;
 import io.github.riktigrefactor.java.protocol.Json;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import javax.tools.ToolProvider;
 
 /** The {@code doctor} command: reports whether the tool can refactor in a workspace. It changes nothing. */
@@ -97,6 +100,7 @@ final class Doctor {
         Path path = surroundings.currentDirectory().resolve(workspaceOption).normalize();
         String status;
         String message;
+        String refusalCode = null;
         int javaFiles = 0;
         if (!Files.exists(path)) {
             status = "not-found";
@@ -106,12 +110,22 @@ final class Doctor {
             message = "this Java runtime has no compiler (jdk.compiler); run the tool on a JDK, not a JRE";
         } else {
             Path root = path;
+            String how = ", compiled together by the JDK compiler of " + Main.runtimeDescription()
+                    + "; it has no Maven or Gradle build";
             String problem;
             try {
                 Workspace workspace = Workspace.load(path);
                 javaFiles = workspace.sources().size();
                 root = workspace.root();
                 problem = javaFiles == 0 ? "no .java files in " + path : null;
+                if (problem == null) {
+                    try (BuiltWorkspace built = BuiltWorkspace.open(path, root, workspace.sources())) {
+                        how = built == null ? how : describe(built);
+                    }
+                }
+            } catch (BuildProblem e) {
+                problem = e.getMessage().replaceFirst("\\.$", "");
+                refusalCode = e.code();
             } catch (IOException e) {
                 problem = "could not read " + path;
             } catch (InputException e) {
@@ -120,17 +134,25 @@ final class Doctor {
             if (problem == null) {
                 status = "loaded";
                 message = "loaded " + javaFiles + " .java file" + (javaFiles == 1 ? "" : "s") + " from "
-                        + root
-                        + ", compiled together by the JDK compiler of " + Main.runtimeDescription()
-                        + "; no Maven or Gradle build is read";
+                        + root + how;
             } else {
                 status = "does-not-load";
-                message = problem + ". A refactoring would exit with an error (2); it has no refusal code.";
+                message = problem
+                        + (refusalCode == null
+                                ? ". A refactoring would exit with an error (2); it has no refusal code."
+                                : ". A refactoring would be refused with " + refusalCode + ".");
             }
         }
         text.add("Workspace: " + status + " - " + message);
-        json.put("workspace", mapOf("status", status, "message", message, "refusalCode", null));
+        json.put("workspace", mapOf("status", status, "message", message, "refusalCode", refusalCode));
         return "loaded".equals(status);
+    }
+
+    private static String describe(BuiltWorkspace built) {
+        return ", as its " + built.tool() + " build compiles it: "
+                + built.parts().entrySet().stream()
+                        .map(part -> part.getKey() + " (" + part.getValue() + ")")
+                        .collect(Collectors.joining(", "));
     }
 
     private void reportRefactorings() {
