@@ -42,11 +42,11 @@ public final class MemberMove {
         this.member = member;
         this.source = (TypeElement) member.getEnclosingElement();
         this.target = target;
-        TreePath path = compilation.trees.getPath(member);
+        TreePath path = compilation.pathTo(member);
         this.sourceUnit = path.getCompilationUnit();
         this.sourceFile = compilation.fileOfUnit.get(sourceUnit);
         this.targetFile =
-                compilation.fileOfUnit.get(compilation.trees.getPath(target).getCompilationUnit());
+                compilation.fileOfUnit.get(compilation.pathTo(target).getCompilationUnit());
         this.declarationStart = (int) compilation.start(sourceUnit, path.getLeaf());
         this.declarationEnd = (int) compilation.end(sourceUnit, path.getLeaf());
     }
@@ -139,7 +139,7 @@ public final class MemberMove {
         edits.add(new TextEdit(sourceFile, deleteStart, deleteEnd, ""));
 
         CompilationUnitTree targetUnit = compilation.unitsByFile.get(targetFile);
-        ClassTree targetTree = (ClassTree) compilation.trees.getPath(target).getLeaf();
+        ClassTree targetTree = (ClassTree) compilation.pathTo(target).getLeaf();
         int closingBrace = (int) compilation.end(targetUnit, targetTree) - 1;
         String targetText = compilation.sources.get(targetFile);
         int lineStart = targetText.lastIndexOf('\n', closingBrace - 1) + 1;

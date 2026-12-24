@@ -13,3 +13,10 @@
 - `class-dependent-code` refuses every `Method.invoke`, `Field.get` and similar call in code that moves to another class.
   It could accept one whose object is known to be of a public member.
 - Names in Kotlin, Groovy, Scala and Clojure sources are found as words, not bound: a use of an inherited member that does not name its class, or of `getTotal` as `total`, is missed.
+- Workspaces that are built (see [the workspace](docs/command-line.md#the-workspace)):
+  - Analyze parts that declare the same class, such as the two versions of one in a multi-release jar, or two programs that both use a third.
+  - Find what makes an annotation processor's output depend on a change, instead of building again after every change of Java code.
+  - Rename a type that a `module-info.java` names when the build compiles several parts: it is refused, because the program that a refactoring works on has no module declarations.
+  - A directory without a build file whose subdirectories have one is still compiled as a plain directory; decide whether to refuse it.
+  - The data mappers and template engines that `Libraries` knows are a list; a library that is not in it can also find fields and accessors by their names.
+  - Speed: a request compiles each part that it can matter to twice.

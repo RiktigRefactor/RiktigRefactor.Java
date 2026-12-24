@@ -71,7 +71,7 @@ final class SourceSets {
                     Element element =
                             tree == null ? null : compilation.trees.getElement(new TreePath(getCurrentPath(), tree));
                     if (element != null && element.getKind() != ElementKind.PACKAGE) {
-                        TreePath declaration = compilation.trees.getPath(element);
+                        TreePath declaration = compilation.pathTo(element);
                         String to = declaration == null ? null : of(compilation, declaration.getCompilationUnit());
                         if (to != null) {
                             uses.add(new Use(from, to));

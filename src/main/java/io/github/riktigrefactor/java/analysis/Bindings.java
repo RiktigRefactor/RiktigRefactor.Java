@@ -6,6 +6,7 @@ import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,8 @@ public final class Bindings {
 
     /** The files whose names are recorded; what is declared in others is described as if read from class files. */
     private final Set<String> files;
+
+    private final Map<Element, String> keys = new HashMap<>();
 
     private Bindings(Compilation compilation, Map<String, List<TextEdit>> editsByFile, Set<String> files) {
         this.compilation = compilation;
@@ -128,7 +131,16 @@ public final class Bindings {
 
     /** A description of an element that is the same in the original and in an edited copy. */
     public String elementKey(Element element) {
-        TreePath declaration = compilation.trees.getPath(element);
+        String known = keys.get(element);
+        if (known == null) {
+            known = describe(element);
+            keys.put(element, known);
+        }
+        return known;
+    }
+
+    private String describe(Element element) {
+        TreePath declaration = compilation.pathTo(element);
         if (isInTheFiles(declaration)) {
             CompilationUnitTree unit = declaration.getCompilationUnit();
             String file = compilation.fileOfUnit.get(unit);
@@ -173,7 +185,7 @@ public final class Bindings {
 
     private boolean hasSourceEnclosure(Element element) {
         for (Element e = element; e != null; e = e.getEnclosingElement()) {
-            if (isInTheFiles(compilation.trees.getPath(e))) {
+            if (isInTheFiles(compilation.pathTo(e))) {
                 return true;
             }
         }

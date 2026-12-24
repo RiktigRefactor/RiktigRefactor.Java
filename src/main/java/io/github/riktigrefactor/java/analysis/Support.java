@@ -95,7 +95,7 @@ public final class Support {
 
     /** Whether the local is never assigned after its declaration anywhere in its compilation unit. */
     public boolean isNeverReassigned(VariableElement variable) {
-        TreePath declaration = compilation.trees.getPath(variable);
+        TreePath declaration = compilation.pathTo(variable);
         if (declaration == null) {
             return false;
         }
@@ -149,7 +149,7 @@ public final class Support {
                 compilation.trees.getElement(path) instanceof VariableElement variable
                         && variable.getKind() == ElementKind.LOCAL_VARIABLE
                         && isNeverReassigned(variable)
-                        && compilation.trees.getPath(variable) instanceof TreePath declaration
+                        && compilation.pathTo(variable) instanceof TreePath declaration
                         && declaration.getLeaf() instanceof VariableTree declared
                         && declared.getInitializer() != null
                         && isProvablyNonNull(new TreePath(declaration, declared.getInitializer()));

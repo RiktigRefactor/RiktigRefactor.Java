@@ -69,7 +69,7 @@ public final class CopiedCode {
             String kind = element.getKind().name().replace("LOCAL_VARIABLE", "PARAMETER");
             return "copied " + kind + " " + element.getSimpleName();
         }
-        boolean isImplicit = compilation.trees.getPath(element) == null;
+        boolean isImplicit = compilation.pathTo(element) == null;
         if (isImplicit && element.getEnclosingElement() != null) {
             return element.getKind() + " " + key(element.getEnclosingElement()) + "#" + element;
         }

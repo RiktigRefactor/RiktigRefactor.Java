@@ -119,7 +119,7 @@ public final class Libraries {
     }
 
     static boolean isOfALibrary(Compilation compilation, Element element) {
-        TreePath path = compilation.trees.getPath(element);
+        TreePath path = compilation.pathTo(element);
         boolean isInSource = path != null && compilation.fileOfUnit.containsKey(path.getCompilationUnit());
         return !isInSource && !isOfThePlatform(compilation, element);
     }

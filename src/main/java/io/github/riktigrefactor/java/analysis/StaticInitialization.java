@@ -90,7 +90,7 @@ public final class StaticInitialization {
         if (type.getKind() == ElementKind.ENUM) {
             return "creates enum constants";
         }
-        TreePath path = compilation.trees.getPath(type);
+        TreePath path = compilation.pathTo(type);
         if (!(path.getLeaf() instanceof ClassTree classTree)) {
             return "is unknown";
         }

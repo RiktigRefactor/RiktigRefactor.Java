@@ -506,7 +506,9 @@ final class Compilations {
             Files.copy(built.resolve(file), copy);
         }
         for (var file : all.addedWhenPackaged.getOrDefault(output, Map.of()).entrySet()) {
-            Path copy = directory.resolve(file.getKey());
+            // The compiler reads those for one version of Java in a jar, but not in a directory.
+            Path copy = directory.resolve(
+                    file.getKey().replaceFirst("^META-INF/versions/\\d+/module-info", "module-info"));
             Files.createDirectories(copy.getParent());
             Files.write(copy, file.getValue());
         }

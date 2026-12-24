@@ -51,7 +51,7 @@ public final class Overriding {
         Set<String> result = new TreeSet<>();
         for (TypeElement type : sourceTypes.all) {
             if (!files.contains(
-                    compilation.fileOfUnit.get(compilation.trees.getPath(type).getCompilationUnit()))) {
+                    compilation.fileOfUnit.get(compilation.pathTo(type).getCompilationUnit()))) {
                 continue;
             }
             Set<TypeElement> supertypes = sourceTypes.supertypes(type);

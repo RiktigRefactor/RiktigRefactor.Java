@@ -3,6 +3,7 @@ package io.github.riktigrefactor.java.analysis;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
+import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -14,6 +15,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import javax.lang.model.element.Element;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
@@ -41,6 +44,7 @@ public final class Compilation {
 
     private final Map<URI, String> nameOfFile = new HashMap<>();
     private final JavacTask task;
+    private final Map<Element, Optional<TreePath>> declarations = new HashMap<>();
 
     Compilation(Program program) {
         this.program = program;
@@ -119,6 +123,13 @@ public final class Compilation {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** The declaration of the element, or null when no source has it. Searching for it reads its whole file. */
+    TreePath pathTo(Element element) {
+        return declarations
+                .computeIfAbsent(element, searched -> Optional.ofNullable(trees.getPath(searched)))
+                .orElse(null);
     }
 
     public long start(CompilationUnitTree unit, com.sun.source.tree.Tree tree) {

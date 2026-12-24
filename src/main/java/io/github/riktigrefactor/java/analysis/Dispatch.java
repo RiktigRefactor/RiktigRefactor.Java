@@ -85,7 +85,7 @@ final class Dispatch {
         for (TypeElement type : sourceTypes.all) {
             for (RecordComponentElement component : type.getRecordComponents()) {
                 ExecutableElement accessor = component.getAccessor();
-                boolean isWritten = compilation.trees.getPath(accessor) != null;
+                boolean isWritten = compilation.pathTo(accessor) != null;
                 accessors.put(
                         bindings.elementKey(type) + "#" + component.getSimpleName(),
                         isWritten ? bindings.elementKey(accessor) : "implicit");
