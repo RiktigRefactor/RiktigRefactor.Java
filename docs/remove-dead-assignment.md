@@ -20,7 +20,7 @@ It refuses, for example, when:
 - the assigned name is not a local variable (a field, an array element, or a member access);
 - the variable is read anywhere, including by `+=` or `++`;
 - the statement is a declaration and the variable is assigned elsewhere;
-- the value is a method call, object creation, increment, or anything else that may have an effect or throw;
+- the value is a method call, object creation, increment, a boxed value that is unboxed (which throws when it is `null`), or anything else that may have an effect or throw;
 - the statement is not directly in a block or `case` group, such as the body of an `if` without braces;
 - the statement contains a comment, which would be deleted.
 

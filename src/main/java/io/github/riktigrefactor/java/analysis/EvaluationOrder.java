@@ -89,7 +89,7 @@ public final class EvaluationOrder {
                 && isLocalOrLiteral(compilation, expression);
         if (!selectionStable) {
             for (TreePath earlier : before) {
-                if (!support.isSideEffectFree(earlier)) {
+                if (!support.isSideEffectFree(earlier) || support.isBoxed(earlier)) {
                     return new Result(
                             "Something evaluated before the expression in its statement may have an effect, or may depend on it.",
                             null);

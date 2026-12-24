@@ -1,0 +1,11 @@
+{
+  "options": {
+    "name": "value"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §5.1.8 Unboxing Conversion",
+    "Java §15.7.4 Argument Lists are Evaluated Left-to-Right"
+  ]
+}

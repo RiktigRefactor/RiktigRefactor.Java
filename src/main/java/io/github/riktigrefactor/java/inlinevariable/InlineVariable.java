@@ -268,7 +268,8 @@ public final class InlineVariable {
             case UnaryTree t ->
                 switch (t.getKind()) {
                     case UNARY_MINUS, UNARY_PLUS, LOGICAL_COMPLEMENT, BITWISE_COMPLEMENT ->
-                        isStable(compilation, support, new TreePath(path, t.getExpression()));
+                        isPrimitiveOrString(compilation, new TreePath(path, t.getExpression()))
+                                && isStable(compilation, support, new TreePath(path, t.getExpression()));
                     default -> false;
                 };
             case BinaryTree t ->

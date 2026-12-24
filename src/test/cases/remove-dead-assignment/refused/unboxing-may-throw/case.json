@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §5.1.8 Unboxing Conversion"
+  ]
+}
