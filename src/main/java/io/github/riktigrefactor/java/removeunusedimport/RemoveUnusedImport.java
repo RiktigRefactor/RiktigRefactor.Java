@@ -57,11 +57,12 @@ public final class RemoveUnusedImport {
             Matcher comments = DOCUMENTATION_COMMENT.matcher(text);
             while (comments.find()) {
                 String comment = comments.group();
-                boolean mentions = "*".equals(simpleName)
-                        ? DOCUMENTATION_REFERENCE.matcher(comment).find()
-                        : Pattern.compile("\\b" + Pattern.quote(simpleName) + "\\b")
-                                .matcher(comment)
-                                .find();
+                boolean mentions = comment.contains("\\u")
+                        || ("*".equals(simpleName)
+                                ? DOCUMENTATION_REFERENCE.matcher(comment).find()
+                                : Pattern.compile("\\b" + Pattern.quote(simpleName) + "\\b")
+                                        .matcher(comment)
+                                        .find());
                 if (mentions) {
                     return Outcome.refuse(
                             RefusalCodes.IMPORT_USED_IN_DOCUMENTATION,

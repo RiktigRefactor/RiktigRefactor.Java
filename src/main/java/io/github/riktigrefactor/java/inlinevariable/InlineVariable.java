@@ -16,6 +16,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
@@ -111,6 +112,15 @@ public final class InlineVariable {
                         file,
                         declarationStart);
             }
+            if (!Expressions.isConstant(compilation, initializer)
+                    && Support.unparenthesized(declaration.getInitializer()) instanceof BinaryTree
+                    && !compilation.trees.getTypeMirror(initializer).getKind().isPrimitive()) {
+                return refuse(
+                        RefusalCodes.EVALUATION_ORDER,
+                        "The initializer creates a string, so each use would get an object of its own.",
+                        file,
+                        declarationStart);
+            }
             if (!compilation.types.isSameType(variable.asType(), compilation.trees.getTypeMirror(initializer))) {
                 return refuse(
                         RefusalCodes.TARGET_TYPED_EXPRESSION,
@@ -140,6 +150,17 @@ public final class InlineVariable {
         }.scan(new TreePath(unit), null);
         if (uses.isEmpty()) {
             return refuse(RefusalCodes.NO_USES, "The variable is never used.", file, declarationStart);
+        }
+        if (!naive && variable.getConstantValue() == null && Expressions.isConstant(compilation, initializer)) {
+            for (TreePath use : uses) {
+                if (Expressions.wouldFormAConstant(compilation, use, variable)) {
+                    return refuse(
+                            RefusalCodes.CONSTANT_EXPRESSION,
+                            "With the value in the variable's place, an expression here would be a compile-time constant, which can change conversions and the identity of strings.",
+                            file,
+                            compilation.start(unit, use.getLeaf()));
+                }
+            }
         }
         int initializerStart = (int) compilation.start(unit, declaration.getInitializer());
         int initializerEnd = (int) compilation.end(unit, declaration.getInitializer());
@@ -247,7 +268,8 @@ public final class InlineVariable {
             case UnaryTree t ->
                 switch (t.getKind()) {
                     case UNARY_MINUS, UNARY_PLUS, LOGICAL_COMPLEMENT, BITWISE_COMPLEMENT ->
-                        isStable(compilation, support, new TreePath(path, t.getExpression()));
+                        isPrimitiveOrString(compilation, new TreePath(path, t.getExpression()))
+                                && isStable(compilation, support, new TreePath(path, t.getExpression()));
                     default -> false;
                 };
             case BinaryTree t ->

@@ -4,6 +4,7 @@ import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.DoWhileLoopTree;
 import com.sun.source.tree.EnhancedForLoopTree;
+import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.ForLoopTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.IfTree;
@@ -23,6 +24,7 @@ import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.lang.model.type.TypeKind;
@@ -131,24 +133,33 @@ public final class IntroduceGuardClause {
                     file,
                     start);
         }
-        String condition = text.substring(
-                (int) compilation.start(unit, tree.getCondition()), (int) compilation.end(unit, tree.getCondition()));
-        var conditionTree = ((ParenthesizedTree) tree.getCondition()).getExpression();
-        boolean simple = conditionTree instanceof IdentifierTree
-                || conditionTree instanceof LiteralTree
-                || conditionTree instanceof MemberSelectTree
-                || conditionTree instanceof MethodInvocationTree
-                || conditionTree instanceof ParenthesizedTree;
-        String inside = condition.substring(1, condition.length() - 1).trim();
-        String negated = simple ? "!" + inside : "!(" + inside + ")";
-        StringBuilder rest = new StringBuilder();
-        for (String line : innerText.split("\n", -1)) {
-            rest.append(rest.isEmpty() ? "" : "\n");
-            rest.append(rest.isEmpty() ? line : line.startsWith("    ") ? line.substring(4) : line);
+        ExpressionTree condition = ((ParenthesizedTree) tree.getCondition()).getExpression();
+        int conditionStart = (int) compilation.start(unit, condition);
+        int conditionEnd = (int) compilation.end(unit, condition);
+        boolean simple = condition instanceof IdentifierTree
+                || condition instanceof LiteralTree
+                || condition instanceof MemberSelectTree
+                || condition instanceof MethodInvocationTree
+                || condition instanceof ParenthesizedTree;
+        // The condition and the body stay outside the edited text, so that the verification compares them.
+        List<TextEdit> edits = new ArrayList<>();
+        edits.add(new TextEdit(file, start, conditionStart, simple ? "if (!" : "if (!("));
+        edits.add(new TextEdit(
+                file,
+                conditionEnd,
+                innerStart,
+                (simple ? ")" : "))") + " {\n" + indentation + "    " + exit + "\n" + indentation + "}\n"
+                        + indentation));
+        for (int lineBreak = text.indexOf('\n', innerStart);
+                lineBreak >= 0 && lineBreak < innerEnd;
+                lineBreak = text.indexOf('\n', lineBreak + 1)) {
+            if (text.startsWith("    ", lineBreak + 1) && lineBreak + 5 <= innerEnd) {
+                edits.add(new TextEdit(file, lineBreak + 1, lineBreak + 5, ""));
+            }
         }
-        String replacement = "if (" + negated + ") {\n" + indentation + "    " + exit + "\n" + indentation + "}\n"
-                + indentation + rest;
-        List<TextEdit> edits = List.of(new TextEdit(file, start, end, replacement));
+        if (innerEnd < end) {
+            edits.add(new TextEdit(file, innerEnd, end, ""));
+        }
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
@@ -158,7 +169,9 @@ public final class IntroduceGuardClause {
                 true,
                 error -> RefusalCodes.WOULD_INTRODUCE_ERRORS,
                 Verification.Mode.STRUCTURAL,
-                io.github.riktigrefactor.java.analysis.Bindings.Binding::binding);
+                old -> old.start() < conditionStart && conditionEnd < old.end() && old.end() <= innerStart
+                        ? Verification.IGNORE
+                        : old.binding());
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }

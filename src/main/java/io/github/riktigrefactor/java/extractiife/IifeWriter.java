@@ -18,6 +18,7 @@ import io.github.riktigrefactor.java.extraction.Captures;
 import io.github.riktigrefactor.java.extraction.Selection;
 import io.github.riktigrefactor.java.extraction.SelectionPreconditions;
 import io.github.riktigrefactor.java.extraction.TailReturn;
+import io.github.riktigrefactor.java.extraction.TypeAnnotations;
 import io.github.riktigrefactor.java.extraction.TypeVariables;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -159,6 +160,18 @@ final class IifeWriter {
                     "The checked exceptions the selection can throw can't be determined (a generic throws clause, or a resource without a close method).");
         }
         signatureTypes.addAll(exceptions);
+        if (!naive) {
+            List<TypeMirror> writtenInTheSignature = new ArrayList<>(signatureTypes);
+            TypeVariables.mentionedIn(signatureTypes).forEach(v -> writtenInTheSignature.add(v.getUpperBound()));
+            for (TypeMirror type : writtenInTheSignature) {
+                if (TypeAnnotations.isIn(type)) {
+                    return refuse(
+                            RefusalCodes.UNKNOWN_ANNOTATION,
+                            "The type " + type
+                                    + " has a type annotation, which the lambda's signature would repeat; the tool does not know what an annotation processor would do with it there, such as add a null check.");
+                }
+            }
+        }
 
         String typeParameters = TypeVariables.declaration(signatureTypes);
         String typeArguments = typeParameters.isEmpty()

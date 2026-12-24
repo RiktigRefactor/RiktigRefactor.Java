@@ -118,6 +118,7 @@ final class ProgramRunner {
         List<String> classNames;
         try (Stream<Path> files = Files.walk(output)) {
             classNames = files.filter(f -> f.toString().endsWith(".class"))
+                    .filter(f -> !f.endsWith("module-info.class"))
                     .map(f -> output.relativize(f)
                             .toString()
                             .replace('\\', '/')

@@ -50,7 +50,7 @@ It refuses, for example, when:
 - it uses `super`, `Outer.this`, or a member of an enclosing instance;
 - it assigns an outer local inside a `try`, or the selected expression (not statements) assigns one;
 - the expression is a constant expression, a lambda, a method reference, `null`, or an array initializer, or is assigned to;
-- a type can't be written, such as an anonymous class type;
+- a type can't be written, such as an anonymous class type, or has a type annotation, such as `List<@NonNull String>`;
 - it declares a variable used after it;
 - it needs a local interface or record where no statement can hold one, such as a field initializer.
 

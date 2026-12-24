@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §5.1.8 Unboxing Conversion",
+    "Java §15.15.4 Unary Minus Operator -"
+  ]
+}

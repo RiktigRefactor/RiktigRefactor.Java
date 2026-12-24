@@ -20,9 +20,11 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.MemberMove;
+import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.SourceTypes;
+import io.github.riktigrefactor.java.analysis.StaticInitialization;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
@@ -33,6 +35,7 @@ import java.util.Map;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
@@ -183,6 +186,18 @@ public final class ConvertToInstanceMethod {
 
     private Outcome check(
             MethodTree declaration, CompilationUnitTree unit, String file, int at, SourceTypes sourceTypes) {
+        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        if (signatureRefusal != null) {
+            return signatureRefusal;
+        }
+        if (method.getModifiers().contains(Modifier.SYNCHRONIZED)) {
+            return Outcome.refuse(
+                    RefusalCodes.SYNCHRONIZED_OR_NATIVE,
+                    "The method is synchronized: it locks its class, and the instance method would lock the receiver.",
+                    file,
+                    at,
+                    at);
+        }
         if (!method.getTypeParameters().isEmpty()) {
             return Outcome.refuse(RefusalCodes.TYPE_PARAMETERS, "Generic methods are not supported yet.", file, at, at);
         }
@@ -230,6 +245,19 @@ public final class ConvertToInstanceMethod {
         if (!support.isNeverReassigned(receiver)) {
             return Outcome.refuse(
                     RefusalCodes.INVALID_RECEIVER, "The body assigns the receiver parameter.", file, at, at);
+        }
+        var staticInitialization = new StaticInitialization(compilation);
+        for (TypeElement type : List.of((TypeElement) method.getEnclosingElement(), target)) {
+            String problem = staticInitialization.problem(type);
+            if (problem != null) {
+                return Outcome.refuse(
+                        RefusalCodes.STATIC_INITIALIZATION,
+                        "Calls would no longer initialize the method's old class, and " + type.getSimpleName()
+                                + "'s static initialization " + problem + ", which could then run at a different time.",
+                        file,
+                        at,
+                        at);
+            }
         }
         for (ImportTree importTree : compilation.unitsByFile.values().stream()
                 .flatMap(u -> u.getImports().stream())

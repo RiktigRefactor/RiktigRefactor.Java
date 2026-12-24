@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "separate-at-each-place",
+  "spec": [
+    "Java §14.14 The for Statement",
+    "Java §15.27 Lambda Expressions"
+  ]
+}

@@ -30,6 +30,7 @@ import io.github.riktigrefactor.java.extraction.Captures;
 import io.github.riktigrefactor.java.extraction.Selection;
 import io.github.riktigrefactor.java.extraction.SelectionPreconditions;
 import io.github.riktigrefactor.java.extraction.TailReturn;
+import io.github.riktigrefactor.java.extraction.TypeAnnotations;
 import io.github.riktigrefactor.java.extraction.TypeVariables;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -694,7 +695,7 @@ public final class ExtractMethod {
             List<TypeMirror> writtenInTheSignature = new ArrayList<>(signatureTypes);
             ownTypeVariables.forEach(v -> writtenInTheSignature.add(v.getUpperBound()));
             for (TypeMirror type : writtenInTheSignature) {
-                if (hasTypeAnnotation(type)) {
+                if (TypeAnnotations.isIn(type)) {
                     return refuse(
                             RefusalCodes.UNKNOWN_ANNOTATION,
                             "The type " + type
@@ -977,27 +978,6 @@ public final class ExtractMethod {
             }
         }
         return new ArrayList<>(warnings);
-    }
-
-    /** Whether the type, or a type it is made of, is annotated, such as {@code List<@Nullable String>}. */
-    private static boolean hasTypeAnnotation(TypeMirror type) {
-        if (type == null) {
-            return false;
-        }
-        if (!type.getAnnotationMirrors().isEmpty()) {
-            return true;
-        }
-        return switch (type) {
-            case ArrayType array -> hasTypeAnnotation(array.getComponentType());
-            case DeclaredType declared ->
-                declared.getTypeArguments().stream().anyMatch(ExtractMethod::hasTypeAnnotation)
-                        || hasTypeAnnotation(declared.getEnclosingType());
-            case WildcardType wildcard ->
-                hasTypeAnnotation(wildcard.getExtendsBound()) || hasTypeAnnotation(wildcard.getSuperBound());
-            case IntersectionType intersection ->
-                intersection.getBounds().stream().anyMatch(ExtractMethod::hasTypeAnnotation);
-            default -> false;
-        };
     }
 
     /** Whether a type can be written where members are declared: nameable, and not a class declared in a method. */

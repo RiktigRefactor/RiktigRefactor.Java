@@ -17,8 +17,10 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
+import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
@@ -205,6 +207,10 @@ public final class MakeMethodStatic {
                     at,
                     at);
         }
+        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        if (signatureRefusal != null) {
+            return signatureRefusal;
+        }
         Hierarchy.Result hierarchy = new Hierarchy(compilation).of(method);
         if (hierarchy.methods().size() > 1 || hierarchy.externalOverridden() != null) {
             return Outcome.refuse(
@@ -339,12 +345,12 @@ public final class MakeMethodStatic {
                         && !element.equals(method)
                         && (element.getKind() == ElementKind.FIELD || element.getKind() == ElementKind.METHOD)
                         && !Support.isStatic(element)
-                        && element.getEnclosingElement() instanceof TypeElement memberOwner) {
-                    boolean nestedInherits = nested.stream().anyMatch(n -> inherits(n, memberOwner));
+                        && element.getEnclosingElement() instanceof TypeElement) {
+                    boolean nestedInherits = nested.stream().anyMatch(n -> hasMember(n, element));
                     if (nestedInherits) {
                         return null;
                     }
-                    if (inherits(owner, memberOwner)) {
+                    if (hasMember(owner, element)) {
                         edits.add(TextEdit.insert(file, start, receiverName + "."));
                     } else {
                         refuseAt(
@@ -358,9 +364,29 @@ public final class MakeMethodStatic {
         }.scan(bodyPath, List.of());
     }
 
-    private boolean inherits(TypeElement type, TypeElement memberOwner) {
-        return compilation.types.isSubtype(
-                compilation.types.erasure(type.asType()), compilation.types.erasure(memberOwner.asType()));
+    /** Whether the member is a member of the type: declared in it, or inherited (JLS 8.2). */
+    private boolean hasMember(TypeElement type, Element member) {
+        TypeElement memberOwner = (TypeElement) member.getEnclosingElement();
+        if (type.equals(memberOwner)) {
+            return true;
+        }
+        if (member.getModifiers().contains(Modifier.PRIVATE)
+                || !compilation.types.isSubtype(
+                        compilation.types.erasure(type.asType()), compilation.types.erasure(memberOwner.asType()))) {
+            return false;
+        }
+        boolean isPackagePrivate = !member.getModifiers().contains(Modifier.PUBLIC)
+                && !member.getModifiers().contains(Modifier.PROTECTED);
+        String memberPackage = Support.packageOf(member);
+        return !isPackagePrivate
+                || Support.packageOf(type).equals(memberPackage)
+                        && new SourceTypes(compilation)
+                                .supertypes(type).stream()
+                                        .filter(supertype -> compilation.types.isSubtype(
+                                                compilation.types.erasure(supertype.asType()),
+                                                compilation.types.erasure(memberOwner.asType())))
+                                        .allMatch(supertype ->
+                                                Support.packageOf(supertype).equals(memberPackage));
     }
 
     private void refuseAt(String code, String message, Tree tree) {
@@ -479,7 +505,7 @@ public final class MakeMethodStatic {
         boolean innermost = true;
         for (TreePath path = callPath; path != null; path = path.getParentPath()) {
             if (path.getLeaf() instanceof ClassTree && compilation.trees.getElement(path) instanceof TypeElement type) {
-                if (inherits(type, owner)) {
+                if (hasMember(type, method)) {
                     if (type.equals(owner) && inBody) {
                         return receiverName;
                     }

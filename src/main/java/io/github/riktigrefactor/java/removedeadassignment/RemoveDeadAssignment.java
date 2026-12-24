@@ -126,7 +126,9 @@ public final class RemoveDeadAssignment {
                         cursor,
                         cursor);
             }
-            if (!isPure(compilation, support, value)) {
+            boolean isUnboxed = variable.asType().getKind().isPrimitive()
+                    && !compilation.trees.getTypeMirror(value).getKind().isPrimitive();
+            if (isUnboxed || !isPure(compilation, support, value)) {
                 return Outcome.refuse(
                         RefusalCodes.EVALUATION_ORDER,
                         "The assigned value may have an effect or throw, so deleting it could be observed.",
@@ -181,7 +183,8 @@ public final class RemoveDeadAssignment {
             case UnaryTree t ->
                 switch (t.getKind()) {
                     case UNARY_MINUS, UNARY_PLUS, LOGICAL_COMPLEMENT, BITWISE_COMPLEMENT ->
-                        isPure(compilation, support, new TreePath(path, t.getExpression()));
+                        primitiveOrString(compilation, new TreePath(path, t.getExpression()))
+                                && isPure(compilation, support, new TreePath(path, t.getExpression()));
                     default -> false;
                 };
             case BinaryTree t ->

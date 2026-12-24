@@ -11,10 +11,15 @@ import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.TypeCastTree;
 import com.sun.source.tree.UnaryTree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
+import java.util.List;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 
@@ -62,27 +67,84 @@ public final class Expressions {
 
     /** Whether the expression is a compile-time constant expression (JLS 15.29). */
     public static boolean isConstant(Compilation compilation, TreePath path) {
+        return isConstant(compilation, path, null);
+    }
+
+    /** Whether the expression would be constant if {@code assumedConstant} were a constant variable. */
+    private static boolean isConstant(Compilation compilation, TreePath path, VariableElement assumedConstant) {
         Tree tree = path.getLeaf();
         return switch (tree) {
             case LiteralTree literal -> literal.getKind() != Tree.Kind.NULL_LITERAL;
-            case ParenthesizedTree t -> isConstant(compilation, new TreePath(path, t.getExpression()));
+            case ParenthesizedTree t -> isConstant(compilation, new TreePath(path, t.getExpression()), assumedConstant);
             case UnaryTree t ->
                 switch (t.getKind()) {
                     case PREFIX_INCREMENT, PREFIX_DECREMENT, POSTFIX_INCREMENT, POSTFIX_DECREMENT -> false;
-                    default -> isConstant(compilation, new TreePath(path, t.getExpression()));
+                    default -> isConstant(compilation, new TreePath(path, t.getExpression()), assumedConstant);
                 };
             case BinaryTree t ->
-                isConstant(compilation, new TreePath(path, t.getLeftOperand()))
-                        && isConstant(compilation, new TreePath(path, t.getRightOperand()));
+                isConstant(compilation, new TreePath(path, t.getLeftOperand()), assumedConstant)
+                        && isConstant(compilation, new TreePath(path, t.getRightOperand()), assumedConstant);
             case ConditionalExpressionTree t ->
-                isConstant(compilation, new TreePath(path, t.getCondition()))
-                        && isConstant(compilation, new TreePath(path, t.getTrueExpression()))
-                        && isConstant(compilation, new TreePath(path, t.getFalseExpression()));
-            case TypeCastTree t -> isConstant(compilation, new TreePath(path, t.getExpression()));
-            case IdentifierTree t -> isConstantVariable(compilation, path);
+                isConstant(compilation, new TreePath(path, t.getCondition()), assumedConstant)
+                        && isConstant(compilation, new TreePath(path, t.getTrueExpression()), assumedConstant)
+                        && isConstant(compilation, new TreePath(path, t.getFalseExpression()), assumedConstant);
+            case TypeCastTree t -> isConstant(compilation, new TreePath(path, t.getExpression()), assumedConstant);
+            case IdentifierTree t ->
+                isConstantVariable(compilation, path)
+                        || (assumedConstant != null && assumedConstant.equals(compilation.trees.getElement(path)));
             case MemberSelectTree t -> isConstantVariable(compilation, path);
             default -> false;
         };
+    }
+
+    /**
+     * Whether putting a constant expression in the place of {@code use}, which is not constant, can be observed: a
+     * string that was computed becomes an interned literal, or a final variable becomes a constant variable, whose uses
+     * can then convert and compare differently. {@code variable} is what {@code use} names, when all its uses are
+     * replaced, or null.
+     */
+    public static boolean wouldFormAConstant(Compilation compilation, TreePath use, VariableElement variable) {
+        TreePath constant = use;
+        boolean isLargerThanUse = false;
+        while (isConstantWithOperand(compilation, constant.getParentPath(), constant.getLeaf(), variable)) {
+            constant = constant.getParentPath();
+            isLargerThanUse |= !(constant.getLeaf() instanceof ParenthesizedTree);
+        }
+        Tree parent = constant.getParentPath().getLeaf();
+        if (parent instanceof VariableTree declaration
+                && declaration.getInitializer() == constant.getLeaf()
+                && declaration.getModifiers().getFlags().contains(Modifier.FINAL)) {
+            return true;
+        }
+        boolean isInConcatenation = parent.getKind() == Tree.Kind.PLUS;
+        TypeMirror type = compilation.trees.getTypeMirror(constant);
+        return isLargerThanUse && !isInConcatenation && !type.getKind().isPrimitive();
+    }
+
+    /** Whether the parent is an operator whose operands are all constant, taking {@code operand} to be constant. */
+    private static boolean isConstantWithOperand(
+            Compilation compilation, TreePath parent, Tree operand, VariableElement variable) {
+        List<ExpressionTree> operands = switch (parent.getLeaf()) {
+            case ParenthesizedTree t -> List.of(t.getExpression());
+            case TypeCastTree t -> List.of(t.getExpression());
+            case UnaryTree t -> List.of(t.getExpression());
+            case BinaryTree t -> List.of(t.getLeftOperand(), t.getRightOperand());
+            case ConditionalExpressionTree t ->
+                List.of(t.getCondition(), t.getTrueExpression(), t.getFalseExpression());
+            default -> null;
+        };
+        return operands != null
+                && operands.stream()
+                        .allMatch(o -> o == operand || isConstant(compilation, new TreePath(parent, o), variable));
+    }
+
+    /** Whether a final variable of the type is a constant variable when its initializer is constant (JLS 4.12.4). */
+    public static boolean canBeConstant(TypeMirror type) {
+        return type.getKind().isPrimitive()
+                || (type instanceof DeclaredType declared
+                        && ((TypeElement) declared.asElement())
+                                .getQualifiedName()
+                                .contentEquals("java.lang.String"));
     }
 
     private static boolean isConstantVariable(Compilation compilation, TreePath path) {

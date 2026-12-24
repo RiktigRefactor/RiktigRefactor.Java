@@ -17,9 +17,11 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Calls;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.ListEdits;
 import io.github.riktigrefactor.java.analysis.Names;
+import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
@@ -28,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.VariableElement;
 
 /**
@@ -79,6 +82,10 @@ public final class ReplaceParameterWithValue {
         VariableTree parameterTree = methodTree.getParameters().get(index);
         int methodStart = (int) compilation.start(methodUnit, methodTree);
         if (!naive) {
+            Outcome signatureRefusal = Names.refusalToChangeSignature(method, methodFile, methodStart);
+            if (signatureRefusal != null) {
+                return signatureRefusal;
+            }
             if (method.isVarArgs()) {
                 return refuse(
                         RefusalCodes.INVALID_SELECTION, "The method has a varargs parameter.", methodFile, methodStart);
@@ -86,6 +93,14 @@ public final class ReplaceParameterWithValue {
             if (!parameterTree.getModifiers().getAnnotations().isEmpty()) {
                 return refuse(
                         RefusalCodes.INVALID_SELECTION, "The parameter has an annotation.", methodFile, methodStart);
+            }
+            if (parameterTree.getModifiers().getFlags().contains(Modifier.FINAL)
+                    && Expressions.canBeConstant(parameter.asType())) {
+                return refuse(
+                        RefusalCodes.CONSTANT_EXPRESSION,
+                        "The parameter is final, so a local with a literal value would be a compile-time constant, which can change conversions and the identity of strings.",
+                        methodFile,
+                        methodStart);
             }
             Hierarchy.Result hierarchy = new Hierarchy(compilation).of(method);
             if (hierarchy.methods().size() != 1 || hierarchy.externalOverridden() != null) {
@@ -217,6 +232,14 @@ public final class ReplaceParameterWithValue {
                                 old.binding(), parameterKey, "inserted LOCAL_VARIABLE " + parameter.getSimpleName()));
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
+        }
+        String changedOverriding = Overriding.change(compilation, verification);
+        if (changedOverriding != null) {
+            return refuse(
+                    RefusalCodes.OVERRIDING_WOULD_CHANGE,
+                    "Without the parameter, the method would change which methods override which: " + changedOverriding,
+                    methodFile,
+                    methodStart);
         }
         return new Outcome.Success(edits, List.of());
     }

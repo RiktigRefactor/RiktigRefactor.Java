@@ -17,6 +17,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
@@ -164,6 +165,14 @@ public final class ExtractConstant {
             return refuse(
                     RefusalCodes.INVALID_IDENTIFIER,
                     "'" + name + "' is not a valid name for a constant.",
+                    file,
+                    start,
+                    end);
+        }
+        if (Names.mayClashWithGeneratedName(name)) {
+            return refuse(
+                    RefusalCodes.NAME_USED_BY_RUNTIME,
+                    "The compiler uses `$` in the names it generates, which '" + name + "' could clash with.",
                     file,
                     start,
                     end);

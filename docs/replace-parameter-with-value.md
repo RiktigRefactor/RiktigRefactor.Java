@@ -25,12 +25,15 @@ It refuses, for example, when:
 
 - the cursor is not on a parameter of a method, or the method has no body in the workspace;
 - the method has a varargs parameter, or the parameter is annotated;
+- the parameter is `final` and of a primitive type or `String`, because the new local would be a compile-time constant;
 - the method overrides, or is overridden by, another method;
+- the method is named `main` or has a name that the runtime looks up, such as `readResolve`;
 - the method is used other than by calling it, such as through a method reference;
 - the method has no calls;
 - a call passes anything other than a literal (a leading `-` or `+` is fine), such as a variable or an expression;
 - the calls pass different literals, or the same text with different types;
 - the new signature would collide with an existing method, or the new local with an existing name;
+- the new signature would override, or be overridden by, another method, such as `toString(int)` becoming `toString()`;
 - a comment next to the parameter or an argument would be deleted.
 
 Not supported: constants, `static final` fields or other constant expressions as arguments, parameters of constructors, lambdas, and interface or abstract methods.

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "ALPHA"
+  },
+  "refuse": "conflicting-declaration",
+  "spec": [
+    "Java §13.1 The Form of a Binary"
+  ],
+  "notes": "On Windows and macOS, Program$ALPHA.class would overwrite Program$Alpha.class."
+}

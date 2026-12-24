@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "refuse": "unknown-annotation",
+  "spec": [
+    "Java §9.7.4 Where Annotations May Appear"
+  ]
+}

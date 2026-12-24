@@ -1,0 +1,3 @@
+class Tool {
+    Tool next;
+}

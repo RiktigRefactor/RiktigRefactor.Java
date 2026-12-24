@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "not-simple-body",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.13.3 Run-Time Evaluation of Method References"
+  ]
+}

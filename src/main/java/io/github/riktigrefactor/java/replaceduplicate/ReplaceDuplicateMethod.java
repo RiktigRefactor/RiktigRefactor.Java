@@ -277,10 +277,12 @@ public final class ReplaceDuplicateMethod {
         return text.toString();
     }
 
-    /** The body as a sequence of node kinds, with names replaced by what they bind to (locals by first use). */
+    /** The body as a sequence of node kinds, with names replaced by what they bind to (parameters by position, and locals by first use). */
     private static String fingerprint(Compilation compilation, MethodTree tree, ExecutableElement method) {
         StringBuilder out = new StringBuilder();
         Map<Element, Integer> locals = new IdentityHashMap<>();
+        method.getTypeParameters().forEach(p -> locals.put(p, locals.size()));
+        method.getParameters().forEach(p -> locals.put(p, locals.size()));
         boolean[] unsupported = new boolean[1];
         TreePath path = compilation.trees.getPath(method);
         new TreePathScanner<Void, Void>() {

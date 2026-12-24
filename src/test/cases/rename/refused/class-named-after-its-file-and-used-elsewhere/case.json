@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "Tool"
+  },
+  "refuse": "would-rename-file",
+  "spec": [
+    "Java §7.6 Top Level Class and Interface Declarations"
+  ],
+  "notes": "A compiler that finds Helper.java by the name of the type, as `java Program.java` does, would no longer find it."
+}

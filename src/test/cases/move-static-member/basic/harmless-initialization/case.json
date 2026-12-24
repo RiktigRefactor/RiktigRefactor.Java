@@ -1,0 +1,8 @@
+{
+  "options": {
+    "target": "Program.Target"
+  },
+  "spec": [
+    "Java §12.4.1 When Initialization Occurs"
+  ]
+}

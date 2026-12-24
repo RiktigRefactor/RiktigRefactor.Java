@@ -22,6 +22,8 @@ import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
 
 /** Helpers shared by the refactorings that change declarations and call sites. */
 public final class Support {
@@ -178,6 +180,20 @@ public final class Support {
         };
     }
 
+    /** Whether the expression's value may be unboxed where it is used, which throws when it is null. */
+    public boolean isBoxed(TreePath path) {
+        TypeMirror type = compilation.trees.getTypeMirror(path);
+        if (type == null || type.getKind() != TypeKind.DECLARED && type.getKind() != TypeKind.TYPEVAR) {
+            return false;
+        }
+        try {
+            compilation.types.unboxedType(compilation.types.erasure(type));
+            return true;
+        } catch (IllegalArgumentException isNotABox) {
+            return false;
+        }
+    }
+
     /** The locals a tree assigns. */
     public List<Element> assignedLocals(TreePath root) {
         List<Element> result = new ArrayList<>();
@@ -195,11 +211,11 @@ public final class Support {
 
     /**
      * Whether two expressions are independent (correctness-and-refusal-principles.md): one of them is side-effect free and reads nothing the
-     * other assigns.
+     * other assigns. A boxed value is not independent, because using it may unbox null.
      */
     public boolean areIndependent(TreePath a, TreePath b) {
-        return (isSideEffectFree(a) && !assignedLocals(b).contains(compilation.trees.getElement(a)))
-                || (isSideEffectFree(b) && !assignedLocals(a).contains(compilation.trees.getElement(b)));
+        return (isSideEffectFree(a) && !isBoxed(a) && !assignedLocals(b).contains(compilation.trees.getElement(a)))
+                || (isSideEffectFree(b) && !isBoxed(b) && !assignedLocals(a).contains(compilation.trees.getElement(b)));
     }
 
     public static boolean isStatic(Element element) {

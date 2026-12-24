@@ -10,12 +10,13 @@ import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.Warning;
-import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.NameLocator;
+import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Occurrences.Occurrence;
+import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
@@ -26,7 +27,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -41,15 +41,6 @@ import javax.lang.model.type.TypeMirror;
 public final class Rename {
     private static final Set<String> RESTRICTED_IDENTIFIERS =
             Set.of("var", "yield", "record", "sealed", "permits", "_");
-    private static final Set<String> NAMES_LOOKED_UP_BY_THE_RUNTIME = Set.of(
-            "serialVersionUID",
-            "serialPersistentFields",
-            "writeObject",
-            "readObject",
-            "readObjectNoData",
-            "writeReplace",
-            "readResolve",
-            "finalize");
 
     private final Compilation compilation;
     private final String newName;
@@ -104,6 +95,15 @@ public final class Rename {
         Token at = atCursor.token();
         if (newName.equals(oldName)) {
             return new Outcome.Success(List.of(), List.of());
+        }
+        if (!naive && isNamedAfterItsFileAndUsedElsewhere(target, occurrences)) {
+            return Outcome.refuse(
+                    RefusalCodes.WOULD_RENAME_FILE,
+                    "Other files use '" + oldName
+                            + "', which a compiler can find by the name of its file, so the file would have to be renamed too, which is not supported yet.",
+                    file,
+                    at.start(),
+                    at.end());
         }
         Set<Element> targets;
         if (naive) {
@@ -163,25 +163,34 @@ public final class Rename {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        Set<String> overridingBefore = new Overriding(compilation, Bindings.of(compilation, Map.of())).pairs();
-        Set<String> overridingAfter =
-                new Overriding(verification.edited, Bindings.of(verification.edited, verification.editsByFile)).pairs();
-        if (!overridingBefore.equals(overridingAfter)) {
-            Set<String> changed = new TreeSet<>(overridingAfter);
-            changed.removeAll(overridingBefore);
-            if (changed.isEmpty()) {
-                changed = new TreeSet<>(overridingBefore);
-                changed.removeAll(overridingAfter);
-            }
+        String changedOverriding = Overriding.change(compilation, verification);
+        if (changedOverriding != null) {
             return Outcome.refuse(
                     RefusalCodes.OVERRIDING_WOULD_CHANGE,
-                    "The rename would change which methods override which: "
-                            + changed.iterator().next(),
+                    "The rename would change which methods override which: " + changedOverriding,
                     file,
                     at.start(),
                     at.end());
         }
         return new Outcome.Success(edits, warnings);
+    }
+
+    private boolean isNamedAfterItsFileAndUsedElsewhere(Element target, List<Occurrence> occurrences) {
+        TreePath declaration = compilation.trees.getPath(target);
+        if (declaration == null
+                || !(target instanceof TypeElement)
+                || target.getEnclosingElement().getKind() != ElementKind.PACKAGE) {
+            return false;
+        }
+        String file = compilation.fileOfUnit.get(declaration.getCompilationUnit());
+        String fileName = file.substring(file.lastIndexOf('/') + 1);
+        return fileName.equals(target.getSimpleName() + ".java")
+                && occurrences.stream()
+                        .anyMatch(occurrence -> !occurrence.file().equals(file)
+                                && (target.equals(occurrence.element())
+                                        || (occurrence.element().getKind() == ElementKind.CONSTRUCTOR
+                                                && target.equals(
+                                                        occurrence.element().getEnclosingElement()))));
     }
 
     private Outcome checkRenameable(Element target, String oldName, String file, Token at) {
@@ -245,14 +254,27 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
+        boolean isLocal = switch (target.getKind()) {
+            case LOCAL_VARIABLE, PARAMETER, EXCEPTION_PARAMETER, RESOURCE_VARIABLE, BINDING_VARIABLE, TYPE_PARAMETER ->
+                true;
+            default -> false;
+        };
+        if (!isLocal && Names.mayClashWithGeneratedName(newName)) {
+            return Outcome.refuse(
+                    RefusalCodes.NAME_USED_BY_RUNTIME,
+                    "The compiler uses `$` in the names it generates, which '" + newName + "' could clash with.",
+                    file,
+                    at.start(),
+                    at.end());
+        }
         boolean isMember = target.getKind() == ElementKind.FIELD || target.getKind() == ElementKind.METHOD;
         if (isMember
-                && (NAMES_LOOKED_UP_BY_THE_RUNTIME.contains(oldName)
-                        || NAMES_LOOKED_UP_BY_THE_RUNTIME.contains(newName))) {
+                && (Names.LOOKED_UP_BY_THE_RUNTIME.contains(oldName)
+                        || Names.LOOKED_UP_BY_THE_RUNTIME.contains(newName))) {
             return Outcome.refuse(
                     RefusalCodes.NAME_USED_BY_RUNTIME,
                     "The Java runtime looks up members named '"
-                            + (NAMES_LOOKED_UP_BY_THE_RUNTIME.contains(oldName) ? oldName : newName)
+                            + (Names.LOOKED_UP_BY_THE_RUNTIME.contains(oldName) ? oldName : newName)
                             + "' by name (serialization or finalization).",
                     file,
                     at.start(),

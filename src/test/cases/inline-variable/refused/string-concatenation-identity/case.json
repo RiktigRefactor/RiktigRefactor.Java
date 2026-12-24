@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.18.1 String Concatenation Operator +",
+    "Java §15.21.3 Reference Equality Operators == and !="
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "duplicateAt": "6:16"
+  },
+  "refuse": "not-equivalent",
+  "spec": [
+    "Java §8.4.1 Formal Parameters"
+  ]
+}

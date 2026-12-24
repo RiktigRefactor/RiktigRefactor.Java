@@ -3,6 +3,7 @@ package io.github.riktigrefactor.java.unrollloop;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.BreakTree;
+import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ContinueTree;
 import com.sun.source.tree.DoWhileLoopTree;
@@ -11,7 +12,9 @@ import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.ForLoopTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LabeledStatementTree;
+import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.LiteralTree;
+import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.NewArrayTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.SwitchTree;
@@ -25,6 +28,8 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.CopiedCode;
+import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Support;
@@ -34,6 +39,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.type.ArrayType;
+import javax.lang.model.type.TypeMirror;
 
 /**
  * Replaces a counting {@code for} loop over int literals, or an enhanced {@code for} over an array creation of
@@ -126,6 +134,13 @@ public final class UnrollLoop {
         } else {
             return refuse(RefusalCodes.UNSUPPORTED_LOOP, "Only for and enhanced for loops are supported.", file, start);
         }
+        if (!naive && !counting) {
+            Outcome refusal = checkVariableGetsTheSameValues(
+                    compilation, loop, (EnhancedForLoopTree) loop.getLeaf(), variable, file, start);
+            if (refusal != null) {
+                return refusal;
+            }
+        }
         if (values.isEmpty()) {
             return refuse(RefusalCodes.UNSUPPORTED_LOOP, "The loop never runs.", file, start);
         }
@@ -143,6 +158,13 @@ public final class UnrollLoop {
             String exit = exitsLoop(body);
             if (exit != null) {
                 return refuse(RefusalCodes.LOOP_EXIT, exit, file, start);
+            }
+            if (hasCodeThatIsSeparateAtEachPlace(body)) {
+                return refuse(
+                        RefusalCodes.SEPARATE_AT_EACH_PLACE,
+                        "The body has a lambda, a method reference or a class, which would become a different one in each copy.",
+                        file,
+                        start);
             }
             if (counting && assigns(compilation, new TreePath(loop, body), variable)) {
                 return refuse(
@@ -182,6 +204,7 @@ public final class UnrollLoop {
                     + indentation;
         }
         StringBuilder copies = new StringBuilder();
+        List<Integer> bodyStarts = new ArrayList<>();
         for (String value : values) {
             if (!copies.isEmpty()) {
                 copies.append("\n").append(indentation);
@@ -194,9 +217,9 @@ public final class UnrollLoop {
                         .append("    ")
                         .append(variableDeclaration)
                         .append(value)
-                        .append(";")
-                        .append(inner)
-                        .append("}");
+                        .append(";");
+                bodyStarts.add(start + copies.length());
+                copies.append(inner).append("}");
             }
         }
         List<TextEdit> edits = List.of(new TextEdit(file, start, end, copies.toString()));
@@ -213,7 +236,64 @@ public final class UnrollLoop {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
+        int braces = body instanceof BlockTree ? 1 : 0;
+        long bodyStart = compilation.start(unit, body) + braces;
+        long bodyEnd = compilation.end(unit, body) - braces;
+        List<String> meaning = CopiedCode.original(
+                        compilation,
+                        e -> e.equals(variable) || isDeclaredBetween(compilation, unit, bodyStart, bodyEnd, e))
+                .meaningOf(file, bodyStart, bodyEnd);
+        CopiedCode edited = CopiedCode.edited(verification);
+        for (int copyStart : bodyStarts) {
+            if (!edited.meaningOf(file, copyStart, copyStart + inner.length()).equals(meaning)) {
+                return refuse(
+                        RefusalCodes.BINDING_WOULD_CHANGE,
+                        "A name in the body would refer to a different declaration, or an expression would have a different type, in a copy.",
+                        file,
+                        start);
+            }
+        }
         return new Outcome.Success(edits, List.of());
+    }
+
+    /**
+     * Each copy assigns a literal to the variable directly, without the array between them: the array must not convert
+     * the literal in another way, and the variable must not become a constant.
+     */
+    private static Outcome checkVariableGetsTheSameValues(
+            Compilation compilation,
+            TreePath loop,
+            EnhancedForLoopTree each,
+            Element variable,
+            String file,
+            int start) {
+        if (variable.getModifiers().contains(Modifier.FINAL) && Expressions.canBeConstant(variable.asType())) {
+            return refuse(
+                    RefusalCodes.CONSTANT_EXPRESSION,
+                    "The loop variable is final, so a copy with a literal value would be a compile-time constant, which can change conversions and the identity of strings.",
+                    file,
+                    start);
+        }
+        TreePath array = new TreePath(loop, each.getExpression());
+        TypeMirror elementType = ((ArrayType) compilation.trees.getTypeMirror(array)).getComponentType();
+        boolean isVar = compilation.tokensByFile.get(file).stream()
+                .anyMatch(token -> "var".equals(token.text())
+                        && compilation.start(loop.getCompilationUnit(), each.getVariable()) <= token.start()
+                        && token.end() <= compilation.end(loop.getCompilationUnit(), each.getVariable()));
+        boolean convertsLikeTheArray = !isVar && compilation.types.isSameType(variable.asType(), elementType);
+        for (var element : ((NewArrayTree) each.getExpression()).getInitializers()) {
+            TypeMirror literalType = compilation.trees.getTypeMirror(new TreePath(array, element));
+            boolean isNull = element.getKind() == Tree.Kind.NULL_LITERAL && !isVar;
+            if (!convertsLikeTheArray && !isNull && !compilation.types.isSameType(literalType, elementType)) {
+                return refuse(
+                        RefusalCodes.TARGET_TYPED_EXPRESSION,
+                        "The array converts an element to " + elementType
+                                + ", so assigning the literal directly to the loop variable could give another value.",
+                        file,
+                        start);
+            }
+        }
+        return null;
     }
 
     /** Fills {@code values} for {@code for (int i = A; i < B; i++)} and its variants; returns why not, or null. */
@@ -270,6 +350,12 @@ public final class UnrollLoop {
             case GREATER_THAN -> to + 1;
             default -> to;
         };
+        long lastBeforeOverflow = "int".equals(type)
+                ? (up ? Integer.MAX_VALUE : Integer.MIN_VALUE)
+                : (up ? Long.MAX_VALUE : Long.MIN_VALUE);
+        if (up ? limitValue >= lastBeforeOverflow : limitValue <= lastBeforeOverflow) {
+            return "The counter overflows before the condition is false, so the loop does not end there.";
+        }
         for (long v = from; up ? v <= limitValue : v >= limitValue; v += step1) {
             values.add(Long.toString(v) + ("long".equals(type) ? "L" : ""));
             if (values.size() > 1000) {
@@ -277,6 +363,31 @@ public final class UnrollLoop {
             }
         }
         return null;
+    }
+
+    private static boolean isDeclaredBetween(
+            Compilation compilation, CompilationUnitTree unit, long start, long end, Element element) {
+        TreePath declaration = compilation.trees.getPath(element);
+        return declaration != null
+                && declaration.getCompilationUnit() == unit
+                && start <= compilation.start(unit, declaration.getLeaf())
+                && compilation.end(unit, declaration.getLeaf()) <= end;
+    }
+
+    private static boolean hasCodeThatIsSeparateAtEachPlace(Tree body) {
+        boolean[] found = new boolean[1];
+        new com.sun.source.util.TreeScanner<Void, Void>() {
+            @Override
+            public Void scan(Tree tree, Void unused) {
+                if (tree instanceof LambdaExpressionTree
+                        || tree instanceof MemberReferenceTree
+                        || tree instanceof ClassTree) {
+                    found[0] = true;
+                }
+                return super.scan(tree, unused);
+            }
+        }.scan(body, null);
+        return found[0];
     }
 
     private static boolean assigns(Compilation compilation, TreePath body, Element variable) {
@@ -334,12 +445,12 @@ public final class UnrollLoop {
             }
 
             @Override
-            public Void visitLambdaExpression(com.sun.source.tree.LambdaExpressionTree node, int[] depth) {
+            public Void visitLambdaExpression(LambdaExpressionTree node, int[] depth) {
                 return super.visitLambdaExpression(node, new int[] {1, 1});
             }
 
             @Override
-            public Void visitClass(com.sun.source.tree.ClassTree node, int[] depth) {
+            public Void visitClass(ClassTree node, int[] depth) {
                 return super.visitClass(node, new int[] {1, 1});
             }
         }.scan(body, new int[] {0, 0});

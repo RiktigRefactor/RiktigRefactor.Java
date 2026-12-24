@@ -73,6 +73,7 @@ public final class RefusalCodes {
     public static final String UNKNOWN_ANNOTATION = "unknown-annotation";
     public static final String ASSIGNS_FINAL_FIELD = "assigns-final-field";
     public static final String USES_LOCAL_TYPE = "uses-local-type";
+    public static final String SEPARATE_AT_EACH_PLACE = "separate-at-each-place";
     public static final String NAME_IN_STRING = "name-in-string";
     public static final String INTERNAL_VERIFICATION_FAILED = "internal-verification-failed";
 

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "name-used-by-runtime",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §8.4 Method Declarations"
+  ]
+}

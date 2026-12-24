@@ -8,6 +8,7 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.LiteralTree;
+import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
@@ -23,10 +24,13 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.CopiedCode;
 import io.github.riktigrefactor.java.analysis.EvaluationOrder;
 import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.SourceTypes;
+import io.github.riktigrefactor.java.analysis.StaticInitialization;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
@@ -113,6 +117,19 @@ public final class InlineFunction {
                     "Only a static, non-generic method without varargs can be inlined.",
                     file,
                     callStart);
+        }
+        if (!naive && method.getModifiers().contains(Modifier.SYNCHRONIZED)) {
+            return refuse(
+                    RefusalCodes.SYNCHRONIZED_OR_NATIVE,
+                    "The method is synchronized, and the inlined body would not hold the lock.",
+                    file,
+                    callStart);
+        }
+        if (!naive) {
+            Outcome refusal = checkCallInitializesNothing(compilation, method, callPath, file, callStart);
+            if (refusal != null) {
+                return refusal;
+            }
         }
         if (statements.isEmpty() && isVoid) {
             return refuse(RefusalCodes.NOT_SIMPLE_BODY, "The body is empty.", file, callStart);
@@ -246,6 +263,7 @@ public final class InlineFunction {
                     .append(";\n")
                     .append(indentation);
         }
+        int parametersLength = before.length();
         String methodIndentation = leading.isEmpty()
                 ? ""
                 : Names.indentationBefore(methodText, (int) compilation.start(methodUnit, leading.getFirst()));
@@ -264,10 +282,21 @@ public final class InlineFunction {
                     .append(indentation);
         }
         List<TextEdit> edits = new ArrayList<>();
+        int bodyStartInResult;
+        int bodyLengthInResult;
+        int returnedStartInResult = 0;
+        int returnedLengthInResult = 0;
         if (isVoid) {
             String inner = before.toString().stripTrailing();
-            String replacement = "{\n" + indentation + "    "
-                    + inner.replace("\n" + indentation, "\n" + indentation + "    ") + "\n" + indentation + "}";
+            String opening = "{\n" + indentation + "    ";
+            String replacement =
+                    opening + inner.replace("\n" + indentation, "\n" + indentation + "    ") + "\n" + indentation + "}";
+            bodyStartInResult = statementStart
+                    + opening.length()
+                    + inner.substring(0, parametersLength)
+                            .replace("\n" + indentation, "\n" + indentation + "    ")
+                            .length();
+            bodyLengthInResult = statementStart + replacement.length() - bodyStartInResult;
             edits.add(new TextEdit(file, statementStart, statementEnd, replacement));
         } else {
             ExpressionTree returned = finalReturn.getExpression();
@@ -292,6 +321,16 @@ public final class InlineFunction {
                             callStart);
                 }
             }
+            TreePath returnedPath = new TreePath(new TreePath(methodPath, finalReturn), returned);
+            if (!naive
+                    && Expressions.isConstant(compilation, returnedPath)
+                    && Expressions.wouldFormAConstant(compilation, callPath, null)) {
+                return refuse(
+                        RefusalCodes.CONSTANT_EXPRESSION,
+                        "With the returned value in the call's place, an expression here would be a compile-time constant, which can change conversions and the identity of strings.",
+                        file,
+                        callStart);
+            }
             String returnedText = reindent(
                     methodText.substring(
                             (int) compilation.start(methodUnit, returned), (int) compilation.end(methodUnit, returned)),
@@ -312,6 +351,10 @@ public final class InlineFunction {
                 edits.add(TextEdit.insert(file, statementStart, before.toString()));
             }
             edits.add(new TextEdit(file, callStart, callEnd, bare ? returnedText : "(" + returnedText + ")"));
+            bodyStartInResult = statementStart + parametersLength;
+            bodyLengthInResult = before.length() - parametersLength;
+            returnedStartInResult = callStart + before.length() + (bare ? 0 : 1);
+            returnedLengthInResult = returnedText.length();
         }
         if (naive) {
             return new Outcome.Success(edits, List.of());
@@ -326,7 +369,63 @@ public final class InlineFunction {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
+        CopiedCode original = CopiedCode.original(compilation, e -> isDeclaredIn(e, method));
+        CopiedCode edited = CopiedCode.edited(verification);
+        List<String> meaning = new ArrayList<>();
+        if (!leading.isEmpty()) {
+            meaning.addAll(original.meaningOf(
+                    methodFile,
+                    compilation.start(methodUnit, leading.getFirst()),
+                    compilation.end(methodUnit, leading.getLast())));
+        }
+        List<String> meaningInResult =
+                new ArrayList<>(edited.meaningOf(file, bodyStartInResult, bodyStartInResult + bodyLengthInResult));
+        if (finalReturn != null) {
+            meaning.addAll(original.meaningOf(
+                    methodFile,
+                    compilation.start(methodUnit, finalReturn.getExpression()),
+                    compilation.end(methodUnit, finalReturn.getExpression())));
+            meaningInResult.addAll(
+                    edited.meaningOf(file, returnedStartInResult, returnedStartInResult + returnedLengthInResult));
+        }
+        if (!meaning.equals(meaningInResult)) {
+            return refuse(
+                    RefusalCodes.BINDING_WOULD_CHANGE,
+                    "A name in the body would refer to a different declaration, or an expression would have a different type, at the call.",
+                    file,
+                    callStart);
+        }
         return new Outcome.Success(edits, List.of());
+    }
+
+    /** The call initializes the method's class, which the inlined body would not do. */
+    private static Outcome checkCallInitializesNothing(
+            Compilation compilation, ExecutableElement method, TreePath callPath, String file, int callStart) {
+        TypeElement callee = (TypeElement) method.getEnclosingElement();
+        boolean isAlreadyInitialized = enclosingClass(compilation, callPath) instanceof TypeElement caller
+                && (caller.equals(callee)
+                        || (callee.getKind().isClass()
+                                && new SourceTypes(compilation)
+                                        .supertypes(caller)
+                                        .contains(callee)));
+        String problem = isAlreadyInitialized ? null : new StaticInitialization(compilation).problem(callee);
+        return problem == null
+                ? null
+                : refuse(
+                        RefusalCodes.STATIC_INITIALIZATION,
+                        "The call initializes " + callee.getSimpleName() + ", whose static initialization " + problem
+                                + "; the inlined body might not.",
+                        file,
+                        callStart);
+    }
+
+    private static boolean isDeclaredIn(Element element, ExecutableElement method) {
+        for (Element e = element.getEnclosingElement(); e != null; e = e.getEnclosingElement()) {
+            if (e.equals(method)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String reindent(String text, String from, String to) {
@@ -369,6 +468,12 @@ public final class InlineFunction {
             @Override
             public Void visitLambdaExpression(LambdaExpressionTree node, Void unused) {
                 problem[0] = "The body creates a closure.";
+                return null;
+            }
+
+            @Override
+            public Void visitMemberReference(MemberReferenceTree node, Void unused) {
+                problem[0] = "The body has a method reference, which would create another object than the method's.";
                 return null;
             }
 

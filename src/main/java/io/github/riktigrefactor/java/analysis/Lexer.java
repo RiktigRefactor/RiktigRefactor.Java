@@ -10,15 +10,34 @@ import java.util.regex.Pattern;
  */
 public final class Lexer {
     private static final Pattern UNICODE_ESCAPE = Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*\\\\u+[0-9a-fA-F]{4}");
+    private static final String CAN_END_A_LITERAL_OR_COMMENT = "\"'\\*/\r\n";
 
     private Lexer() {}
 
-    /** Unicode escapes are translated before lexing, so source offsets no longer match the text; such files are refused. */
-    public static int firstUnicodeEscape(String text) {
+    /**
+     * The first Unicode escape that could make these tokens differ from the compiler's, or -1. An escape inside a
+     * literal or a comment can't, unless it stands for a character that could end the literal or comment.
+     */
+    public static int firstUnsupportedUnicodeEscape(String text) {
         var matcher = UNICODE_ESCAPE.matcher(text);
-        if (matcher.find()) {
-            return text.indexOf("\\u", matcher.start());
+        if (!matcher.find()) {
+            return -1;
         }
+        List<Token> tokens = tokenize(text);
+        int next = 0;
+        do {
+            int escape = text.indexOf("\\u", matcher.start());
+            char character = (char) Integer.parseInt(text.substring(matcher.end() - 4, matcher.end()), 16);
+            while (next < tokens.size() && tokens.get(next).end() <= escape) {
+                next++;
+            }
+            boolean isInComment =
+                    next == tokens.size() || escape < tokens.get(next).start();
+            boolean isInLiteral = !isInComment && tokens.get(next).kind() == Token.Kind.LITERAL;
+            if (!(isInComment || isInLiteral) || CAN_END_A_LITERAL_OR_COMMENT.indexOf(character) >= 0) {
+                return escape;
+            }
+        } while (matcher.find());
         return -1;
     }
 

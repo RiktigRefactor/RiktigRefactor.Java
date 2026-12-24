@@ -1,0 +1,9 @@
+{
+  "options": {
+    "target": "Program.Target"
+  },
+  "refuse": "static-initialization",
+  "spec": [
+    "Java §12.4.1 When Initialization Occurs"
+  ]
+}

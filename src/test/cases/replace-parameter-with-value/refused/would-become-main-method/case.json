@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "refuse": "entry-point",
+  "spec": [
+    "Java §12.1.4 Invoke a main Method"
+  ]
+}

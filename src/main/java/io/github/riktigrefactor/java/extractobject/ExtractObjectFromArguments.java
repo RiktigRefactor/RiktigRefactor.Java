@@ -354,6 +354,10 @@ public final class ExtractObjectFromArguments {
             CompilationUnitTree unit,
             String typeName,
             String parameterName) {
+        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        if (signatureRefusal != null) {
+            return signatureRefusal;
+        }
         if (method.isVarArgs()) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The method has a varargs parameter.", file, at);
         }
@@ -397,6 +401,13 @@ public final class ExtractObjectFromArguments {
                     || "record".equals(name)) {
                 return refuse(RefusalCodes.INVALID_IDENTIFIER, "'" + name + "' is not a valid name.", file, at);
             }
+        }
+        if (Names.mayClashWithGeneratedName(typeName)) {
+            return refuse(
+                    RefusalCodes.NAME_USED_BY_RUNTIME,
+                    "The compiler uses `$` in the names it generates, which '" + typeName + "' could clash with.",
+                    file,
+                    at);
         }
         if (Names.writtenAnywhere(compilation, typeName)) {
             return refuse(

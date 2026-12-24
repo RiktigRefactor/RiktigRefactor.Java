@@ -21,11 +21,13 @@ The cursor goes on the name of the call.
 
 It refuses, for example, when:
 
-- the method is not static, is generic, has varargs, or has no body in the workspace;
+- the method is not static, is generic, is `synchronized`, has varargs, or has no body in the workspace;
 - the body returns before its end, creates a lambda, a method reference, or a class, declares a class, or contains a text block;
 - the returned expression's type differs from the method's return type, or it is a lambda, a method reference, a conditional, or a `switch` expression;
+- with the returned value in the call's place, a string expression or the initializer of a `final` variable would become a compile-time constant;
 - a parameter or local of the body has a name the calling method already uses;
 - the body uses a name of its own class that is not visible, or might mean something else, at the call (such as a private field when the call is in another class);
+- the call would initialize the method's class, or a supertype, and that may have observable effects;
 - the call is qualified by an expression rather than a type;
 - evaluating the body before the call's statement could be observed: something with an effect is evaluated earlier in the statement, or the call is in a loop condition, on the right of `&&` or `||`, or in a branch of a conditional;
 - the call is not in a block, or a void call is not a statement of its own.

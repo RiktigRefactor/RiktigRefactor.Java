@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "import-used-in-documentation",
+  "spec": [
+    "Java §3.3 Unicode Escapes",
+    "Java §7.5.1 Single-Type-Import Declarations"
+  ]
+}
