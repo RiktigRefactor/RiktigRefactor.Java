@@ -56,6 +56,18 @@
   </dependencies>
 
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- explain-refusal prints what this file says about a code. -->
+      <resource>
+        <directory>${project.basedir}</directory>
+        <includes>
+          <include>refusal-codes.md</include>
+        </includes>
+      </resource>
+    </resources>
     <pluginManagement>
       <plugins>
         <plugin>

@@ -13,6 +13,12 @@ public final class Json {
         return out.toString();
     }
 
+    /** The document on one line, as a message on stdio must be. */
+    public static String writeLine(Object value) {
+        // Line breaks in strings are escaped, so every line break that is left is layout.
+        return write(value).replaceAll("\n *", "");
+    }
+
     private static void write(Object value, StringBuilder out, String indent) {
         switch (value) {
             case null -> out.append("null");
@@ -52,6 +58,14 @@ public final class Json {
         }
     }
 
+    private static boolean isUnpairedSurrogate(String text, int i) {
+        char c = text.charAt(i);
+        if (Character.isHighSurrogate(c)) {
+            return i + 1 >= text.length() || !Character.isLowSurrogate(text.charAt(i + 1));
+        }
+        return Character.isLowSurrogate(c) && (i == 0 || !Character.isHighSurrogate(text.charAt(i - 1)));
+    }
+
     private static void quote(String text, StringBuilder out) {
         out.append('"');
         for (int i = 0; i < text.length(); i++) {
@@ -63,7 +77,8 @@ public final class Json {
                 case '\r' -> out.append("\\r");
                 case '\t' -> out.append("\\t");
                 default -> {
-                    if (c < 0x20) {
+                    // A surrogate without its partner has no UTF-8 form, so it is written as an escape.
+                    if (c < 0x20 || isUnpairedSurrogate(text, i)) {
                         out.append(String.format("\\u%04x", (int) c));
                     } else {
                         out.append(c);

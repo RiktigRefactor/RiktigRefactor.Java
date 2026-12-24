@@ -22,6 +22,7 @@ Usage:
   riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
   riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
 
+  riktig-java explain-refusal CODE [--json]
   riktig-java skill
   riktig-java install
   riktig-java report-issue
@@ -35,6 +36,7 @@ Every refactoring takes --selection-pattern REGEX, which checks the location, or
 --keep-selection-pattern REGEX.
 replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
 By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
+explain-refusal says more about a refusal or warning code, and what to do next.
 report-issue prints a draft issue body to fill in and file; it sends nothing.
 doctor reports whether the tool can refactor in the workspace, and what is missing; it changes nothing.
 

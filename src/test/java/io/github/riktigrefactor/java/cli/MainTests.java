@@ -295,6 +295,14 @@ class MainTests {
     }
 
     @Test
+    void explainRefusalPrintsTheMeaningAndNextSteps() throws IOException {
+        Result result = run("explain-refusal", "pattern-ambiguous");
+        assertEquals(0, result.exitCode(), result.err());
+        assertTrue(result.out().startsWith("pattern-ambiguous: "), result.out());
+        assertTrue(result.out().contains("Next steps:"), result.out());
+    }
+
+    @Test
     void reportIssuePrintsADraftIssueBody() {
         assertEquals("""
                 <!--

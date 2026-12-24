@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.cli;
 
+import io.github.riktigrefactor.java.Explanations;
 import io.github.riktigrefactor.java.InputException;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.Refactoring;
@@ -53,6 +54,7 @@ public final class Main {
               riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
               riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
 
+              riktig-java explain-refusal CODE [--json]
               riktig-java skill
               riktig-java install
               riktig-java report-issue
@@ -66,6 +68,7 @@ public final class Main {
             --keep-selection-pattern REGEX.
             replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
+            explain-refusal says more about a refusal or warning code, and what to do next.
             report-issue prints a draft issue body to fill in and file; it sends nothing.
             doctor reports whether the tool can refactor in the workspace, and what is missing; it changes nothing.
 
@@ -110,14 +113,41 @@ public final class Main {
             out.print(issueDraft(toolVersion(), osDescription(), runtimeDescription()));
             return SUCCESS;
         }
+        if ("explain-refusal".equals(args[0])) {
+            return explainRefusal(args, out, err);
+        }
         try {
             return runCommand(args, out, err, surroundings);
         } catch (RuntimeException e) {
             e.printStackTrace(err);
-            err.println("This is a bug in " + TOOL_NAME + " " + toolVersion() + ". To report it, run: " + TOOL_NAME
-                    + " report-issue");
+            err.println(bugReportHint());
             return ERROR;
         }
+    }
+
+    private static String bugReportHint() {
+        return "This is a bug in " + TOOL_NAME + " " + toolVersion() + ". To report it, run: " + TOOL_NAME
+                + " report-issue";
+    }
+
+    private static int explainRefusal(String[] args, PrintStream out, PrintStream err) {
+        boolean json = args.length == 3 && "--json".equals(args[2]);
+        if (args.length != 2 && !json) {
+            return usageError("explain-refusal takes one code, and --json", err);
+        }
+        Map<String, Object> explanation = Explanations.of(args[1]);
+        if (explanation == null) {
+            err.println("Unknown code: " + args[1] + ". The codes are: " + String.join(", ", Explanations.codes()));
+            return ERROR;
+        }
+        if (json) {
+            out.println(Json.write(explanation));
+        } else {
+            out.println(explanation.get("code") + ": " + explanation.get("meaning"));
+            out.println("Next steps:");
+            ((List<?>) explanation.get("nextSteps")).forEach(step -> out.println("- " + step));
+        }
+        return SUCCESS;
     }
 
     private static int runCommand(String[] args, PrintStream out, PrintStream err, Doctor.Surroundings surroundings) {
