@@ -113,6 +113,8 @@ final class ProjectBuild {
         ProjectFiles files = ProjectFiles.in(top);
         Path places = cacheDirectory().resolve("builds").resolve(hash(List.of(root.toString(), tool.name())));
         Files.createDirectories(places);
+        // Build tools can resolve links and the short names of Windows, and their paths have to start the same.
+        places = places.toRealPath();
         String key = key(files);
         try (FileChannel lockFile =
                         FileChannel.open(places.resolve("lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);

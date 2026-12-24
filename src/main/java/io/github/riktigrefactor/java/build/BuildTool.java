@@ -101,7 +101,7 @@ public enum BuildTool {
             }
         }
         for (String entry : pathVariable().split(File.pathSeparator)) {
-            for (String name : IS_WINDOWS ? List.of(command + ".cmd", command + ".bat") : List.of(command)) {
+            for (String name : IS_WINDOWS ? List.of(command + ".cmd", command + ".bat", command + ".exe") : List.of(command)) {
                 if (!entry.isEmpty() && Files.isRegularFile(Path.of(entry).resolve(name))) {
                     return List.of(Path.of(entry).resolve(name).toString());
                 }
