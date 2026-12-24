@@ -14,7 +14,6 @@ import io.github.riktigrefactor.java.WarningCodes;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
-import io.github.riktigrefactor.java.analysis.Libraries;
 import io.github.riktigrefactor.java.analysis.NameLocator;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
@@ -214,19 +213,7 @@ public final class Rename {
                         use.end()));
             }
         }
-        for (Element renamed : targets) {
-            String annotation = Libraries.annotationThatCanFind(compilation, renamed);
-            if (annotation != null) {
-                warnings.add(new Warning(
-                        WarningCodes.DYNAMIC_ACCESS,
-                        "The framework that reads the annotation @" + annotation + " may use the name '" + oldName
-                                + "', which is now '" + newName + "'.",
-                        file,
-                        at.start(),
-                        at.end()));
-            }
-        }
-        warnings.addAll(OutsideVisibility.warnings(compilation, targets, "which is now named '" + newName + "'."));
+        warnings.addAll(OutsideVisibility.warningsOfRename(compilation, targets, newName));
         return Results.success(compilation, edits, warnings);
     }
 

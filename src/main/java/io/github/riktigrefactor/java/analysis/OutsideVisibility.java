@@ -21,19 +21,46 @@ public final class OutsideVisibility {
     private OutsideVisibility() {}
 
     /**
-     * One warning for each declaration that outside code could use.
+     * One warning for each declaration that outside code could use, and one for each that a framework could.
      *
      * @param whatOutsideCodeSees completes the sentence "Code outside the workspace could be using x, ...".
      */
     public static List<Warning> warnings(
             Compilation compilation, Collection<? extends Element> declarations, String whatOutsideCodeSees) {
+        return warnings(compilation, declarations, whatOutsideCodeSees, false);
+    }
+
+    /** The same for declarations that get another name, and stay what they are otherwise. */
+    public static List<Warning> warningsOfRename(
+            Compilation compilation, Collection<? extends Element> declarations, String newName) {
+        return warnings(compilation, declarations, "which is now named '" + newName + "'.", true);
+    }
+
+    private static List<Warning> warnings(
+            Compilation compilation,
+            Collection<? extends Element> declarations,
+            String whatOutsideCodeSees,
+            boolean isRenamed) {
         List<Warning> warnings = new ArrayList<>();
         for (Element declaration : declarations) {
             var path = compilation.pathTo(declaration);
-            if (path == null || !isVisible(compilation, declaration)) {
+            if (path == null) {
                 continue;
             }
             var unit = path.getCompilationUnit();
+            String annotation = Libraries.annotationThatCanFind(compilation, declaration, isRenamed);
+            if (annotation != null) {
+                warnings.add(new Warning(
+                        WarningCodes.DYNAMIC_ACCESS,
+                        "The framework that reads the annotation @" + annotation + " could be using '"
+                                + declaration.getSimpleName() + "', " + whatOutsideCodeSees,
+                        compilation.fileOfUnit.get(unit),
+                        (int) compilation.start(unit, path.getLeaf()),
+                        (int) compilation.end(unit, path.getLeaf())));
+            }
+            if (!isVisible(compilation, declaration)) {
+                continue;
+            }
             warnings.add(new Warning(
                     WarningCodes.VISIBLE_OUTSIDE_WORKSPACE,
                     "Code outside the workspace could be using '" + declaration.getSimpleName() + "', "

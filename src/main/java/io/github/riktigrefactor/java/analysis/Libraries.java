@@ -68,14 +68,14 @@ public final class Libraries {
         return READ_BY_CHECKING_TOOLS.stream().anyMatch(annotation::startsWith);
     }
 
-    /** The simple name of an annotation of the declaration by which a framework could find it, or null. */
-    public static String annotationThatCanFind(Compilation compilation, Element declaration) {
+    /** The simple name of an annotation of a library, by which a framework could find the declaration, or null. */
+    static String annotationThatCanFind(Compilation compilation, Element declaration, boolean isRenamed) {
         for (AnnotationMirror annotation : declaration.getAnnotationMirrors()) {
             Element type = annotation.getAnnotationType().asElement();
-            // Test frameworks show the names of tests, and need none.
+            // JUnit finds a test by its annotation, whatever its name is.
             if (isOfALibrary(compilation, type)
                     && !isReadByCheckingToolsAlone(type.toString())
-                    && !type.toString().startsWith("org.junit.")) {
+                    && !(isRenamed && type.toString().startsWith("org.junit."))) {
                 return type.getSimpleName().toString();
             }
         }

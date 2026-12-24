@@ -378,6 +378,19 @@ class BuiltWorkspaceTests {
         assertEquals(List.of(), warnings(rename("src/test/java/shop/PriceTest.java", "@Test\\s+void (\\w+)", "works")));
     }
 
+    @Test
+    void aTestThatIsMadeStaticGivesAWarning() throws IOException, InputException {
+        copy("maven-single");
+
+        assertEquals(
+                List.of("dynamic-access"),
+                warnings(Refactorings.run(new Request(
+                        "make-method-static",
+                        project.toString(),
+                        new Request.Location("src/test/java/shop/OrderTest.java", null, null, "void (multiplies)"),
+                        Map.of("experimental", true)))));
+    }
+
     private static List<String> warnings(Refactorings.Result result) {
         if (result.outcome() instanceof Outcome.Refused refused) {
             throw new AssertionError(refused.reason().toString());
