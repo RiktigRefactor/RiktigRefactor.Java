@@ -24,8 +24,37 @@ public final class StaticInitialization {
         this.compilation = compilation;
     }
 
-    /** Null if the type's static initialization is free of observable effects; otherwise what may be observable. */
+    /**
+     * Null if initializing the type is free of observable effects; otherwise what may be observable. It includes what
+     * the type's initialization initializes first (JLS 12.4.1): its superclasses, and their and its own interfaces that
+     * have a method with a body.
+     */
     public String problem(TypeElement type) {
+        String problem = problemOfTheTypeAlone(type);
+        if (problem != null || type.getKind().isInterface()) {
+            return problem;
+        }
+        SourceTypes sourceTypes = new SourceTypes(compilation);
+        for (TypeElement supertype : sourceTypes.supertypes(type)) {
+            boolean isInitializedToo = !supertype.getKind().isInterface() || hasInstanceMethodWithBody(supertype);
+            if (isInitializedToo && sourceTypes.isInSource(supertype)) {
+                problem = problemOfTheTypeAlone(supertype);
+                if (problem != null) {
+                    return "initializes " + supertype.getSimpleName() + ", which " + problem;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasInstanceMethodWithBody(TypeElement type) {
+        return type.getEnclosedElements().stream()
+                .anyMatch(member -> member.getKind() == ElementKind.METHOD
+                        && !member.getModifiers().contains(Modifier.ABSTRACT)
+                        && !Support.isStatic(member));
+    }
+
+    private String problemOfTheTypeAlone(TypeElement type) {
         if (type.getKind() == ElementKind.ENUM) {
             return "creates enum constants";
         }
@@ -37,11 +66,12 @@ public final class StaticInitialization {
             if (memberTree instanceof BlockTree block && block.isStatic()) {
                 return "has a static initializer block";
             }
-            if (memberTree instanceof VariableTree field
-                    && field.getModifiers().getFlags().contains(Modifier.STATIC)
-                    && field.getInitializer() != null
-                    && !isFreeOfObservableEffects(new TreePath(new TreePath(path, field), field.getInitializer()))) {
-                return "has a static field initializer with possible effects ('" + field.getName() + "')";
+            if (memberTree instanceof VariableTree field && field.getInitializer() != null) {
+                TreePath fieldPath = new TreePath(path, field);
+                boolean isStatic = Support.isStatic(compilation.trees.getElement(fieldPath));
+                if (isStatic && !isFreeOfObservableEffects(new TreePath(fieldPath, field.getInitializer()))) {
+                    return "has a static field initializer with possible effects ('" + field.getName() + "')";
+                }
             }
         }
         return null;
