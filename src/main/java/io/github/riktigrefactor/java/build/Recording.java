@@ -12,6 +12,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * What the build asked the JDK's compiler to do once, as {@link Recorder} wrote it.
@@ -40,6 +42,17 @@ record Recording(
         }
         all.sort(Comparator.comparingLong(Recording::time));
         return all;
+    }
+
+    /** What the build tool looked up, as lines that start with {@link Recorder#READ} or another word of it. */
+    static Set<String> lookups(Path recordings) throws IOException {
+        Set<String> lines = new TreeSet<>();
+        try (var files = Files.newDirectoryStream(recordings, "*" + Recorder.LOOKUPS_EXTENSION)) {
+            for (Path file : files) {
+                lines.addAll(Files.readAllLines(file));
+            }
+        }
+        return lines;
     }
 
     /** What the recorder could not write, or null. */

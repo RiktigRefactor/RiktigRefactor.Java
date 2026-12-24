@@ -72,6 +72,92 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void buildsAgainWhenAParentInTheLocalRepositoryIsASnapshot() throws IOException, InputException {
+        copy("maven-single");
+        useAParentFromTheLocalRepository("1-SNAPSHOT");
+
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+
+        assertEquals(2, builds());
+    }
+
+    @Test
+    void buildsAgainWhenAParentInTheLocalRepositoryChanges() throws IOException, InputException {
+        copy("maven-single");
+        Path parent = useAParentFromTheLocalRepository("1");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        assertEquals(1, builds());
+
+        Files.writeString(parent, Files.readString(parent) + "<!-- Installed again. -->\n");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        assertEquals(2, builds());
+    }
+
+    @Test
+    void aParentOutsideTheCopiedDirectoryIsRefused() throws IOException, InputException {
+        copy("maven-single");
+        useAParentFromTheLocalRepository("1");
+        Path parent = project.resolveSibling("parent").resolve("pom.xml");
+        Files.createDirectories(parent.getParent());
+        Files.writeString(parent, "<project><artifactId>another</artifactId></project>");
+        replace("pom.xml", "<relativePath/>", "<relativePath>../parent/pom.xml</relativePath>");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        assertEquals(1, builds());
+
+        Files.writeString(parent, "<project><artifactId>parent</artifactId></project>");
+        Refusal refusal = refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"));
+
+        assertEquals("input-has-errors", refusal.code());
+        assertTrue(refusal.message().contains("which is outside"), refusal.message());
+    }
+
+    @Test
+    void anIncludedBuildOutsideTheCopiedDirectoryIsRefused() throws IOException, InputException {
+        copy("gradle");
+        Files.createDirectories(project.resolveSibling("tools"));
+        replace(
+                "settings.gradle",
+                "include 'model'",
+                "if (file('../tools').exists()) includeBuild '../tools'\ninclude 'model'");
+
+        Refusal refusal = refusal(rename("model/src/main/java/model/Item.java", "int (weight)", "mass"));
+
+        assertEquals("input-has-errors", refusal.code());
+        assertTrue(refusal.message().contains("which is outside"), refusal.message());
+    }
+
+    private Path useAParentFromTheLocalRepository(String version) throws IOException {
+        Path repository = directory.resolve("repository");
+        Path parent = repository.resolve("corp/parent/" + version + "/parent-" + version + ".pom");
+        Files.createDirectories(parent.getParent());
+        Files.writeString(parent, """
+                <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>corp</groupId>
+                  <artifactId>parent</artifactId>
+                  <version>%s</version>
+                  <packaging>pom</packaging>
+                </project>
+                """.formatted(version));
+        replace("pom.xml", "<modelVersion>4.0.0</modelVersion>", """
+                <modelVersion>4.0.0</modelVersion>
+                  <parent>
+                    <groupId>corp</groupId>
+                    <artifactId>parent</artifactId>
+                    <version>%s</version>
+                    <relativePath/>
+                  </parent>""".formatted(version));
+        Files.createDirectories(project.resolve(".mvn"));
+        Files.writeString(
+                project.resolve(".mvn/maven.config"),
+                "-Dmaven.repo.local=" + repository + "\n-Dmaven.repo.local.tail="
+                        + Path.of(System.getProperty("user.home"), ".m2", "repository") + "\n");
+        return parent;
+    }
+
+    @Test
     void writesNothingIntoTheProject() throws IOException, InputException {
         copy("maven-single");
         var before = files();
@@ -99,6 +185,22 @@ class BuiltWorkspaceTests {
         assertEquals(before, Git.contents(project));
         assertEquals("", builtFile("status.txt"));
         assertEquals("v1", builtFile("describe.txt").strip());
+    }
+
+    @Test
+    void aCommitMattersOnlyToABuildThatReadsIt() throws IOException, InputException {
+        for (String sample : List.of("maven-single", "maven-git")) {
+            copy(sample);
+            Git.initialize(project);
+            rename("src/main/java/shop/Order.java", "int (total)", "sum");
+            long builds = builds();
+
+            Git.run(project, "commit", "--quiet", "--allow-empty", "--message=Second");
+            rename("src/main/java/shop/Order.java", "int (total)", "sum");
+            rename("src/main/java/shop/Order.java", "int (total)", "sum");
+
+            assertEquals("maven-git".equals(sample) ? builds + 1 : builds, builds(), sample);
+        }
     }
 
     private String builtFile(String name) throws IOException {
@@ -141,6 +243,20 @@ class BuiltWorkspaceTests {
                 "dynamic-access",
                 refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"))
                         .code());
+    }
+
+    @Test
+    void aModuleThatTheBuildLeavesOutCanOverrideWhatIsRenamed() throws IOException, InputException {
+        copy("maven-multi");
+        Path heavy = project.resolve("extras/src/main/java/extras/Heavy.java");
+        Files.createDirectories(heavy.getParent());
+        Files.writeString(heavy.resolveSibling("Base.java"), "package extras; class Base extends model.Item {}");
+        Files.writeString(heavy, "package extras; class Heavy extends Base { public int weight() { return 9; } }");
+
+        Refusal refusal = refusal(rename("model/src/main/java/model/Item.java", "int (weight)", "mass"));
+
+        assertEquals("dynamic-access", refusal.code());
+        assertEquals("extras/src/main/java/extras/Heavy.java", refusal.file());
     }
 
     @Test
@@ -248,27 +364,26 @@ class BuiltWorkspaceTests {
     }
 
     @Test
-    void aFrameworkMayFindAnAnnotatedMethodByItsName() throws IOException, InputException {
-        copy("maven-single");
-
-        assertEquals(
-                "dynamic-access",
-                refusal(rename("src/test/java/shop/OrderTest.java", "void (multiplies)", "works"))
-                        .code());
-    }
-
-    @Test
-    void aLibraryMapsFieldsByTheirNames() throws IOException, InputException {
+    void namesThatAFrameworkExpectsAreNoReasonToRefuse() throws IOException, InputException {
         copy("maven-module");
         replace(
                 "src/main/java/shop/Price.java",
                 "    static int doubled",
-                "    private int cents;\n\n    int cents() {\n        return cents;\n    }\n\n    static int doubled");
+                "    private int cents;\n\n    @com.google.gson.annotations.Expose\n    private int pounds;\n\n"
+                        + "    int cents() {\n        return cents + pounds;\n    }\n\n    static int doubled");
 
+        assertEquals(List.of(), warnings(rename("src/main/java/shop/Price.java", "int (cents);", "pennies")));
         assertEquals(
-                "dynamic-access",
-                refusal(rename("src/main/java/shop/Price.java", "int (cents);", "pennies"))
-                        .code());
+                List.of("dynamic-access"), warnings(rename("src/main/java/shop/Price.java", "int (pounds);", "quids")));
+        assertEquals(List.of(), warnings(rename("src/test/java/shop/PriceTest.java", "@Test\\s+void (\\w+)", "works")));
+    }
+
+    private static List<String> warnings(Refactorings.Result result) {
+        if (result.outcome() instanceof Outcome.Refused refused) {
+            throw new AssertionError(refused.reason().toString());
+        }
+        return ((Outcome.Success) result.outcome())
+                .warnings().stream().map(Warning::code).toList();
     }
 
     @Test
@@ -299,6 +414,19 @@ class BuiltWorkspaceTests {
                         "model/src/main/java/model/Item.java", "    public int mass() {"),
                 changedLines(rename("model/src/main/java/model/Item.java", "int (weight)", "mass")));
         assertEquals(before, files());
+    }
+
+    @Test
+    void stopsWhatABuildLeavesRunning() throws IOException, InputException {
+        assumeTrue(File.separatorChar == '/', "The fake build is a shell script");
+        copy("maven-single");
+        Path number = directory.resolve("process");
+        Files.writeString(project.resolve("mvnw"), "(sleep 1000 & echo $! > '" + number + "')\nexit 1\n");
+
+        refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"));
+
+        long process = Long.parseLong(Files.readString(number).strip());
+        assertTrue(ProcessHandle.of(process).filter(ProcessHandle::isAlive).isEmpty());
     }
 
     private static boolean gradleRunsOnThisJava() {

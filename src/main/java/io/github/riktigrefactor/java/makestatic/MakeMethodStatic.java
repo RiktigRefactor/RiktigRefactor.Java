@@ -215,7 +215,7 @@ public final class MakeMethodStatic {
                     at,
                     at);
         }
-        Outcome signatureRefusal = Roles.refusalToChange(compilation, method, file, at);
+        Outcome signatureRefusal = Roles.refusalToChange(method, file, at);
         if (signatureRefusal != null) {
             return signatureRefusal;
         }

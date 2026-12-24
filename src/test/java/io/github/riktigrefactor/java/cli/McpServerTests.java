@@ -3,8 +3,10 @@ package io.github.riktigrefactor.java.cli;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
@@ -151,6 +153,24 @@ class McpServerTests {
                 result.path("structuredContent"),
                 json.readTree(result.at("/content/0/text").asString()));
         assertEquals(PROGRAM, program());
+    }
+
+    @Test
+    void otherRequestsAreAnsweredWhileABuildRuns() throws IOException {
+        assumeTrue(File.separatorChar == '/', "The fake build is a shell script");
+        Files.writeString(workspace.resolve("pom.xml"), "<project/>");
+        Files.writeString(
+                workspace.resolve("mvnw"), "while [ ! -e '" + workspace + "/go' ]; do sleep 0.1; done\nexit 1\n");
+        toServer.write("""
+                {"jsonrpc": "2.0", "id": "slow", "method": "tools/call", "params": {%s, "name": "rename", "arguments": \
+                {"workspace": %s, "location": {"file": "Program.java", "selectionPattern": "int (count)\\\\)"}, \
+                "options": {"newName": "n", "experimental": true}}}}
+                """.formatted(CURRENT_META, json.writeValueAsString(workspace.toString())));
+
+        assertFalse(request("tools/list", "").at("/result/tools").isEmpty());
+
+        Files.writeString(workspace.resolve("go"), "");
+        assertEquals("slow", json.readTree(fromServer.readLine()).path("id").asString());
     }
 
     @Test

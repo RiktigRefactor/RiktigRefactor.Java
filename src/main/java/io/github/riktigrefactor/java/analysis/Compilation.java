@@ -107,6 +107,45 @@ public final class Compilation {
         }
     }
 
+    /** The syntax trees of the files that have no syntax errors, by the names of the files. */
+    static Map<String, CompilationUnitTree> parseThoseWithoutErrors(Map<String, String> sources) {
+        Map<String, CompilationUnitTree> units = new LinkedHashMap<>();
+        if (sources.isEmpty()) {
+            return units;
+        }
+        // The compiler hands its files back in wrappers of its own.
+        Map<URI, String> names = new HashMap<>();
+        List<JavaFileObject> files = new ArrayList<>();
+        sources.forEach((path, content) -> {
+            InMemorySource file = new InMemorySource(path, content);
+            files.add(file);
+            names.put(file.toUri(), path);
+        });
+        DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
+        JavacTask task = (JavacTask) ToolProvider.getSystemJavaCompiler()
+                .getTask(null, null, diagnostics, withAllErrors(List.of("-proc:none")), null, files);
+        try {
+            for (CompilationUnitTree unit : task.parse()) {
+                units.put(names.get(unit.getSourceFile().toUri()), unit);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        for (var diagnostic : diagnostics.getDiagnostics()) {
+            if (diagnostic.getKind() == Diagnostic.Kind.ERROR && diagnostic.getSource() != null) {
+                units.remove(names.get(diagnostic.getSource().toUri()));
+            }
+        }
+        return units;
+    }
+
+    /** The options, with one that has the compiler report more than the first 100 errors. */
+    static List<String> withAllErrors(List<String> options) {
+        List<String> all = new ArrayList<>(options);
+        all.addAll(List.of("-Xmaxerrs", Integer.toString(Integer.MAX_VALUE)));
+        return all;
+    }
+
     /** The file of the workspace that the diagnostic is in, or null. */
     public String fileOf(Diagnostic<? extends JavaFileObject> diagnostic) {
         return diagnostic.getSource() == null ? null : nameOf(diagnostic.getSource());

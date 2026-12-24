@@ -39,7 +39,7 @@ final class Tools {
     private static final String RUNS_THE_BUILD = """
             Opening a workspace runs its Maven or Gradle build, also for a preview, and so the code of its build \
             scripts and plugins: use this only on code that the user would build. The first call takes as long as the \
-            build.""";
+            build, for which it waits up to 20 minutes, or RIKTIG_BUILD_MINUTES; other calls wait for it.""";
 
     static final String INSTRUCTIONS = """
             riktig-java refactors Java code without changing its behavior, or refuses. Prefer it over editing by hand \
@@ -149,12 +149,17 @@ final class Tools {
                 options.put((String) entry.getKey(), value);
             }
         }
-        Refactorings.Result result = Refactorings.run(new Request(
-                refactoring.commandName(),
-                (String) arguments.get("workspace"),
-                location((Map<?, ?>) arguments.get("location")),
-                options));
-        // The agent makes the commit, so it always gets the message.
+        Refactorings.Result result = Refactorings.run(
+                new Request(
+                        refactoring.commandName(),
+                        (String) arguments.get("workspace"),
+                        location((Map<?, ?>) arguments.get("location")),
+                        options),
+                "\"experimental\": true in options",
+                // The agent makes the commit, so it always gets the message.
+                true,
+                // A client can show it; the protocol has stdout.
+                System.err::println);
         Map<String, Object> structured = result.toProtocol(true);
         if (Boolean.TRUE.equals(arguments.get("apply"))) {
             result.apply();

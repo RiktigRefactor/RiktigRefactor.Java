@@ -14,10 +14,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * A Model Context Protocol server on stdio (the specification's library-cli-mcp-and-editor-interfaces.md#mcp): one
- * JSON-RPC message per line, answered one at a time, until the input ends. It serves clients of protocol version
+ * JSON-RPC message per line, until the input ends. Calls of tools are carried out one at a time, because each can run a
+ * build and write files; other requests, such as a ping, are answered meanwhile. It serves clients of protocol version
  * 2026-07-28, which say their version in every request, and of 2025-11-25, which start with {@code initialize}.
  *
  * <p>It is written by hand because the official Java SDK serves each of those two versions with a server of its own,
@@ -38,7 +41,7 @@ public final class McpServer {
 
     private final String version;
     private final Tools tools;
-    private boolean initialized;
+    private volatile boolean initialized;
 
     /** @param bugReportHint what a crash report ends with. */
     public McpServer(String version, String bugReportHint) {
@@ -49,13 +52,34 @@ public final class McpServer {
     /** Serves until the input ends. Nothing but protocol messages is written to {@code out}. */
     public void serve(InputStream in, PrintStream out) throws IOException {
         var lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-        for (String line = lines.readLine(); line != null && !out.checkError(); line = lines.readLine()) {
-            if (line.isBlank()) {
-                continue;
+        try (ExecutorService calls = Executors.newSingleThreadExecutor()) {
+            for (String line = lines.readLine(); line != null && !out.checkError(); line = lines.readLine()) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                String message = line;
+                if (isCallOfATool(message)) {
+                    calls.execute(() -> respond(message, out));
+                } else {
+                    respond(message, out);
+                }
             }
-            String response = answer(line);
-            if (response != null) {
-                byte[] bytes = (response + "\n").getBytes(StandardCharsets.UTF_8);
+        }
+    }
+
+    private static boolean isCallOfATool(String line) {
+        try {
+            return JsonReader.read(line) instanceof Map<?, ?> request && "tools/call".equals(request.get("method"));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private void respond(String line, PrintStream out) {
+        String response = answer(line);
+        if (response != null) {
+            byte[] bytes = (response + "\n").getBytes(StandardCharsets.UTF_8);
+            synchronized (out) {
                 out.write(bytes, 0, bytes.length);
                 out.flush();
             }

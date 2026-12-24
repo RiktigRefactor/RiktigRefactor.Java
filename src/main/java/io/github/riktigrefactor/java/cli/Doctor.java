@@ -48,16 +48,23 @@ final class Doctor {
     private static final String SKILL_PATH = "skills/" + Main.TOOL_NAME + "/SKILL.md";
 
     private final Surroundings surroundings;
+    private final java.io.PrintStream err;
     private final List<String> text = new ArrayList<>();
     private final Map<String, Object> json = new LinkedHashMap<>();
 
-    private Doctor(Surroundings surroundings) {
+    private Doctor(Surroundings surroundings, java.io.PrintStream err) {
         this.surroundings = surroundings;
+        this.err = err;
     }
 
     /** Prints the report and returns the exit code: 0, or {@link #WORKSPACE_DOES_NOT_LOAD}. */
-    static int run(String workspaceOption, boolean asJson, Surroundings surroundings, java.io.PrintStream out) {
-        Doctor doctor = new Doctor(surroundings);
+    static int run(
+            String workspaceOption,
+            boolean asJson,
+            Surroundings surroundings,
+            java.io.PrintStream out,
+            java.io.PrintStream err) {
+        Doctor doctor = new Doctor(surroundings, err);
         doctor.reportTool();
         doctor.reportNewerVersion();
         boolean loads = doctor.reportWorkspace(workspaceOption);
@@ -119,7 +126,7 @@ final class Doctor {
                 root = workspace.root();
                 problem = javaFiles == 0 ? "no .java files in " + path : null;
                 if (problem == null) {
-                    try (BuiltWorkspace built = BuiltWorkspace.open(path, root, workspace.sources())) {
+                    try (BuiltWorkspace built = BuiltWorkspace.open(path, root, workspace.sources(), err::println)) {
                         how = built == null ? how : describe(built);
                     }
                 }

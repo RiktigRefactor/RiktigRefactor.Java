@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * The entry point of the library: it carries out one request. The command line and the MCP server only write requests
@@ -106,15 +107,17 @@ public final class Refactorings {
 
     /** Carries out a request. Nothing is written until {@link Result#apply()}. */
     public static Result run(Request request) throws IOException, InputException {
-        return run(request, "\"experimental\": true in options", true);
+        return run(request, "\"experimental\": true in options", true, message -> {});
     }
 
     /**
      * Carries out a request for an interface that spells the opt-in in its own way, such as {@code --experimental}.
      *
      * @param withCommitMessage whether to work out the commit message, which can mean running the refactoring again
+     * @param progress is told what takes long, such as a build, when it starts
      */
-    public static Result run(Request request, String experimentalAsSpelled, boolean withCommitMessage)
+    public static Result run(
+            Request request, String experimentalAsSpelled, boolean withCommitMessage, Consumer<String> progress)
             throws IOException, InputException {
         Refactoring refactoring = Refactoring.named(request.refactoring());
         if (refactoring == null) {
@@ -179,7 +182,8 @@ public final class Refactorings {
         }
 
         Places places = new Places(file, place, keepFile, keep.start(), additionalOccurrences, replayableOptions);
-        try (BuiltWorkspace built = BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources())) {
+        try (BuiltWorkspace built =
+                BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources(), progress)) {
             if (built == null) {
                 Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
                 Outcome outcome = outcome(workspace, program, refactoring, places, request.options(), null);
@@ -258,7 +262,13 @@ public final class Refactorings {
         if (built != null && outcome instanceof Outcome.Success success) {
             outcome = built.checkThatFilesMayBeEdited(success);
         }
-        outcome = OtherFiles.check(seen, outcome, refactoring, Boolean.TRUE.equals(options.get("allowDynamicAccess")));
+        outcome = OtherFiles.check(
+                seen,
+                program,
+                built == null ? Map.of() : built.uncompiledFiles(),
+                outcome,
+                refactoring,
+                Boolean.TRUE.equals(options.get("allowDynamicAccess")));
         if (outcome instanceof Outcome.Success success) {
             outcome = check(built, success);
         }
