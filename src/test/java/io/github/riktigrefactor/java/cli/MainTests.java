@@ -1,6 +1,7 @@
 package io.github.riktigrefactor.java.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -134,7 +135,8 @@ class MainTests {
                 "Program.java",
                 "--range",
                 "4:21-4:30",
-                "--json");
+                "--json",
+                "--commit-message");
         assertEquals(0, result.exitCode(), result.err());
         JsonNode json = new ObjectMapper().readTree(result.out());
         assertEquals("success", json.get("status").asString());
@@ -145,6 +147,24 @@ class MainTests {
                 "((java.util.function.IntUnaryOperator) (priceArg) -> ",
                 json.at("/edits/0/newText").asString());
         assertTrue(json.at("/commit/subject").asString().startsWith(". r "));
+    }
+
+    @Test
+    void jsonHasNoCommitUnlessTheMessageIsAskedFor() throws IOException {
+        Result result = run(
+                "rename",
+                "--experimental",
+                "--workspace",
+                workspace.toString(),
+                "--file",
+                "Program.java",
+                "--at",
+                "3:13",
+                "--new-name",
+                "cost",
+                "--json");
+        assertEquals(0, result.exitCode(), result.err());
+        assertFalse(new ObjectMapper().readTree(result.out()).has("commit"), result.out());
     }
 
     @Test

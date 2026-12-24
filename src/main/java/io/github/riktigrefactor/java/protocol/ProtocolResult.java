@@ -16,6 +16,7 @@ public final class ProtocolResult {
 
     public record CommitMessage(String subject, String body, String trailer) {}
 
+    /** {@code commit} is null when the result is to have none. */
     public static Map<String, Object> of(Workspace workspace, Outcome outcome, CommitMessage commit) {
         Map<String, Object> result = new LinkedHashMap<>();
         switch (outcome) {
@@ -38,11 +39,13 @@ public final class ProtocolResult {
                     warnings.add(map);
                 }
                 result.put("warnings", warnings);
-                Map<String, Object> commitMap = new LinkedHashMap<>();
-                commitMap.put("subject", commit.subject());
-                commitMap.put("body", commit.body());
-                commitMap.put("trailer", commit.trailer());
-                result.put("commit", commitMap);
+                if (commit != null) {
+                    Map<String, Object> commitMap = new LinkedHashMap<>();
+                    commitMap.put("subject", commit.subject());
+                    commitMap.put("body", commit.body());
+                    commitMap.put("trailer", commit.trailer());
+                    result.put("commit", commitMap);
+                }
             }
             case Outcome.Refused refused -> {
                 Refusal reason = refused.reason();

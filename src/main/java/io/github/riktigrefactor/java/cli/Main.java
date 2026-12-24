@@ -271,7 +271,7 @@ public final class Main {
         }
         boolean json = flags.containsKey("--json");
         if (json) {
-            out.println(Json.write(result.toProtocol()));
+            out.println(Json.write(result.toProtocol(flags.containsKey("--commit-message"))));
         }
         if (result.outcome() instanceof Outcome.Refused refused) {
             if (!json) {

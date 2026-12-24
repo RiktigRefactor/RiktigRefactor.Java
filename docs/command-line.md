@@ -64,7 +64,7 @@ Positions are 1-based, and columns count Unicode scalar values.
 
 - `--apply` writes the changes to disk. It writes nothing, and exits with 2, when a file cannot be written, changed since it was read, or goes through a link to a file outside the workspace.
 - `--json` prints the result using the shared protocol, without the diff.
-- `--commit-message` prints a suggested commit message in Arlo's Commit Notation.
+- `--commit-message` prints a suggested commit message in Arlo's Commit Notation; with `--json`, it is the result's `commit`, which is left out otherwise.
 - `--selection-pattern REGEX` checks the location against the code you mean to change, and can replace `--at` and `--range` (see below).
 
 An option that a command does not take is a usage error.

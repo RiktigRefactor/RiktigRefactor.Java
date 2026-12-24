@@ -48,9 +48,9 @@ public final class Refactorings {
             return CommitMessages.of(target);
         }
 
-        /** The protocol's result document. */
-        public Map<String, Object> toProtocol() {
-            CommitMessage commit = outcome instanceof Outcome.Success ? commitMessage() : null;
+        /** The protocol's result document; a success has its {@code commit} only when that is asked for. */
+        public Map<String, Object> toProtocol(boolean withCommitMessage) {
+            CommitMessage commit = withCommitMessage && outcome instanceof Outcome.Success ? commitMessage() : null;
             return ProtocolResult.of(workspace, outcome, commit);
         }
 
