@@ -213,6 +213,10 @@ final class ProjectFiles {
 
     /** Whether a build file asks for a version of a library that can be another one tomorrow. */
     boolean namesAVersionThatCanMove() throws IOException {
+        return someBuildFileMatches(VERSION_THAT_CAN_MOVE);
+    }
+
+    boolean someBuildFileMatches(Pattern pattern) throws IOException {
         for (Path file : files) {
             String name = file.getFileName().toString();
             boolean isBuildFile = "pom.xml".equals(name)
@@ -221,8 +225,7 @@ final class ProjectFiles {
                     || name.endsWith(".versions.toml")
                     || "gradle.properties".equals(name);
             if (isBuildFile
-                    && VERSION_THAT_CAN_MOVE
-                            .matcher(new String(
+                    && pattern.matcher(new String(
                                     Files.readAllBytes(directory.resolve(file)), StandardCharsets.ISO_8859_1))
                             .find()) {
                 return true;

@@ -184,6 +184,22 @@ class BuiltWorkspaceTests {
         assertEquals("v1", builtFile("describe.txt").strip());
     }
 
+    @Test
+    void aCommitMattersOnlyToABuildThatReadsIt() throws IOException, InputException {
+        for (String sample : List.of("maven-single", "maven-git")) {
+            copy(sample);
+            Git.initialize(project);
+            rename("src/main/java/shop/Order.java", "int (total)", "sum");
+            long builds = builds();
+
+            Git.run(project, "commit", "--quiet", "--allow-empty", "--message=Second");
+            rename("src/main/java/shop/Order.java", "int (total)", "sum");
+            rename("src/main/java/shop/Order.java", "int (total)", "sum");
+
+            assertEquals(sample.equals("maven-git") ? builds + 1 : builds, builds(), sample);
+        }
+    }
+
     private String builtFile(String name) throws IOException {
         try (var files = Files.walk(directory.resolve("cache"))) {
             return Files.readString(files.filter(file -> file.endsWith(Path.of("target", name)))

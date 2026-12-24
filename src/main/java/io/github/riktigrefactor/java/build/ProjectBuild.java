@@ -46,6 +46,14 @@ final class ProjectBuild implements AutoCloseable {
     /** The variable that names another directory to keep builds in. */
     static final String CACHE_VARIABLE = "RIKTIG_CACHE_DIR";
 
+    private static final Pattern PLUGIN_THAT_READS_GIT =
+            Pattern.compile("(?<![a-z])j?git(?!hub|lab|ter|ee|book)|buildnumber", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern READS_GIT = Pattern.compile(
+            ">\\s*git\\s*<|['\"]git['\" ]|\\bgit (?:describe|rev-parse|rev-list|log|show|tag)|jgit|\\.git/|\\.git['\"]"
+                    + "|git-?(?:version|properties|commit)|grgit|axion|reckon|nebula\\.release|versioning",
+            Pattern.CASE_INSENSITIVE);
+
     private static final String MANIFEST = "manifest.json";
     private static final int KEPT_BUILDS = 3;
     /** A file lock is for the whole process, so threads need another one. */
@@ -320,6 +328,10 @@ final class ProjectBuild implements AutoCloseable {
         if (javaFiles != null && !javaFiles.equals(files.hashOfJavaFiles())) {
             return null;
         }
+        Object commit = written.get("commit");
+        if (commit != null && !commit.equals(commitAndTags(top))) {
+            return null;
+        }
         for (var library : ((Map<?, ?>) written.get("libraries")).entrySet()) {
             if (!library.getValue().equals(stamp(Path.of((String) library.getKey())))) {
                 return null;
@@ -574,8 +586,62 @@ final class ProjectBuild implements AutoCloseable {
         Map<String, Object> manifest = new LinkedHashMap<>();
         manifest.put("key", key);
         manifest.put("javaFiles", dependsOnJavaFiles ? files.hashOfJavaFiles() : null);
+        manifest.put("commit", canReadTheCommit(files, lookups) ? commitAndTags(top) : null);
         manifest.put("libraries", libraries);
         Files.writeString(entry.resolve(MANIFEST), Json.write(manifest));
+    }
+
+    /**
+     * Whether what the build compiles can have the commit or a tag in it. Which git data a build reads can't be seen,
+     * so this tells it from the plugins that Maven looked up, the build files, and the code that the build wrote.
+     */
+    private boolean canReadTheCommit(ProjectFiles files, Set<String> lookups) throws IOException {
+        if (lookups.stream().anyMatch(lookup -> PLUGIN_THAT_READS_GIT.matcher(lookup).find())
+                || files.someBuildFileMatches(READS_GIT)) {
+            return true;
+        }
+        String commit = commitAndTags(top);
+        String abbreviated = commit.substring(0, Math.min(7, commit.length()));
+        for (Recording recording : recordings) {
+            for (String name : recording.files()) {
+                Path file = recording.directory().resolve(name).normalize();
+                boolean isWritten =
+                        file.startsWith(copy()) && !givenFiles.contains(copy().relativize(file));
+                if (isWritten
+                        && !abbreviated.isEmpty()
+                        && Files.isRegularFile(file)
+                        && new String(Files.readAllBytes(file), StandardCharsets.UTF_8).contains(abbreviated)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The commit, the branch and the tags, or nothing without git. */
+    private static String commitAndTags(Path top) throws IOException {
+        if (!Files.exists(top.resolve(".git"))) {
+            return "";
+        }
+        StringBuilder all = new StringBuilder();
+        for (List<String> command : List.of(
+                List.of("git", "rev-parse", "--verify", "--quiet", "HEAD"),
+                List.of("git", "symbolic-ref", "--quiet", "HEAD"),
+                List.of("git", "for-each-ref", "refs/tags"))) {
+            ProcessBuilder builder = new ProcessBuilder(command)
+                    .directory(top.toFile())
+                    .redirectError(ProcessBuilder.Redirect.DISCARD);
+            builder.environment().put("GIT_OPTIONAL_LOCKS", "0");
+            try {
+                Process git = builder.start();
+                git.getOutputStream().close();
+                all.append(new String(git.getInputStream().readAllBytes(), StandardCharsets.UTF_8))
+                        .append('\n');
+            } catch (IOException noGit) {
+                return "";
+            }
+        }
+        return all.toString();
     }
 
     private static String stamp(Path file) {
