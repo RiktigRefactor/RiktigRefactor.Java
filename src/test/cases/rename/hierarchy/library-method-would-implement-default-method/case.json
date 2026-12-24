@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "size"
+  },
+  "refuse": "overriding-would-change",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §8.4.8.1 Overriding (by Instance Methods)",
+    "Java §9.4.1 Inheritance and Overriding"
+  ]
+}

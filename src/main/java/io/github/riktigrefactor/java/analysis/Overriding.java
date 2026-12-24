@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.analysis;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -40,12 +41,15 @@ public final class Overriding {
         Set<String> result = new TreeSet<>();
         for (TypeElement type : sourceTypes.all) {
             Set<TypeElement> supertypes = sourceTypes.supertypes(type);
+            // An inherited library method can implement a method of an interface in the workspace.
+            List<TypeElement> supertypesInSource =
+                    supertypes.stream().filter(sourceTypes::isInSource).toList();
             for (Element member : compilation.elements.getAllMembers(type)) {
-                if (member.getKind() != ElementKind.METHOD || !sourceTypes.isInSource(member)) {
+                if (member.getKind() != ElementKind.METHOD) {
                     continue;
                 }
                 ExecutableElement method = (ExecutableElement) member;
-                for (TypeElement supertype : supertypes) {
+                for (TypeElement supertype : sourceTypes.isInSource(member) ? supertypes : supertypesInSource) {
                     for (ExecutableElement overridden : SourceTypes.methodsNamed(supertype, method.getSimpleName())) {
                         if (overridden != method && compilation.elements.overrides(method, overridden, type)) {
                             result.add("in " + bindings.elementKey(type) + ", " + bindings.elementKey(method)
