@@ -96,7 +96,8 @@ public final class Libraries {
             "org.mvel2.MVEL",
             "org.apache.commons.jexl3.JexlEngine");
 
-    private static final Pattern ACCESSOR = Pattern.compile("(?:get|set|is|has|with|add)\\p{Lu}.*");
+    private static final Pattern ACCESSOR_THAT_READS = Pattern.compile("(?:get|is|has)\\p{Lu}.*");
+    private static final Pattern ACCESSOR_THAT_WRITES = Pattern.compile("(?:set|with|add)\\p{Lu}.*");
 
     private static final Set<String> MODULES_OF_THE_PLATFORM = platformModules();
 
@@ -206,7 +207,14 @@ public final class Libraries {
     }
 
     private static boolean isAccessor(Element member, CharSequence name) {
-        return member.getKind() == ElementKind.METHOD && ACCESSOR.matcher(name).matches();
+        if (!(member instanceof ExecutableElement method) || member.getKind() != ElementKind.METHOD) {
+            return false;
+        }
+        // A static one is given its object, and could become one without that parameter.
+        int parameters = method.getParameters().size();
+        int most = Support.isStatic(method) ? 1 : 0;
+        return parameters <= most && ACCESSOR_THAT_READS.matcher(name).matches()
+                || parameters <= most + 1 && ACCESSOR_THAT_WRITES.matcher(name).matches();
     }
 
     private static String useOfParameter(Compilation compilation, Element parameter) {
