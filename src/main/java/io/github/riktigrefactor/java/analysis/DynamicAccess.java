@@ -39,9 +39,7 @@ public final class DynamicAccess {
             "findVarHandle",
             "findStaticVarHandle",
             "findClass",
-            "newUpdater",
-            "getProperty",
-            "create");
+            "newUpdater");
 
     private DynamicAccess() {}
 
