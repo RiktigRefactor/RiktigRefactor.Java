@@ -303,7 +303,7 @@ public final class Main {
             flags.addAll(Set.of(
                     "--keep-at", "--keep-file", "--keep-selection-pattern", "--duplicate-at", "--duplicate-file"));
         }
-        if (refactoring.options().stream().anyMatch(o -> o.name().equals(Refactoring.ADDITIONAL_OCCURRENCES))) {
+        if (refactoring.options().stream().anyMatch(o -> Refactoring.ADDITIONAL_OCCURRENCES.equals(o.name()))) {
             flags.addAll(Set.of(ALSO, ALSO_SELECTION_PATTERN));
         }
         if (refactoring == Refactoring.EXTRACT_VARIABLE) {
