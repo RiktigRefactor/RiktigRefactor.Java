@@ -305,6 +305,16 @@ public final class InlineFunction {
                             callStart);
                 }
             }
+            TreePath returnedPath = new TreePath(new TreePath(methodPath, finalReturn), returned);
+            if (!naive
+                    && Expressions.isConstant(compilation, returnedPath)
+                    && Expressions.wouldFormAConstant(compilation, callPath, null)) {
+                return refuse(
+                        RefusalCodes.CONSTANT_EXPRESSION,
+                        "With the returned value in the call's place, an expression here would be a compile-time constant, which can change conversions and the identity of strings.",
+                        file,
+                        callStart);
+            }
             String returnedText = reindent(
                     methodText.substring(
                             (int) compilation.start(methodUnit, returned), (int) compilation.end(methodUnit, returned)),

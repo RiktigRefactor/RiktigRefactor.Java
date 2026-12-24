@@ -16,6 +16,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
@@ -140,6 +141,17 @@ public final class InlineVariable {
         }.scan(new TreePath(unit), null);
         if (uses.isEmpty()) {
             return refuse(RefusalCodes.NO_USES, "The variable is never used.", file, declarationStart);
+        }
+        if (!naive && variable.getConstantValue() == null && Expressions.isConstant(compilation, initializer)) {
+            for (TreePath use : uses) {
+                if (Expressions.wouldFormAConstant(compilation, use, variable)) {
+                    return refuse(
+                            RefusalCodes.CONSTANT_EXPRESSION,
+                            "With the value in the variable's place, an expression here would be a compile-time constant, which can change conversions and the identity of strings.",
+                            file,
+                            compilation.start(unit, use.getLeaf()));
+                }
+            }
         }
         int initializerStart = (int) compilation.start(unit, declaration.getInitializer());
         int initializerEnd = (int) compilation.end(unit, declaration.getInitializer());

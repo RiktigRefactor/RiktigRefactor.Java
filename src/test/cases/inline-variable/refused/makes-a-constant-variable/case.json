@@ -1,0 +1,10 @@
+{
+  "options": {},
+  "refuse": "constant-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §4.12.4 final Variables",
+    "Java §15.29 Constant Expressions",
+    "Java §3.10.5 String Literals"
+  ]
+}

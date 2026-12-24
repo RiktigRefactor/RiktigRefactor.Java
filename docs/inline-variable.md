@@ -21,11 +21,11 @@ It refuses, for example, when:
 - the variable is assigned more than once, or has no initializer;
 - the initializer is a method call, object creation, field access, array access, cast, conditional, lambda, `null`, or any expression with an effect or that can throw, including `/` and `%`;
 - the variable's type differs from the initializer's type (`byte b = 1;`), because uses would convert differently;
+- with the value in its place, a string expression or the initializer of a `final` variable would become a compile-time constant (`int one = 1; String s = "a" + one;`), which changes the identity of strings;
 - the variable is never used;
 - the declaration declares several variables, is not directly in a block (such as a `for` initializer), or has a comment inside it;
 - the cursor is on something that is not a local variable (fields and parameters are not supported).
 
 Not supported: inlining a field or a parameter, inlining only some uses, and inlining a variable whose initializer has effects when it is used exactly once.
-A string initializer used inside a string concatenation is currently refused with `binding-would-change`.
 
 After inlining, the tool compiles the result and checks that every name binds as before and every expression keeps its type.

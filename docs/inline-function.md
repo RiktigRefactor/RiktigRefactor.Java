@@ -24,6 +24,7 @@ It refuses, for example, when:
 - the method is not static, is generic, has varargs, or has no body in the workspace;
 - the body returns before its end, creates a lambda, a method reference, or a class, declares a class, or contains a text block;
 - the returned expression's type differs from the method's return type, or it is a lambda, a method reference, a conditional, or a `switch` expression;
+- with the returned value in the call's place, a string expression or the initializer of a `final` variable would become a compile-time constant;
 - a parameter or local of the body has a name the calling method already uses;
 - the body uses a name of its own class that is not visible, or might mean something else, at the call (such as a private field when the call is in another class);
 - the call is qualified by an expression rather than a type;
