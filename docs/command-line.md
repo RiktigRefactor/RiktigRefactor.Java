@@ -9,6 +9,7 @@ To build it from source instead, run `./mvnw package -DskipTests`, which puts th
 
 Every refactoring is experimental, so each command needs `--experimental`; without it the tool refuses with `experimental-refactoring`, before reading the workspace.
 `rename` refuses when a string may be used to look the old or new name up by reflection, unless you pass `--allow-dynamic-access`.
+What a framework or library expects by name, such as a field that Jackson maps, is not checked; a renamed declaration that has an annotation of a library gets the warning `dynamic-access`.
 A refactoring that drops a comment succeeds with the warning `comment-lost`.
 One that renames, removes, moves or re-signs what code outside the workspace could be using succeeds with the warning `visible-outside-workspace`.
 
@@ -205,13 +206,18 @@ It records what the build passes to the JDK's compiler: source files (generated 
   Hooks, credentials and settings of plugins are not copied, and a build can still push to a remote.
   The copy has no git data when git is not on the path, or when it is of a kind that the tool can't copy, such as a linked worktree with reftable references.
 - A build can still change the project when something gives it the project's absolute path: a build script, an environment variable such as `MAVEN_OPTS`, your own Maven, Gradle or git settings, or a link to a directory outside the project.
-- The build gets no input, and its output goes to a file.
+- The tool says on stderr when it starts a build, and where its output goes. The build gets no input.
+- A build that takes longer than 20 minutes is stopped, or the number of minutes that the environment variable `RIKTIG_BUILD_MINUTES` gives.
+  Processes that a build leaves running are stopped too.
+- The build runs on the Java that Maven or Gradle finds: that of `JAVA_HOME`, or else the `java` on the path.
+- A build file that names something outside the directory that is copied, such as a parent POM or an included build beside it, is refused.
 - When the build fails, such as without the network that it needs, the refusal says what it said.
 
 The copy and its results are kept in the user's cache directory (`~/.cache/riktig-java`, `~/Library/Caches/riktig-java` or `%LOCALAPPDATA%\riktig-java`), or in the directory that `RIKTIG_CACHE_DIR` names.
-They are used again until any file but a `.java` file, the list of `.java` files, a `module-info.java`, a library, the environment, or the settings of Maven or Gradle changes.
+They are used again until any file but a `.java` file, the list of `.java` files, a `module-info.java`, a library, a plugin or POM that Maven read from its local repository, the environment, or the settings of Maven or Gradle changes.
+Variables that only identify a terminal or a call, such as a session id, don't count.
 When the build generates code, runs annotation processors, or compiles another language too, a change of any `.java` file makes it run again as well.
-A build that uses a `SNAPSHOT` or a version such as `1.+` runs every time, because the next one could use another library.
+A build that looks up a `SNAPSHOT` (also as a parent, BOM or plugin) or a version such as `1.+` runs every time, because the next one could use another library.
 
 ### What the build compiles apart
 

@@ -215,20 +215,16 @@ public final class Rename {
             }
         }
         for (Element renamed : targets) {
-            String use = Libraries.use(compilation, renamed, newName);
-            if (use == null) {
-                continue;
-            }
-            if (!allowDynamicAccess) {
-                return Outcome.refuse(
-                        RefusalCodes.DYNAMIC_ACCESS,
-                        use + " The rename would affect that.",
+            String annotation = Libraries.annotationThatCanFind(compilation, renamed);
+            if (annotation != null) {
+                warnings.add(new Warning(
+                        WarningCodes.DYNAMIC_ACCESS,
+                        "The framework that reads the annotation @" + annotation + " may use the name '" + oldName
+                                + "', which is now '" + newName + "'.",
                         file,
                         at.start(),
-                        at.end(),
-                        "Pass allowDynamicAccess (--allow-dynamic-access) to rename anyway.");
+                        at.end()));
             }
-            warnings.add(new Warning(WarningCodes.DYNAMIC_ACCESS, use, file, at.start(), at.end()));
         }
         warnings.addAll(OutsideVisibility.warnings(compilation, targets, "which is now named '" + newName + "'."));
         return Results.success(compilation, edits, warnings);

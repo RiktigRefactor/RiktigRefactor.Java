@@ -196,7 +196,7 @@ public final class MoveStaticMember {
             return Outcome.refuse(
                     RefusalCodes.TARGET_NOT_SUPPORTED, "The target is a local or anonymous class.", sourceFile, at, at);
         }
-        Outcome role = Roles.refusalToChange(compilation, member, sourceFile, at);
+        Outcome role = Roles.refusalToChange(member, sourceFile, at);
         if (role != null) {
             return role;
         }

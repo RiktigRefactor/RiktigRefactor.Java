@@ -22,8 +22,8 @@ import javax.lang.model.element.VariableElement;
 
 /**
  * Code that reaches a declaration by spelling its name in a string: an argument of one of the JDK's lookups by name, or
- * of an annotation, which a framework can resolve, or of any method of a library. This is the one table of such lookups,
- * for every refactoring. Names computed at run time are not detected.
+ * of an annotation that no library declares. This is the one table of such lookups, for every refactoring. Names computed at
+ * run time are not detected, and neither are those in strings that a library gets.
  */
 public final class DynamicAccess {
     private static final Set<String> REFLECTIVE_METHODS = Set.of(
@@ -58,23 +58,6 @@ public final class DynamicAccess {
             "java.io.ObjectOutputStream.PutField",
             "java.io.ObjectStreamField");
 
-    /** Libraries whose strings are messages, not names. */
-    private static final List<String> LIBRARIES_THAT_PRINT = List.of(
-            "org.slf4j.",
-            "org.apache.logging.",
-            "org.apache.log4j.",
-            "org.apache.commons.logging.",
-            "ch.qos.logback.",
-            "org.junit.",
-            "junit.framework.",
-            "com.google.common.base.Preconditions",
-            "com.google.common.truth.");
-
-    /** Libraries whose strings can be queries or expressions that have names in them. */
-    private static final Pattern LIBRARIES_THAT_EVALUATE =
-            Pattern.compile("(?:javax|jakarta)\\.(?:persistence|jdo|el)\\..*|org\\.(?:hibernate|springframework|mybatis"
-                    + "|jdbi|mvel2|eclipse\\.persistence)\\..*|ognl\\..*|io\\.quarkus\\..*|com\\.jayway\\..*");
-
     private static final Pattern ACCESSOR = Pattern.compile("(?:get|set|is)(\\p{Lu}.*)");
 
     private DynamicAccess() {}
@@ -99,22 +82,6 @@ public final class DynamicAccess {
                 }
             }
             return qualifiedNameIn(text);
-        }
-
-        /** A name that is a word in the text, such as in a query. */
-        private String usedIn(String text) {
-            for (String name : simple) {
-                Matcher accessor = ACCESSOR.matcher(name);
-                String property = accessor.matches() ? "|" + Pattern.quote(accessor.group(1)) : "";
-                if (Pattern.compile(
-                                "(?<![\\w$])(?:" + Pattern.quote(name) + property + ")(?![\\w$])",
-                                Pattern.CASE_INSENSITIVE)
-                        .matcher(text)
-                        .find()) {
-                    return name;
-                }
-            }
-            return qualified.stream().filter(text::contains).findFirst().orElse(null);
         }
 
         /** The full name that the text is, or starts with, also as the name of an array class. */
@@ -145,10 +112,7 @@ public final class DynamicAccess {
                 public Void visitMethodInvocation(MethodInvocationTree call, Void unused) {
                     Element method = compilation.trees.getElement(getCurrentPath());
                     if (isReflective(method)) {
-                        call.getArguments().forEach(argument -> find(argument, takesNames(method), false));
-                    } else if (mayTakeNames(compilation, method)) {
-                        boolean evaluates = evaluates(method);
-                        call.getArguments().forEach(argument -> find(argument, true, evaluates));
+                        call.getArguments().forEach(argument -> find(argument, takesNames(method)));
                     }
                     return super.visitMethodInvocation(call, unused);
                 }
@@ -157,10 +121,7 @@ public final class DynamicAccess {
                 public Void visitNewClass(NewClassTree creation, Void unused) {
                     Element constructor = compilation.trees.getElement(getCurrentPath());
                     if (constructor != null && takesNames(constructor)) {
-                        creation.getArguments().forEach(argument -> find(argument, true, false));
-                    } else if (mayTakeNames(compilation, constructor)) {
-                        boolean evaluates = evaluates(constructor);
-                        creation.getArguments().forEach(argument -> find(argument, true, evaluates));
+                        creation.getArguments().forEach(argument -> find(argument, true));
                     }
                     return super.visitNewClass(creation, unused);
                 }
@@ -169,14 +130,15 @@ public final class DynamicAccess {
                 public Void visitAnnotation(AnnotationTree annotation, Void unused) {
                     Element type = compilation.trees.getElement(
                             new TreePath(getCurrentPath(), annotation.getAnnotationType()));
-                    if (type != null && !type.toString().startsWith("java.lang.")) {
-                        boolean isOfALibrary = Libraries.isOfALibrary(compilation, type);
-                        annotation.getArguments().forEach(argument -> find(argument, isOfALibrary, isOfALibrary));
+                    if (type != null
+                            && !type.toString().startsWith("java.lang.")
+                            && !Libraries.isOfALibrary(compilation, type)) {
+                        annotation.getArguments().forEach(argument -> find(argument, false));
                     }
                     return super.visitAnnotation(annotation, unused);
                 }
 
-                private void find(ExpressionTree argument, boolean mayBeAProperty, boolean mayBeAnExpression) {
+                private void find(ExpressionTree argument, boolean mayBeAProperty) {
                     new TreeScanner<Void, Void>() {
                         @Override
                         public Void scan(Tree tree, Void unused) {
@@ -191,9 +153,6 @@ public final class DynamicAccess {
                                             : null;
                             if (value instanceof String text) {
                                 String name = names.spelledBy(text, mayBeAProperty);
-                                if (name == null && mayBeAnExpression) {
-                                    name = names.usedIn(text);
-                                }
                                 if (name != null) {
                                     uses.add(new Use(
                                             entry.getKey(),
@@ -210,21 +169,6 @@ public final class DynamicAccess {
             }.scan(new TreePath(unit), null);
         }
         return uses;
-    }
-
-    /** Any library may look a declaration up by a name that it is given, unless it is known not to. */
-    private static boolean mayTakeNames(Compilation compilation, Element method) {
-        if (method == null || !Libraries.isOfALibrary(compilation, method)) {
-            return false;
-        }
-        String owner = method.getEnclosingElement().toString();
-        return LIBRARIES_THAT_PRINT.stream().noneMatch(owner::startsWith);
-    }
-
-    private static boolean evaluates(Element method) {
-        return LIBRARIES_THAT_EVALUATE
-                .matcher(method.getEnclosingElement().toString())
-                .matches();
     }
 
     private static boolean isReflective(Element method) {

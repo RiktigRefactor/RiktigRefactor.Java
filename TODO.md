@@ -19,5 +19,4 @@
   - Find what makes an annotation processor's output depend on a change, instead of building again after every change of Java code.
   - Rename a type that a `module-info.java` names when the build compiles several parts: it is refused, because the program that a refactoring works on has no module declarations.
   - A directory without a build file whose subdirectories have one is still compiled as a plain directory; decide whether to refuse it.
-  - The data mappers and template engines that `Libraries` knows are a list; a library that is not in it can also find fields and accessors by their names.
   - Speed: a request compiles each part that it can matter to twice.

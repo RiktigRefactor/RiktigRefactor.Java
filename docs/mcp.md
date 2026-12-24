@@ -36,7 +36,9 @@ Every location needs a `selectionPattern`.
 
 Opening a workspace runs its Maven or Gradle build, also for a preview.
 A build runs code that the project and its plugins choose, with your permissions, so use the tool only on code that you would build.
-The build's output goes to a file and it gets no input, so it does not disturb the protocol; the first call on a workspace takes as long as its build (see [the workspace](command-line.md#the-workspace)).
+The build's output goes to a file and it gets no input, so it does not disturb the protocol; the first call on a workspace takes as long as its build, for which the server waits up to 20 minutes (see [the workspace](command-line.md#the-workspace)).
+Calls are carried out one at a time, so others wait for the build; the server answers requests such as `ping` and `tools/list` meanwhile.
+Some clients give up on a call sooner than that; when the build has ended, the same call answers fast.
 
 ```json
 {

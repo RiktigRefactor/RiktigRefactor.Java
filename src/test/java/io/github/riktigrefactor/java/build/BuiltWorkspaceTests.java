@@ -345,27 +345,28 @@ class BuiltWorkspaceTests {
     }
 
     @Test
-    void aFrameworkMayFindAnAnnotatedMethodByItsName() throws IOException, InputException {
-        copy("maven-single");
-
-        assertEquals(
-                "dynamic-access",
-                refusal(rename("src/test/java/shop/OrderTest.java", "void (multiplies)", "works"))
-                        .code());
-    }
-
-    @Test
-    void aLibraryMapsFieldsByTheirNames() throws IOException, InputException {
+    void namesThatAFrameworkExpectsAreNoReasonToRefuse() throws IOException, InputException {
         copy("maven-module");
         replace(
                 "src/main/java/shop/Price.java",
                 "    static int doubled",
-                "    private int cents;\n\n    int cents() {\n        return cents;\n    }\n\n    static int doubled");
+                "    private int cents;\n\n    @com.google.gson.annotations.Expose\n    private int pounds;\n\n"
+                        + "    int cents() {\n        return cents + pounds;\n    }\n\n    static int doubled");
 
+        assertEquals(List.of(), warnings(rename("src/main/java/shop/Price.java", "int (cents);", "pennies")));
         assertEquals(
-                "dynamic-access",
-                refusal(rename("src/main/java/shop/Price.java", "int (cents);", "pennies"))
-                        .code());
+                List.of("dynamic-access"),
+                warnings(rename("src/main/java/shop/Price.java", "int (pounds);", "quids")));
+        assertEquals(
+                List.of(), warnings(rename("src/test/java/shop/PriceTest.java", "@Test\\s+void (\\w+)", "works")));
+    }
+
+    private static List<String> warnings(Refactorings.Result result) {
+        if (result.outcome() instanceof Outcome.Refused refused) {
+            throw new AssertionError(refused.reason().toString());
+        }
+        return ((Outcome.Success) result.outcome())
+                .warnings().stream().map(Warning::code).toList();
     }
 
     @Test
