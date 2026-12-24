@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "sum"
+  },
+  "refuse": "serial-version-would-change",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §8.1.5 Superinterfaces"
+  ],
+  "notes": "Without a serialVersionUID, the serialization runtime computes one from the member names, so data written before the rename could no longer be read."
+}

@@ -1,5 +1,10 @@
 package io.github.riktigrefactor.java.movestatic;
 
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.analysis.Roles;
+import java.util.Set;
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
@@ -169,7 +174,10 @@ public final class MoveStaticMember {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(
+                compilation,
+                edits,
+                OutsideVisibility.warnings(compilation, List.of(member), "which has moved to " + target.getQualifiedName() + "."));
     }
 
     private Outcome check(TreePath path) {
@@ -187,9 +195,13 @@ public final class MoveStaticMember {
             return Outcome.refuse(
                     RefusalCodes.TARGET_NOT_SUPPORTED, "The target is a local or anonymous class.", sourceFile, at, at);
         }
-        if (member instanceof ExecutableElement method && isMain(method)) {
-            return Outcome.refuse(
-                    RefusalCodes.ENTRY_POINT, "'main' is found by name in its class.", sourceFile, at, at);
+        Outcome role = Roles.refusalToChange(member, sourceFile, at);
+        if (role != null) {
+            return role;
+        }
+        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(member.getSimpleName().toString()));
+        if (dynamicAccess != null) {
+            return dynamicAccess;
         }
         if (member.getModifiers().contains(Modifier.SYNCHRONIZED)
                 || member.getModifiers().contains(Modifier.NATIVE)) {
@@ -251,10 +263,6 @@ public final class MoveStaticMember {
             }
         }
         return null;
-    }
-
-    private static boolean isMain(ExecutableElement method) {
-        return method.getSimpleName().contentEquals("main");
     }
 
     /** Every reference names the target; static imports of the member import it from the target. */

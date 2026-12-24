@@ -1,0 +1,10 @@
+{
+  "options": {
+    "target": "Program.Target"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a715.12 Method Invocation Expressions"
+  ]
+}

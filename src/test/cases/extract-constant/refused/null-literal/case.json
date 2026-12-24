@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "NOTHING"
+    "newName": "NOTHING"
   },
   "refuse": "type-not-nameable",
   "spec": [

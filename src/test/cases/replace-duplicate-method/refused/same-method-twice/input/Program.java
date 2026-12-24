@@ -1,5 +1,5 @@
 public class Program {
-    static int /*|*/twice(int value) {
+    static int /*|*//*keep:|*/twice(int value) {
         return value * 2;
     }
 

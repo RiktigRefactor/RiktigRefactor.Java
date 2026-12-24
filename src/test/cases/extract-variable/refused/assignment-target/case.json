@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "target"
+    "newName": "target"
   },
   "refuse": "selection-is-variable",
   "spec": [

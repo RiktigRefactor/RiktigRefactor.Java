@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "OFFSET"
+    "newName": "OFFSET"
   },
   "spec": [
     "Java §3.10 Literals",

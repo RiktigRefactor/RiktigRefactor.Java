@@ -1,7 +1,0 @@
-{
-  "options": {},
-  "spec": [
-    "Java §14.4 Local Variable Declarations"
-  ],
-  "refuse": "comment-would-be-lost"
-}

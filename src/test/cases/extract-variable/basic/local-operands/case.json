@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "subtotal"
+    "newName": "subtotal"
   },
   "spec": [
     "Java §15.17 Multiplicative Operators"

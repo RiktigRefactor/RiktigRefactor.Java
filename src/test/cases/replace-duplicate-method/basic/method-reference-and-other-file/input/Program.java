@@ -1,11 +1,11 @@
 import java.util.List;
 
 public class Program {
-    static String /*|*/shout(String text) {
+    static String /*keep:|*/shout(String text) {
         return text.toUpperCase() + "!";
     }
 
-    static String yell(String text) {
+    static String /*|*/yell(String text) {
         return text.toUpperCase() + "!";
     }
 

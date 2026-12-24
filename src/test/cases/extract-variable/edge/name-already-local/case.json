@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "base"
+    "newName": "base"
   },
   "refuse": "conflicting-declaration",
   "naiveShouldFail": true,

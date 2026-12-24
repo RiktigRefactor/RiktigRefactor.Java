@@ -1,11 +1,11 @@
 public class Program {
-    static int /*|*/field = 0;
+    static int /*keep:|*/field = 0;
 
     static int twice(int value) {
         return value * 2;
     }
 
-    static int doubled(int value) {
+    static int /*|*/doubled(int value) {
         return value * 2;
     }
 

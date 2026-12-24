@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "doubled"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a715.28 Constant Expressions"
+  ]
+}

@@ -85,6 +85,20 @@ public final class Verification {
                             edits.getFirst().start(),
                             edits.getFirst().start()));
         }
+        TypeElement reshaped = SerialVersion.changedBy(original, edited);
+        if (reshaped != null) {
+            return new Verification(
+                    edited,
+                    editsByFile,
+                    new Refusal(
+                            RefusalCodes.SERIAL_VERSION_WOULD_CHANGE,
+                            reshaped.getSimpleName()
+                                    + " is serializable and declares no serialVersionUID, so the change would give it another one, and data serialized before could no longer be read.",
+                            edits.getFirst().file(),
+                            edits.getFirst().start(),
+                            edits.getFirst().start(),
+                            "Declare serialVersionUID in the class first."));
+        }
         List<long[]> rewritten = new ArrayList<>();
         List<String> rewrittenFiles = new ArrayList<>();
         List<long[]> rewrittenInside = new ArrayList<>();

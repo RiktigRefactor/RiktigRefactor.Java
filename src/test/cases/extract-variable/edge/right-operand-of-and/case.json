@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "guarded"
+    "newName": "guarded"
   },
   "refuse": "evaluation-order",
   "naiveShouldFail": true,

@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "sum"
+    "newName": "sum"
   },
   "refuse": "constant-expression",
   "spec": [

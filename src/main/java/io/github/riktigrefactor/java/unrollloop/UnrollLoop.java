@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.unrollloop;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.BreakTree;
@@ -173,14 +174,6 @@ public final class UnrollLoop {
                         file,
                         start);
             }
-            String header = text.substring(start, (int) compilation.start(unit, body));
-            if (header.contains("//") || header.contains("/*")) {
-                return refuse(
-                        RefusalCodes.COMMENT_WOULD_BE_LOST,
-                        "A comment in the loop header would be deleted.",
-                        file,
-                        start);
-            }
             if (!(loop.getParentPath().getLeaf() instanceof BlockTree)
                     && !(loop.getParentPath().getLeaf() instanceof com.sun.source.tree.CaseTree)) {
                 return refuse(RefusalCodes.NO_STATEMENT_CONTEXT, "The loop is not directly in a block.", file, start);
@@ -253,7 +246,7 @@ public final class UnrollLoop {
                         start);
             }
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 
     /**

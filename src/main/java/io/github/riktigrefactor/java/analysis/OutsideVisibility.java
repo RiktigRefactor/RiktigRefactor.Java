@@ -1,0 +1,84 @@
+package io.github.riktigrefactor.java.analysis;
+
+import io.github.riktigrefactor.java.Warning;
+import io.github.riktigrefactor.java.WarningCodes;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ModuleElement;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.NestingKind;
+import javax.lang.model.element.PackageElement;
+import javax.lang.model.element.TypeElement;
+
+/**
+ * The warnings for declarations that are renamed, removed, moved, or given another signature, and that code outside the
+ * workspace could be using (correctness-and-refusal-principles.md#visible-outside-the-workspace).
+ */
+public final class OutsideVisibility {
+    private OutsideVisibility() {}
+
+    /**
+     * One warning for each declaration that outside code could use.
+     *
+     * @param whatOutsideCodeSees completes the sentence "Code outside the workspace could be using x, ...".
+     */
+    public static List<Warning> warnings(
+            Compilation compilation, Collection<? extends Element> declarations, String whatOutsideCodeSees) {
+        List<Warning> warnings = new ArrayList<>();
+        for (Element declaration : declarations) {
+            var path = compilation.trees.getPath(declaration);
+            if (path == null || !isVisible(compilation, declaration)) {
+                continue;
+            }
+            var unit = path.getCompilationUnit();
+            warnings.add(new Warning(
+                    WarningCodes.VISIBLE_OUTSIDE_WORKSPACE,
+                    "Code outside the workspace could be using '" + declaration.getSimpleName() + "', "
+                            + whatOutsideCodeSees,
+                    compilation.fileOfUnit.get(unit),
+                    (int) compilation.start(unit, path.getLeaf()),
+                    (int) compilation.end(unit, path.getLeaf())));
+        }
+        return warnings;
+    }
+
+    private static boolean isVisible(Compilation compilation, Element declaration) {
+        Element current = declaration;
+        while (!(current instanceof PackageElement)) {
+            boolean isType = current instanceof TypeElement;
+            if (current == null || isType && ((TypeElement) current).getNestingKind() == NestingKind.LOCAL) {
+                return false;
+            }
+            if (!current.getModifiers().contains(Modifier.PUBLIC)
+                    && !current.getModifiers().contains(Modifier.PROTECTED)) {
+                // A public subclass hands the public members of a hidden class to outside code.
+                return current != declaration && isInheritedByAPublicType(compilation, (TypeElement) current)
+                        && isExported(compilation, declaration);
+            }
+            current = current.getEnclosingElement();
+        }
+        return isExported(compilation, declaration);
+    }
+
+    private static boolean isInheritedByAPublicType(Compilation compilation, TypeElement hidden) {
+        SourceTypes sourceTypes = new SourceTypes(compilation);
+        return sourceTypes.all.stream()
+                .anyMatch(type -> type.getKind() != ElementKind.ANNOTATION_TYPE
+                        && type.getModifiers().contains(Modifier.PUBLIC)
+                        && sourceTypes.supertypes(type).contains(hidden));
+    }
+
+    private static boolean isExported(Compilation compilation, Element declaration) {
+        ModuleElement module = compilation.elements.getModuleOf(declaration);
+        if (module == null || module.isUnnamed()) {
+            return true;
+        }
+        PackageElement declarationPackage = compilation.elements.getPackageOf(declaration);
+        return module.getDirectives().stream()
+                .anyMatch(directive -> directive instanceof ModuleElement.ExportsDirective exports
+                        && exports.getPackage().equals(declarationPackage));
+    }
+}

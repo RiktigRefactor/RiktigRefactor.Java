@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.returnfromeachbranch;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CompilationUnitTree;
@@ -119,7 +120,7 @@ public final class ReturnFromEachBranch {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 
     private boolean isReplacedAssignment(io.github.riktigrefactor.java.analysis.Bindings.Binding old) {

@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "class"
+    "newName": "class"
   },
   "refuse": "invalid-identifier",
   "spec": [

@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "SIX"
+    "newName": "SIX"
   },
   "refuse": "constant-expression",
   "spec": [

@@ -21,7 +21,6 @@ import io.github.riktigrefactor.java.inlinevariable.InlineVariable;
 import io.github.riktigrefactor.java.introduceguardclause.IntroduceGuardClause;
 import io.github.riktigrefactor.java.makestatic.MakeMethodStatic;
 import io.github.riktigrefactor.java.movestatic.MoveStaticMember;
-import io.github.riktigrefactor.java.protocol.SourceText;
 import io.github.riktigrefactor.java.removedeadassignment.RemoveDeadAssignment;
 import io.github.riktigrefactor.java.removeunusedimport.RemoveUnusedImport;
 import io.github.riktigrefactor.java.rename.Rename;
@@ -73,7 +72,12 @@ class CaseTests {
                 String newName = testCase.options().path("newName").asString();
                 yield naive
                         ? Rename.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart(), newName)
-                        : Rename.run(testCase.input(), testCase.markedFile(), testCase.selectionStart(), newName);
+                        : Rename.run(
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                newName,
+                                testCase.options().path("allowDynamicAccess").asBoolean(false));
             }
             case "extract-iife" ->
                 naive
@@ -128,7 +132,7 @@ class CaseTests {
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart(), receiver);
             }
             case "extract-constant" -> {
-                String name = testCase.options().path("name").asString();
+                String name = testCase.options().path("newName").asString();
                 yield naive
                         ? ExtractConstant.runNaive(
                                 testCase.input(),
@@ -154,7 +158,7 @@ class CaseTests {
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : ReturnFromEachBranch.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "extract-variable" -> {
-                String name = testCase.options().path("name").asString();
+                String name = testCase.options().path("newName").asString();
                 yield naive
                         ? ExtractVariable.runNaive(
                                 testCase.input(),
@@ -198,26 +202,20 @@ class CaseTests {
                         ? InlineFunction.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : InlineFunction.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "replace-duplicate-method" -> {
-                String duplicateFile = testCase.options().path("duplicateFile").asString(testCase.markedFile());
-                String[] position =
-                        testCase.options().path("duplicateAt").asString().split(":");
-                int duplicateAt = SourceText.offset(
-                        testCase.input().get(duplicateFile),
-                        Integer.parseInt(position[0]),
-                        Integer.parseInt(position[1]));
+                Case.Location keep = testCase.keep();
                 yield naive
                         ? ReplaceDuplicateMethod.runNaive(
                                 testCase.input(),
+                                keep.file(),
+                                keep.offset(),
                                 testCase.markedFile(),
-                                testCase.selectionStart(),
-                                duplicateFile,
-                                duplicateAt)
+                                testCase.selectionStart())
                         : ReplaceDuplicateMethod.run(
                                 testCase.input(),
+                                keep.file(),
+                                keep.offset(),
                                 testCase.markedFile(),
-                                testCase.selectionStart(),
-                                duplicateFile,
-                                duplicateAt);
+                                testCase.selectionStart());
             }
             case "extract-object-from-arguments" -> {
                 List<String> grouped = new java.util.ArrayList<>();

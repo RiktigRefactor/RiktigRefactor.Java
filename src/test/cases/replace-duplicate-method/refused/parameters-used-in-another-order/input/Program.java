@@ -1,9 +1,9 @@
 public class Program {
-    static int /*|*/minus(int a, int b) {
+    static int /*keep:|*/minus(int a, int b) {
         return a - b;
     }
 
-    static int reverseMinus(int x, int y) {
+    static int /*|*/reverseMinus(int x, int y) {
         return y - x;
     }
 

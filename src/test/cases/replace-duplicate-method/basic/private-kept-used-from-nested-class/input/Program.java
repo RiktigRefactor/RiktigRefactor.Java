@@ -1,9 +1,9 @@
 public class Program {
-    private static int /*|*/negate(int value) {
+    private static int /*keep:|*/negate(int value) {
         return -value;
     }
 
-    private static int opposite(int value) {
+    private static int /*|*/opposite(int value) {
         return -value;
     }
 

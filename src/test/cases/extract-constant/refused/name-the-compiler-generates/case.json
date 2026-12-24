@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "$assertionsDisabled"
+    "newName": "$assertionsDisabled"
   },
   "refuse": "name-used-by-runtime",
   "naiveShouldFail": true,

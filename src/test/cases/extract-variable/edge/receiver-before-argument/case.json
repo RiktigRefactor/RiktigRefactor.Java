@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "argument"
+    "newName": "argument"
   },
   "refuse": "evaluation-order",
   "naiveShouldFail": true,

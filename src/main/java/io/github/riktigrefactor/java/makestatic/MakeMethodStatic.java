@@ -1,5 +1,10 @@
 package io.github.riktigrefactor.java.makestatic;
 
+import java.util.Set;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.analysis.Roles;
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
@@ -172,7 +177,10 @@ public final class MakeMethodStatic {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(
+                compilation,
+                edits,
+                OutsideVisibility.warnings(compilation, List.of(method), "which is now static and takes the receiver as a parameter."));
     }
 
     private Outcome checkDeclaration(long start) {
@@ -207,9 +215,13 @@ public final class MakeMethodStatic {
                     at,
                     at);
         }
-        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        Outcome signatureRefusal = Roles.refusalToChange(method, file, at);
         if (signatureRefusal != null) {
             return signatureRefusal;
+        }
+        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
+        if (dynamicAccess != null) {
+            return dynamicAccess;
         }
         Hierarchy.Result hierarchy = new Hierarchy(compilation).of(method);
         if (hierarchy.methods().size() > 1 || hierarchy.externalOverridden() != null) {

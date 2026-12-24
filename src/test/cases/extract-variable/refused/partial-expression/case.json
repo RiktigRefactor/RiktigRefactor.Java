@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "partial"
+    "newName": "partial"
   },
   "refuse": "invalid-selection",
   "spec": [

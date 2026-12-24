@@ -1,7 +1,4 @@
 {
-  "options": {
-    "duplicateAt": "6:9"
-  },
   "spec": [
     "Java §8.4.8 Inheritance, Overriding, and Hiding"
   ],

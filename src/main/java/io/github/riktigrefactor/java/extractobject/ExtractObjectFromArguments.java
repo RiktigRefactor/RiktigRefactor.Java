@@ -1,5 +1,10 @@
 package io.github.riktigrefactor.java.extractobject;
 
+import java.util.Set;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.analysis.Roles;
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionTree;
@@ -273,14 +278,6 @@ public final class ExtractObjectFromArguments {
                         ? (int) compilation.start(callUnit, arguments.get(first))
                         : (int) compilation.end(callUnit, arguments.get(first - 1));
                 int end = (int) compilation.end(callUnit, arguments.get(last));
-                if (!naive
-                        && callText.substring(start, end).replaceAll("\\s+", "").contains("//")) {
-                    return refuse(
-                            RefusalCodes.COMMENT_WOULD_BE_LOST,
-                            "A comment between grouped arguments would be deleted.",
-                            site.file(),
-                            start);
-                }
                 edits.add(new TextEdit(site.file(), start, end, r == 0 ? construction.toString() : ""));
             }
         }
@@ -317,7 +314,10 @@ public final class ExtractObjectFromArguments {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(
+                compilation,
+                edits,
+                OutsideVisibility.warnings(compilation, List.of(method), "which now takes a " + typeName + " in place of some parameters."));
     }
 
     /** Whether the call is written inside the class, where the nested record can be named without qualification. */
@@ -354,9 +354,13 @@ public final class ExtractObjectFromArguments {
             CompilationUnitTree unit,
             String typeName,
             String parameterName) {
-        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        Outcome signatureRefusal = Roles.refusalToChange(method, file, at);
         if (signatureRefusal != null) {
             return signatureRefusal;
+        }
+        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
+        if (dynamicAccess != null) {
+            return dynamicAccess;
         }
         if (method.isVarArgs()) {
             return refuse(RefusalCodes.INVALID_SELECTION, "The method has a varargs parameter.", file, at);
@@ -427,19 +431,6 @@ public final class ExtractObjectFromArguments {
                     "The name '" + parameterName + "' is already used in the method.",
                     file,
                     at);
-        }
-        for (int i = 0; i < indexes.size(); i++) {
-            int first = indexes.get(i);
-            // Text between grouped parameters that moves must not hold a comment.
-            String parameterText = text.substring((int) compilation.start(unit, parameters.get(first)), (int)
-                    compilation.end(unit, parameters.get(first)));
-            if (parameterText.contains("//") || parameterText.contains("/*")) {
-                return refuse(
-                        RefusalCodes.COMMENT_WOULD_BE_LOST,
-                        "A comment in a grouped parameter would be lost.",
-                        file,
-                        at);
-            }
         }
         return null;
     }

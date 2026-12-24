@@ -25,11 +25,16 @@ record Case(
         Map<String, String> input,
         String markedFile,
         int selectionStart,
-        int selectionEnd) {
+        int selectionEnd,
+        Location keep) {
 
     static final String CURSOR = "/*|*/";
+    static final String KEEP_CURSOR = "/*keep:|*/";
     static final String RANGE_START = "/*[*/";
     static final String RANGE_END = "/*]*/";
+
+    /** A further location of the request, given by a labeled marker. */
+    record Location(String file, int offset) {}
 
     static Case load(Path casesRoot, Path directory) {
         try {
@@ -41,6 +46,18 @@ record Case(
             List<String> spec = new ArrayList<>();
             json.path("spec").forEach(s -> spec.add(s.asString()));
             Map<String, String> input = readFiles(directory.resolve("input"));
+            Location keep = null;
+            for (var entry : input.entrySet()) {
+                String text = entry.getValue();
+                if (text.contains(KEEP_CURSOR)) {
+                    // The offset in the text without any marker.
+                    int offset = text.substring(0, text.indexOf(KEEP_CURSOR))
+                            .replace(CURSOR, "")
+                            .length();
+                    keep = new Location(entry.getKey(), offset);
+                    entry.setValue(text.replace(KEEP_CURSOR, ""));
+                }
+            }
             String markedFile = null;
             int start = -1;
             int end = -1;
@@ -78,7 +95,8 @@ record Case(
                     input,
                     markedFile,
                     start,
-                    end);
+                    end,
+                    keep);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

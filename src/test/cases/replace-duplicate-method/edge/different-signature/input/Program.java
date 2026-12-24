@@ -1,9 +1,9 @@
 public class Program {
-    static int /*|*/twice(int value) {
+    static int /*keep:|*/twice(int value) {
         return value * 2;
     }
 
-    static long twiceLong(long value) {
+    static long /*|*/twiceLong(long value) {
         return value * 2;
     }
 

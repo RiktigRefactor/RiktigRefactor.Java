@@ -13,7 +13,7 @@ A new code is listed in the release notes.
 | `not-renameable` | The symbol can't be renamed: it is a package, it is not declared in the workspace, or it is declared implicitly (such as an enum's `values()`). Replace Parameter with Value: the method has no body in the workspace. Inline Function: the called method has no body in the workspace. Replace Duplicate Method: a method is not declared in the workspace. |
 | `invalid-identifier` | The new name is not a valid identifier, or is a keyword or a restricted identifier such as `var` or `record`. Extract Variable too. Extract Object from Arguments: the type name or parameter name is not valid. Extract Method: the new method name is not valid. |
 | `overrides-external` | The method overrides, or must be renamed together with a method that overrides, a method declared outside the workspace (such as `toString` or `Comparable.compareTo`). |
-| `entry-point` | Rename or Move Static Member: the method is found by name from outside Java: a `main` method or a `native` method, or the rename would create a `main` method. Replace Duplicate Method: a method is `main`, `abstract` or `native`. Replace Parameter with Value, Extract Object from Arguments, Make Method Static, or Convert Static Method to Instance Method: the method is named `main`. |
+| `entry-point` | Rename or Move Static Member: the method is found by name from outside Java: a `main` method or a `native` method, or the rename would create a `main` method. Replace Duplicate Method: a method is `main`, `abstract` or `native`. Replace Parameter with Value, Extract Object from Arguments, Make Method Static, or Convert Static Method to Instance Method: the method is named `main`. `premain` and `agentmain` count like `main`. |
 | `name-used-by-runtime` | Rename (except of a local, a parameter or a type parameter), Extract Constant, or Extract Object from Arguments: the new name contains `$`, which the compiler uses in the names it generates. The old or new name of a field or method is one the runtime looks up by name, such as `serialVersionUID`, `readObject`, or `finalize`. Replace Parameter with Value, Extract Object from Arguments, Make Method Static, or Convert Static Method to Instance Method: the method has such a name. Extract Method: the new method name is one the runtime or a test framework looks up (`main`, `readObject`, `setUp`, `test...`), or contains `$`, which the compiler uses in the names it generates. |
 | `record-component` | The symbol is a record component, or its field, accessor, or canonical constructor parameter; renaming these is not supported yet. |
 | `annotation-member` | The symbol is an annotation interface element, whose name reflection and the `value` shorthand depend on. |
@@ -61,7 +61,6 @@ A new code is listed in the release notes.
 | `import-in-use` | Remove Unused Import: without the import the program would not compile, or a name would bind to a different declaration. |
 | `import-used-in-documentation` | Remove Unused Import: a documentation comment may refer to what the import names (`{@link}`, `@see`, `@throws`), so removing it could break the reference. |
 | `variable-is-read` | Remove Dead Assignment: the variable is read somewhere, or its declaration is chosen while other assignments to it remain. |
-| `comment-would-be-lost` | Remove Dead Assignment: a comment inside the statement would be deleted with it. Unroll Loop: a comment in the loop header would be deleted. Introduce Guard Clause: a text block in the body, or a comment between the parts of the `if`, would be changed or lost. Replace Parameter with Value: a comment next to the parameter or an argument would be deleted. Replace Duplicate Method: a comment next to or inside the duplicate would be deleted with it. Extract Object from Arguments: a comment between grouped arguments or in a grouped parameter would be deleted. |
 | `no-calls` | Replace Parameter with Value: the method has no calls to take the value from. |
 | `not-a-literal` | Replace Parameter with Value: a call passes something other than a literal (a negative number is allowed). |
 | `different-values` | Replace Parameter with Value: the calls do not all pass the same literal with the same type (such as `1` and `1L`). |
@@ -75,9 +74,23 @@ A new code is listed in the release notes.
 | `not-simple-body` | Inline Function: the body does not end with a `return` of a value (or is empty for a `void` method), returns earlier, has a lambda, a method reference or a class, or contains a text block. |
 | `not-equivalent` | Replace Duplicate Method: the methods differ in signature, modifiers or synchronization, a body contains a class, or the bodies are not identical once names are replaced by what they bind to. |
 | `unsupported-place` | Extract Method: the selection is not in the body of a method or constructor of a top-level or member class, enum or record (or a lambda there): a field initializer, an initializer block, an explicit constructor call or a statement before it, an interface, an annotation interface, an anonymous class or a local class. |
-| `unknown-annotation` | Extract Method: the enclosing method has an annotation other than `@Override`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`; the tool does not know whether it changes how the body runs. Extract Method, or Extract Non-capturing Lambda / IIFE: a type in the signature of the new method or the lambda has a type annotation (`List<@NonNull String>`), which an annotation processor could act on there. |
+| `unknown-annotation` | Extract Method: the enclosing method has an annotation other than `@Override`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`; the tool does not know whether it changes how the body runs. Extract Method, or Extract Non-capturing Lambda / IIFE: a type in the signature of the new method or the lambda has a type annotation (`List<@NonNull String>`), which an annotation processor could act on there. The member that a refactoring would delete, move or re-sign has an annotation other than the harmless ones, by which a framework may find it. |
 | `assigns-final-field` | Extract Method: the selection assigns a `final` field, which only a constructor or an initializer may do. |
 | `uses-local-type` | Extract Method: the selection uses a class, record, enum or interface declared in the enclosing method, which the new method could not see. |
 | `separate-at-each-place` | Unroll Loop: the body has a lambda, a method reference, or a local or anonymous class; each copy would be a different one, which comparing the objects or their classes shows. |
 | `name-in-string` | Extract Method (a warning, not a refusal): a string literal in the workspace spells the new method name, so reflection could look the method up by it. |
+| `serial-version-would-change` | A serializable class declares no `serialVersionUID`, and the change would alter the value computed for it, so data serialized before the change could no longer be read. |
+| `text-block-would-change` | Introduce Guard Clause: the body has a text block, which re-indenting could change. |
+| `dynamic-access` | A string that a reflective lookup of the JDK, or an annotation, may use to find a declaration by name spells a name that the change affects. Rename accepts it with `--allow-dynamic-access`, with a warning. |
+| `experimental-refactoring` | The refactoring is experimental and the request lacks `--experimental`. |
 | `internal-verification-failed` | The tool's own check of its result failed. This is a bug in the tool; please report it. |
+
+## Warning codes
+
+| Code | Meaning |
+| --- | --- |
+| `comment-lost` | A comment or documentation comment is dropped. |
+| `visible-outside-workspace` | Code outside the workspace could be using a declaration that is renamed, removed, moved, or given another signature. |
+| `string-matches-name` | Rename: a string equals the old name and is not updated. |
+| `dynamic-access` | Rename with `--allow-dynamic-access`: a string that may be used to look the name up is not updated. |
+| `name-in-string` | Extract Method: a string spells the new name. |

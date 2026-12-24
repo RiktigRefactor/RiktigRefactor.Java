@@ -1,5 +1,10 @@
 package io.github.riktigrefactor.java.replaceduplicate;
 
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.analysis.Roles;
+import java.util.Set;
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
@@ -13,6 +18,7 @@ import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
+import io.github.riktigrefactor.java.analysis.Comments;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.Prepared;
@@ -90,34 +96,8 @@ public final class ReplaceDuplicateMethod {
         List<TextEdit> edits = new ArrayList<>();
         int[] range = deletionRange(duplicateText, duplicateStart, duplicateEnd);
         if (!naive) {
-            String leading = duplicateText.substring(range[0], duplicateStart);
-            String whole = duplicateText.substring(duplicateStart, duplicateEnd);
-            if (leading.contains("//") || leading.contains("/*") || whole.contains("//") || whole.contains("/*")) {
-                return Outcome.refuse(
-                        RefusalCodes.COMMENT_WOULD_BE_LOST,
-                        "The duplicate has a comment that would be deleted.",
-                        duplicateFile,
-                        duplicateStart,
-                        duplicateStart);
-            }
-            int before = lineBefore(duplicateText, duplicateStart);
-            if (before >= 0 && before < duplicateStart) {
-                String line = duplicateText.substring(before, duplicateStart);
-                String trimmed = line.strip();
-                if (trimmed.startsWith("//")
-                        || trimmed.startsWith("/*")
-                        || trimmed.endsWith("*/")
-                        || trimmed.startsWith("*")
-                        || line.contains("/**")
-                        || line.contains("*/")) {
-                    return Outcome.refuse(
-                            RefusalCodes.COMMENT_WOULD_BE_LOST,
-                            "The duplicate has a documentation comment.",
-                            duplicateFile,
-                            duplicateStart,
-                            duplicateStart);
-                }
-            }
+            // The comment above the method would otherwise seem to describe the next declaration.
+            range[0] = startOfCommentAbove(duplicateText, range[0]);
         }
         edits.add(new TextEdit(duplicateFile, range[0], range[1], ""));
         String keepName = keep.getSimpleName().toString();
@@ -182,7 +162,10 @@ public final class ReplaceDuplicateMethod {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(
+                compilation,
+                edits,
+                OutsideVisibility.warnings(compilation, List.of(duplicate), "which is deleted in favor of " + keepName + "."));
     }
 
     private static String bodyText(Compilation compilation, TreePath path) {
@@ -193,10 +176,23 @@ public final class ReplaceDuplicateMethod {
                 (int) compilation.start(unit, tree.getBody()), (int) compilation.end(unit, tree.getBody()));
     }
 
-    private static int lineBefore(String text, int position) {
-        int lineStart = text.lastIndexOf('\n', position - 1) + 1;
-        int previous = lineStart - 1;
-        return previous < 0 ? -1 : text.lastIndexOf('\n', previous - 1) + 1;
+    /** The start of the comment lines that end right before {@code lineStart}, or {@code lineStart} without any. */
+    private static int startOfCommentAbove(String text, int lineStart) {
+        int start = lineStart;
+        List<Comments.Comment> comments = Comments.in(text);
+        for (int i = comments.size() - 1; i >= 0; i--) {
+            Comments.Comment comment = comments.get(i);
+            if (comment.end() > start) {
+                continue;
+            }
+            int commentLine = text.lastIndexOf('\n', comment.start()) + 1;
+            if (!text.substring(comment.end(), start).matches("[ \\t]*\\r?\\n")
+                    || !text.substring(commentLine, comment.start()).isBlank()) {
+                break;
+            }
+            start = commentLine;
+        }
+        return start;
     }
 
     /** The whole lines of the method, plus one blank line after it when a blank line comes before it too. */
@@ -230,20 +226,27 @@ public final class ReplaceDuplicateMethod {
         for (ExecutableElement method : List.of(keep, duplicate)) {
             if (method.getKind() != ElementKind.METHOD
                     || method.getModifiers().contains(Modifier.ABSTRACT)
-                    || method.getModifiers().contains(Modifier.NATIVE)
-                    || method.getSimpleName().contentEquals("main")) {
+                    || method.getModifiers().contains(Modifier.NATIVE)) {
                 return Outcome.refuse(
                         RefusalCodes.ENTRY_POINT,
-                        "A method is abstract, native, a constructor, or main.",
+                        "A method is abstract, native, or a constructor.",
                         file,
                         at,
                         at);
+            }
+            Outcome role = Roles.refusalToChange(method, file, at);
+            if (role != null) {
+                return role;
             }
             Hierarchy.Result hierarchy = new Hierarchy(compilation).of(method);
             if (hierarchy.methods().size() != 1 || hierarchy.externalOverridden() != null) {
                 return Outcome.refuse(
                         RefusalCodes.DYNAMIC_DISPATCH, "A method takes part in dynamic dispatch.", file, at, at);
             }
+        }
+        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(duplicate.getSimpleName().toString()));
+        if (dynamicAccess != null) {
+            return dynamicAccess;
         }
         if (keep.getModifiers().contains(Modifier.SYNCHRONIZED)
                 != duplicate.getModifiers().contains(Modifier.SYNCHRONIZED)) {

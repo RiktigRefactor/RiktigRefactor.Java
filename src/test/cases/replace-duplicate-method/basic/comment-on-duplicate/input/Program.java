@@ -1,10 +1,10 @@
 public class Program {
-    static int /*|*/twice(int value) {
+    static int /*keep:|*/twice(int value) {
         return value * 2;
     }
 
     // keep this note
-    static int doubled(int value) {
+    static int /*|*/doubled(int value) {
         return value * 2;
     }
 

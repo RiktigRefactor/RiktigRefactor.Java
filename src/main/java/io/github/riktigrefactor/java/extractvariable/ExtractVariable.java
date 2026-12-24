@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.extractvariable;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
@@ -179,7 +180,7 @@ public final class ExtractVariable {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 
     private static TreePath statementOf(TreePath path) {

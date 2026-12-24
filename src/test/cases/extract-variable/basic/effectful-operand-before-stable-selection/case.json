@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "second"
+    "newName": "second"
   },
   "spec": [
     "Java §15.7 Evaluation Order"

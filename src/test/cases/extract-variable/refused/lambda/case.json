@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "action"
+    "newName": "action"
   },
   "refuse": "target-typed-expression",
   "spec": [

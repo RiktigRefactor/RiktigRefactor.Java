@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "later"
+    "newName": "later"
   },
   "refuse": "evaluation-order",
   "naiveShouldFail": true,

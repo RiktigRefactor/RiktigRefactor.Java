@@ -55,7 +55,9 @@ public final class RefusalCodes {
     public static final String RECURSIVE_CALL_RECEIVER = "recursive-call-receiver";
     public static final String IMPORT_IN_USE = "import-in-use";
     public static final String IMPORT_USED_IN_DOCUMENTATION = "import-used-in-documentation";
-    public static final String COMMENT_WOULD_BE_LOST = "comment-would-be-lost";
+    public static final String TEXT_BLOCK_WOULD_CHANGE = "text-block-would-change";
+    public static final String DYNAMIC_ACCESS = "dynamic-access";
+    public static final String EXPERIMENTAL_REFACTORING = "experimental-refactoring";
     public static final String NO_USES = "no-uses";
     public static final String VARIABLE_IS_READ = "variable-is-read";
     public static final String NOT_A_LOOP = "not-a-loop";
@@ -75,6 +77,7 @@ public final class RefusalCodes {
     public static final String USES_LOCAL_TYPE = "uses-local-type";
     public static final String SEPARATE_AT_EACH_PLACE = "separate-at-each-place";
     public static final String NAME_IN_STRING = "name-in-string";
+    public static final String SERIAL_VERSION_WOULD_CHANGE = "serial-version-would-change";
     public static final String INTERNAL_VERIFICATION_FAILED = "internal-verification-failed";
 
     private RefusalCodes() {}

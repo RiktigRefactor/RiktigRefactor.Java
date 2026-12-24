@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "ENABLED"
+    "newName": "ENABLED"
   },
   "spec": [
     "Java §3.10 Literals",

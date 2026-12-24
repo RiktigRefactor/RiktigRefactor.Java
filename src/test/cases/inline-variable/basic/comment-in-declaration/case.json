@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java \u00a73.7 Comments"
+  ],
+  "warnings": [
+    "comment-lost"
+  ]
+}

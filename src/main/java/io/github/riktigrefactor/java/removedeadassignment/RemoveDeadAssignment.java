@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.removedeadassignment;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
@@ -144,16 +145,6 @@ public final class RemoveDeadAssignment {
         if (lineEnd >= 0
                 && text.substring(lineStart, start).isBlank()
                 && text.substring(end, lineEnd).isBlank()) {
-            if (!naive
-                    && (text.substring(start, end).contains("//")
-                            || text.substring(start, end).contains("/*"))) {
-                return Outcome.refuse(
-                        RefusalCodes.COMMENT_WOULD_BE_LOST,
-                        "A comment in the statement would be deleted.",
-                        file,
-                        start,
-                        end);
-            }
             start = lineStart;
             end = lineEnd + 1;
         }
@@ -171,7 +162,7 @@ public final class RemoveDeadAssignment {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 
     /** Evaluating it has no effect and cannot throw: literals and locals joined by operators that cannot throw. */

@@ -1,5 +1,8 @@
 package io.github.riktigrefactor.java.extractconstant;
 
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import java.util.Set;
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.ClassTree;
@@ -19,12 +22,14 @@ import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.SerialVersion;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.List;
 import java.util.Map;
 import javax.lang.model.SourceVersion;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 
@@ -120,8 +125,14 @@ public final class ExtractConstant {
         }
         TypeMirror type = compilation.trees.getTypeMirror(literal);
         String typeName = type.getKind().isPrimitive() ? type.toString() : "java.lang.String";
+        // A private static field is not part of a computed serialVersionUID; any other field is.
+        String access = !naive
+                        && compilation.trees.getElement(classPath) instanceof TypeElement classElement
+                        && SerialVersion.isComputedFor(compilation, classElement)
+                ? "private "
+                : "";
         String declaration =
-                indentation + "static final " + typeName + " " + name + " = " + text.substring(start, end) + ";\n\n";
+                indentation + access + "static final " + typeName + " " + name + " = " + text.substring(start, end) + ";\n\n";
         List<TextEdit> edits =
                 List.of(TextEdit.insert(file, lineStart, declaration), new TextEdit(file, start, end, name));
         if (naive) {
@@ -137,7 +148,7 @@ public final class ExtractConstant {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 
     private static Outcome check(
@@ -176,6 +187,18 @@ public final class ExtractConstant {
                     file,
                     start,
                     end);
+        }
+        if (Names.LOOKED_UP_BY_THE_RUNTIME.contains(name)) {
+            return refuse(
+                    RefusalCodes.NAME_USED_BY_RUNTIME,
+                    "The Java runtime finds fields named '" + name + "' by name.",
+                    file,
+                    start,
+                    end);
+        }
+        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(name));
+        if (dynamicAccess != null) {
+            return dynamicAccess;
         }
         for (var tokens : compilation.tokensByFile.values()) {
             for (Token token : tokens) {

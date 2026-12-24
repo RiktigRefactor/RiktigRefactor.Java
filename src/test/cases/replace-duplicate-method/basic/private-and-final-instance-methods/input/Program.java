@@ -1,9 +1,9 @@
 public class Program {
-    private int /*|*/doubled(int value) {
+    private int /*keep:|*/doubled(int value) {
         return value * 2;
     }
 
-    private int twice(int value) {
+    private int /*|*/twice(int value) {
         return value * 2;
     }
 

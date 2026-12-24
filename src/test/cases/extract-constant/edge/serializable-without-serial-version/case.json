@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "TOTAL"
+  },
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §8.3.1.1 static Fields"
+  ],
+  "notes": "Only a private static field leaves the computed serialVersionUID as it was."
+}

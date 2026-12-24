@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "computed"
+    "newName": "computed"
   },
   "refuse": "no-statement-context",
   "naiveShouldFail": true,

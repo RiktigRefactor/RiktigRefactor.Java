@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "doubled"
+    "newName": "doubled"
   },
   "refuse": "evaluation-order",
   "naiveShouldFail": true,

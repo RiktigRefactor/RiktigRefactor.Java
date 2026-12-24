@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "GREETING"
+    "newName": "GREETING"
   },
   "spec": [
     "Java §3.10 Literals",

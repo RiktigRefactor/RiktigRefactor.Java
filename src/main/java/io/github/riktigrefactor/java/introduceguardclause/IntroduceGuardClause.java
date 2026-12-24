@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.introduceguardclause;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.DoWhileLoopTree;
@@ -123,13 +124,10 @@ public final class IntroduceGuardClause {
                     file,
                     start);
         }
-        if (!naive
-                && (innerText.contains("\"\"\"")
-                        || hasComment(text.substring(start, innerStart))
-                        || hasComment(text.substring(innerEnd, end)))) {
+        if (!naive && innerText.contains("\"\"\"")) {
             return refuse(
-                    RefusalCodes.COMMENT_WOULD_BE_LOST,
-                    "A text block or a comment between the parts would be changed or lost.",
+                    RefusalCodes.TEXT_BLOCK_WOULD_CHANGE,
+                    "The body has a text block, which re-indenting could change.",
                     file,
                     start);
         }
@@ -175,11 +173,7 @@ public final class IntroduceGuardClause {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
-    }
-
-    private static boolean hasComment(String between) {
-        return between.contains("//") || between.contains("/*");
+        return Results.success(compilation, edits);
     }
 
     private static String indentationBefore(String text, int position) {

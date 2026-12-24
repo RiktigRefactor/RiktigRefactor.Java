@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.inlinevariable;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CaseTree;
@@ -128,15 +129,6 @@ public final class InlineVariable {
                         file,
                         declarationStart);
             }
-            String declarationText =
-                    text.substring((int) declarationStart, (int) compilation.start(unit, declaration.getInitializer()));
-            if (declarationText.contains("//") || declarationText.contains("/*")) {
-                return refuse(
-                        RefusalCodes.COMMENT_WOULD_BE_LOST,
-                        "A comment in the declaration would be deleted.",
-                        file,
-                        declarationStart);
-            }
         }
         List<TreePath> uses = new ArrayList<>();
         new TreePathScanner<Void, Void>() {
@@ -207,7 +199,7 @@ public final class InlineVariable {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 
     /** Every use receives its own copy of the initializer, so a binding inside it is found once per use. */

@@ -1,9 +1,9 @@
 public class Program {
-    static int /*|*/factorial(int n) {
+    static int /*keep:|*/factorial(int n) {
         return n <= 1 ? 1 : n * factorial(n - 1);
     }
 
-    static int fact(int k) {
+    static int /*|*/fact(int k) {
         return k <= 1 ? 1 : k * fact(k - 1);
     }
 

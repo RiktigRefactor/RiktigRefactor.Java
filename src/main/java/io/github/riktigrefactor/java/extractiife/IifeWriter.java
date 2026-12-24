@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.extractiife;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CaseTree;
 import com.sun.source.tree.ClassTree;
@@ -293,7 +294,7 @@ final class IifeWriter {
             edits.add(TextEdit.insert(file, start, selfName + "."));
         }
         edits.add(TextEdit.insert(file, selection.end(), tail));
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 
     private List<TypeMirror> parameterTypeMirrors;

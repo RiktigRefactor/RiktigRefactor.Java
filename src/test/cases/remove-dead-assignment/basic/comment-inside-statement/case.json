@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java \u00a714.4 Local Variable Declarations"
+  ],
+  "warnings": [
+    "comment-lost"
+  ]
+}

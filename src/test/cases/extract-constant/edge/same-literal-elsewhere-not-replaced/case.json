@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "LIMIT"
+    "newName": "LIMIT"
   },
   "spec": [
     "Java §3.10 Literals",

@@ -1,5 +1,10 @@
 package io.github.riktigrefactor.java.replaceparameter;
 
+import java.util.Set;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.analysis.Roles;
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionTree;
@@ -82,9 +87,13 @@ public final class ReplaceParameterWithValue {
         VariableTree parameterTree = methodTree.getParameters().get(index);
         int methodStart = (int) compilation.start(methodUnit, methodTree);
         if (!naive) {
-            Outcome signatureRefusal = Names.refusalToChangeSignature(method, methodFile, methodStart);
+            Outcome signatureRefusal = Roles.refusalToChange(method, methodFile, methodStart);
             if (signatureRefusal != null) {
                 return signatureRefusal;
+            }
+            Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
+            if (dynamicAccess != null) {
+                return dynamicAccess;
             }
             if (method.isVarArgs()) {
                 return refuse(
@@ -165,14 +174,7 @@ public final class ReplaceParameterWithValue {
                 items.add(new ListEdits.Item(
                         (int) compilation.start(callUnit, each), (int) compilation.end(callUnit, each)));
             }
-            TextEdit removal = ListEdits.remove(site.file(), callText, items, index);
-            if (removal == null) {
-                return refuse(
-                        RefusalCodes.COMMENT_WOULD_BE_LOST,
-                        "A comment next to an argument would be deleted.",
-                        site.file(),
-                        (int) compilation.start(callUnit, argument));
-            }
+            TextEdit removal = ListEdits.remove(site.file(), items, index);
             edits.add(removal);
         }
         List<ListEdits.Item> items = new ArrayList<>();
@@ -180,14 +182,7 @@ public final class ReplaceParameterWithValue {
             items.add(new ListEdits.Item(
                     (int) compilation.start(methodUnit, each), (int) compilation.end(methodUnit, each)));
         }
-        TextEdit parameterRemoval = ListEdits.remove(methodFile, methodText, items, index);
-        if (parameterRemoval == null) {
-            return refuse(
-                    RefusalCodes.COMMENT_WOULD_BE_LOST,
-                    "A comment next to the parameter would be deleted.",
-                    methodFile,
-                    methodStart);
-        }
+        TextEdit parameterRemoval = ListEdits.remove(methodFile, items, index);
         edits.add(parameterRemoval);
         BlockTree body = methodTree.getBody();
         String indentation;
@@ -241,7 +236,10 @@ public final class ReplaceParameterWithValue {
                     methodFile,
                     methodStart);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(
+                compilation,
+                edits,
+                OutsideVisibility.warnings(compilation, List.of(method), "which no longer takes the parameter '" + parameter.getSimpleName() + "'."));
     }
 
     private static String callLiteralText(

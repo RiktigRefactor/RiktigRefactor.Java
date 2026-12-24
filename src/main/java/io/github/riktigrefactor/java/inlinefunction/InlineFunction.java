@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.inlinefunction;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
@@ -395,7 +396,7 @@ public final class InlineFunction {
                     file,
                     callStart);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 
     /** The call initializes the method's class, which the inlined body would not do. */

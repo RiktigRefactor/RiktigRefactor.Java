@@ -1,5 +1,10 @@
 package io.github.riktigrefactor.java.converttoinstance;
 
+import java.util.Set;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.analysis.Roles;
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionTree;
@@ -181,14 +186,21 @@ public final class ConvertToInstanceMethod {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(
+                compilation,
+                edits,
+                OutsideVisibility.warnings(compilation, List.of(method), "which is now an instance method of " + target.getSimpleName() + "."));
     }
 
     private Outcome check(
             MethodTree declaration, CompilationUnitTree unit, String file, int at, SourceTypes sourceTypes) {
-        Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
+        Outcome signatureRefusal = Roles.refusalToChange(method, file, at);
         if (signatureRefusal != null) {
             return signatureRefusal;
+        }
+        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
+        if (dynamicAccess != null) {
+            return dynamicAccess;
         }
         if (method.getModifiers().contains(Modifier.SYNCHRONIZED)) {
             return Outcome.refuse(

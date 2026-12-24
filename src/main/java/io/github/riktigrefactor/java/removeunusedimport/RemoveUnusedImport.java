@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.removeunusedimport;
 
+import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ImportTree;
 import io.github.riktigrefactor.java.Outcome;
@@ -97,6 +98,6 @@ public final class RemoveUnusedImport {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return new Outcome.Success(edits, List.of());
+        return Results.success(compilation, edits);
     }
 }

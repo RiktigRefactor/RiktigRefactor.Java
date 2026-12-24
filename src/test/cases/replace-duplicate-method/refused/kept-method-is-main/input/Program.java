@@ -1,5 +1,5 @@
 public class Program {
-    public static void /*|*/main(String[] args) {
+    public static void /*keep:|*/main(String[] args) {
         if (other(1) != 1) {
             throw new AssertionError();
         }
@@ -9,7 +9,7 @@ public class Program {
         return value;
     }
 
-    public static void run(String[] args) {
+    public static void /*|*/run(String[] args) {
         if (other(1) != 1) {
             throw new AssertionError();
         }

@@ -1,5 +1,5 @@
 public class Program {
-    static String /*|*/describe(Object value) {
+    static String /*keep:|*/describe(Object value) {
         return "object";
     }
 
@@ -7,7 +7,7 @@ public class Program {
         return "string";
     }
 
-    static String other(Object value) {
+    static String /*|*/other(Object value) {
         return "object";
     }
 

@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "FACTOR"
+    "newName": "FACTOR"
   },
   "spec": [
     "Java §3.10 Literals",

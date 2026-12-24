@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "greeter"
+    "newName": "greeter"
   },
   "refuse": "type-not-nameable",
   "spec": [

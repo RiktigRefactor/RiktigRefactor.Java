@@ -1,5 +1,7 @@
 package io.github.riktigrefactor.java.extractmethod;
 
+import io.github.riktigrefactor.java.analysis.Results;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
@@ -392,6 +394,12 @@ public final class ExtractMethod {
                     "The name '" + name + "' contains '$', which the compiler uses in the names it generates.",
                     "Choose another name.");
         }
+        if (!DynamicAccess.of(compilation, Set.of(name)).isEmpty()) {
+            return refuse(
+                    RefusalCodes.DYNAMIC_ACCESS,
+                    "A string may be used to look up '" + name + "' by name, which would now find the new member.",
+                    "Choose another name.");
+        }
         // The new member is private, so only its top-level class can see it; the whole file is searched, which
         // also covers the imports.
         for (Token token : compilation.tokensByFile.get(file)) {
@@ -588,7 +596,7 @@ public final class ExtractMethod {
         if (result.intended().hasResultRecord()) {
             warnings.addAll(warningsForStringsThatSpell(resultRecordName));
         }
-        return new Outcome.Success(result.edits(), warnings);
+        return Results.success(compilation, result.edits(), warnings);
     }
 
     /** What a tree in the selection is expected to bind to: outer locals become parameters, and type variables the new method's own. */

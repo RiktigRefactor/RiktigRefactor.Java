@@ -1,9 +1,9 @@
 public class Program {
-    int /*|*/size() {
+    int /*keep:|*/size() {
         return 1;
     }
 
-    int count() {
+    int /*|*/count() {
         return 1;
     }
 

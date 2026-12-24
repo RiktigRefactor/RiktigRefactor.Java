@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "RATE"
+    "newName": "RATE"
   },
   "spec": [
     "Java §3.10 Literals",

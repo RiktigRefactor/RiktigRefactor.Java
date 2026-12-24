@@ -1,6 +1,6 @@
 {
   "options": {
-    "name": "CODE"
+    "newName": "CODE"
   },
   "refuse": "target-not-supported",
   "naiveShouldFail": true,

@@ -1,5 +1,9 @@
 package io.github.riktigrefactor.java.rename;
 
+import io.github.riktigrefactor.java.analysis.Results;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.WarningCodes;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ImportTree;
 import com.sun.source.tree.LiteralTree;
@@ -51,23 +55,38 @@ public final class Rename {
     }
 
     public static Outcome run(Map<String, String> sources, String file, int cursor, String newName) {
-        return run(sources, file, cursor, newName, false);
+        return run(sources, file, cursor, newName, false, false);
+    }
+
+    /**
+     * @param allowDynamicAccess rename although a string may be used to look the old or the new name up, with a
+     *     warning at each such string.
+     */
+    public static Outcome run(
+            Map<String, String> sources, String file, int cursor, String newName, boolean allowDynamicAccess) {
+        return run(sources, file, cursor, newName, false, allowDynamicAccess);
     }
 
     /** The deliberately naive rename: edits the references of the one symbol at the cursor, with no checks. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor, String newName) {
-        return run(sources, file, cursor, newName, true);
+        return run(sources, file, cursor, newName, true, true);
     }
 
-    private static Outcome run(Map<String, String> sources, String file, int cursor, String newName, boolean naive) {
+    private static Outcome run(
+            Map<String, String> sources,
+            String file,
+            int cursor,
+            String newName,
+            boolean naive,
+            boolean allowDynamicAccess) {
         Prepared prepared = Prepared.analyze(sources);
         if (prepared.refusal() != null) {
             return prepared.refusal();
         }
-        return new Rename(prepared.compilation(), newName).rename(file, cursor, naive);
+        return new Rename(prepared.compilation(), newName).rename(file, cursor, naive, allowDynamicAccess);
     }
 
-    private Outcome rename(String file, int cursor, boolean naive) {
+    private Outcome rename(String file, int cursor, boolean naive, boolean allowDynamicAccess) {
         List<Occurrence> occurrences = Occurrences.find(compilation);
         Occurrence atCursor = null;
         for (Occurrence occurrence : occurrences) {
@@ -172,7 +191,47 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
-        return new Outcome.Success(edits, warnings);
+        if (!isLocal(target)) {
+            for (DynamicAccess.Use use : DynamicAccess.of(compilation, spellings(target, oldName))) {
+                if (!allowDynamicAccess) {
+                    return Outcome.refuse(
+                            RefusalCodes.DYNAMIC_ACCESS,
+                            "This string may be used to look up '" + use.name()
+                                    + "' by name, which the rename would affect.",
+                            use.file(),
+                            use.start(),
+                            use.end(),
+                            "Pass allowDynamicAccess (--allow-dynamic-access) to rename anyway.");
+                }
+                warnings.add(new Warning(
+                        WarningCodes.DYNAMIC_ACCESS,
+                        "This string may be used to look up '" + use.name() + "' by name, and is not updated.",
+                        use.file(),
+                        use.start(),
+                        use.end()));
+            }
+        }
+        warnings.addAll(OutsideVisibility.warnings(
+                compilation, targets, "which is now named '" + newName + "'."));
+        return Results.success(compilation, edits, warnings);
+    }
+
+    /** The old and new names, and for a type also the longer names that reflection can find it by. */
+    private Set<String> spellings(Element target, String oldName) {
+        Set<String> names = new LinkedHashSet<>(List.of(oldName, newName));
+        if (target instanceof TypeElement type) {
+            names.add(type.getQualifiedName().toString());
+            names.add(compilation.elements.getBinaryName(type).toString());
+        }
+        return names;
+    }
+
+    private static boolean isLocal(Element element) {
+        return switch (element.getKind()) {
+            case LOCAL_VARIABLE, PARAMETER, EXCEPTION_PARAMETER, RESOURCE_VARIABLE, BINDING_VARIABLE, TYPE_PARAMETER ->
+                true;
+            default -> false;
+        };
     }
 
     private boolean isNamedAfterItsFileAndUsedElsewhere(Element target, List<Occurrence> occurrences) {
@@ -246,20 +305,16 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
-        if (target instanceof ExecutableElement method && isMainSignature(method, newName)) {
+        if (target instanceof ExecutableElement method
+                && (isMainSignature(method, newName) || isLauncherName(newName) || isLauncherName(oldName))) {
             return Outcome.refuse(
                     RefusalCodes.ENTRY_POINT,
-                    "Renaming to 'main' would add a program entry point.",
+                    "The java launcher finds 'main', 'premain' and 'agentmain' by name, so the rename would add or remove an entry point.",
                     file,
                     at.start(),
                     at.end());
         }
-        boolean isLocal = switch (target.getKind()) {
-            case LOCAL_VARIABLE, PARAMETER, EXCEPTION_PARAMETER, RESOURCE_VARIABLE, BINDING_VARIABLE, TYPE_PARAMETER ->
-                true;
-            default -> false;
-        };
-        if (!isLocal && Names.mayClashWithGeneratedName(newName)) {
+        if (!isLocal(target) && Names.mayClashWithGeneratedName(newName)) {
             return Outcome.refuse(
                     RefusalCodes.NAME_USED_BY_RUNTIME,
                     "The compiler uses `$` in the names it generates, which '" + newName + "' could clash with.",
@@ -311,6 +366,10 @@ public final class Rename {
             }
         }
         return false;
+    }
+
+    private static boolean isLauncherName(String name) {
+        return name.equals("premain") || name.equals("agentmain");
     }
 
     private static boolean isMainMethod(ExecutableElement method) {
@@ -391,7 +450,7 @@ public final class Rename {
                     if (oldName.equals(literal.getValue())) {
                         int start = (int) compilation.start(unit, literal);
                         warnings.add(new Warning(
-                                "string-matches-name",
+                                WarningCodes.STRING_MATCHES_NAME,
                                 "This string equals the old name '" + oldName
                                         + "' and is not updated; check whether it is used to look the symbol up by name.",
                                 entry.getKey(),

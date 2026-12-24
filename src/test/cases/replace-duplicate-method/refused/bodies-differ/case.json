@@ -1,7 +1,4 @@
 {
-  "options": {
-    "duplicateAt": "6:16"
-  },
   "spec": [
     "Java §8.4 Method Declarations"
   ],
