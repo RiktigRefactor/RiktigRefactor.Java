@@ -96,6 +96,15 @@ public final class Rename {
         if (newName.equals(oldName)) {
             return new Outcome.Success(List.of(), List.of());
         }
+        if (!naive && isNamedAfterItsFileAndUsedElsewhere(target, occurrences)) {
+            return Outcome.refuse(
+                    RefusalCodes.WOULD_RENAME_FILE,
+                    "Other files use '" + oldName
+                            + "', which a compiler can find by the name of its file, so the file would have to be renamed too, which is not supported yet.",
+                    file,
+                    at.start(),
+                    at.end());
+        }
         Set<Element> targets;
         if (naive) {
             targets = Set.of(target);
@@ -164,6 +173,24 @@ public final class Rename {
                     at.end());
         }
         return new Outcome.Success(edits, warnings);
+    }
+
+    private boolean isNamedAfterItsFileAndUsedElsewhere(Element target, List<Occurrence> occurrences) {
+        TreePath declaration = compilation.trees.getPath(target);
+        if (declaration == null
+                || !(target instanceof TypeElement)
+                || target.getEnclosingElement().getKind() != ElementKind.PACKAGE) {
+            return false;
+        }
+        String file = compilation.fileOfUnit.get(declaration.getCompilationUnit());
+        String fileName = file.substring(file.lastIndexOf('/') + 1);
+        return fileName.equals(target.getSimpleName() + ".java")
+                && occurrences.stream()
+                        .anyMatch(occurrence -> !occurrence.file().equals(file)
+                                && (target.equals(occurrence.element())
+                                        || (occurrence.element().getKind() == ElementKind.CONSTRUCTOR
+                                                && target.equals(
+                                                        occurrence.element().getEnclosingElement()))));
     }
 
     private Outcome checkRenameable(Element target, String oldName, String file, Token at) {
