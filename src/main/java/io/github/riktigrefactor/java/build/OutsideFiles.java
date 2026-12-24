@@ -14,11 +14,12 @@ import java.util.regex.Pattern;
  * build next to it. The build in the copy would not find them, and could go on without them.
  */
 final class OutsideFiles {
-    private static final Pattern PATH_UPWARDS =
-            Pattern.compile("(?<![\\w./:-])(?:\\$\\{?[\\w.]+}?/)?((?:\\.\\.[/\\\\])+[\\w.-]+(?:[/\\\\][\\w.-]+)*|\\.\\.(?=</relativePath>))");
+    private static final Pattern PATH_UPWARDS = Pattern.compile(
+            "(?<![\\w./:-])(?:\\$\\{?[\\w.]+}?/)?((?:\\.\\.[/\\\\])+[\\w.-]+(?:[/\\\\][\\w.-]+)*|\\.\\.(?=</relativePath>))");
     private static final Pattern PARENT = Pattern.compile("<parent>(.*?)</parent>", Pattern.DOTALL);
     private static final Pattern ARTIFACT = Pattern.compile("<artifactId>\\s*([^<\\s]+)\\s*</artifactId>");
-    private static final Pattern RELATIVE_PATH = Pattern.compile("<relativePath\\s*(?:/>|>\\s*([^<]*?)\\s*</relativePath>)");
+    private static final Pattern RELATIVE_PATH =
+            Pattern.compile("<relativePath\\s*(?:/>|>\\s*([^<]*?)\\s*</relativePath>)");
     private static final Pattern COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
 
     private OutsideFiles() {}
@@ -54,7 +55,7 @@ final class OutsideFiles {
     /** Maven takes the file at the relative path only when it is the parent that is asked for. */
     private static void checkParent(ProjectFiles files, Path file, String parent) throws IOException, BuildProblem {
         Matcher relative = RELATIVE_PATH.matcher(parent);
-        String path = !relative.find() ? "../pom.xml" : relative.group(1) == null ? "" : relative.group(1);
+        String path = relative.find() ? relative.group(1) == null ? "" : relative.group(1) : "../pom.xml";
         if (path.isEmpty()) {
             return;
         }

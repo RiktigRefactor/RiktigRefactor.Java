@@ -114,7 +114,8 @@ class UncompiledCodeTests {
     void anOverrideInAClassThatInheritsThroughAnother() {
         uncompiled.put("extras/Base.java", "package extras; abstract class Base extends core.Report {}");
         uncompiled.put(
-                "extras/Html.java", "package extras; class Html extends Base { protected String body() { return \"\"; } }");
+                "extras/Html.java",
+                "package extras; class Html extends Base { protected String body() { return \"\"; } }");
 
         assertEquals("extras/Html.java", rename("String body()", "content"));
         assertEquals(ACCEPTED, rename("String footer()", "tail"));
@@ -185,9 +186,7 @@ class UncompiledCodeTests {
 
     @Test
     void namesOfOtherThings() {
-        uncompiled.put(
-                "Use.java",
-                """
+        uncompiled.put("Use.java", """
                 import core.Reports;
 
                 class Use {
@@ -252,7 +251,8 @@ class UncompiledCodeTests {
     void aClassThatThereAreTwoOf() {
         uncompiled.put("a/x/Base.java", "package x; class Base extends core.Report {}");
         uncompiled.put("b/x/Base.java", "package x; class Base {}");
-        uncompiled.put("c/x/Html.java", "package x; class Html extends Base { protected String body() { return \"\"; } }");
+        uncompiled.put(
+                "c/x/Html.java", "package x; class Html extends Base { protected String body() { return \"\"; } }");
 
         assertEquals("c/x/Html.java", rename("String body()", "content"));
     }
@@ -273,7 +273,8 @@ class UncompiledCodeTests {
     @Test
     void aVersionOfAClassOfTheProgram() {
         uncompiled.put(
-                "java9/core/Report.java", "package core; public class Report { public String render() { return \"\"; } }");
+                "java9/core/Report.java",
+                "package core; public class Report { public String render() { return \"\"; } }");
 
         assertEquals("java9/core/Report.java", rename("String render()", "text"));
         assertEquals(ACCEPTED, rename("String text()", "words"));

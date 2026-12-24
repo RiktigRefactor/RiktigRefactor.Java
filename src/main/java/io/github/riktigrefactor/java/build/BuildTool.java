@@ -71,8 +71,7 @@ public enum BuildTool {
             """;
 
     static String initScript(Path recordings) {
-        String file =
-                recordings.resolve("gradle" + Recorder.LOOKUPS_EXTENSION).toString();
+        String file = recordings.resolve("gradle" + Recorder.LOOKUPS_EXTENSION).toString();
         return INIT_SCRIPT_TEXT
                 .replace("@FILE@", file.replace("\\", "\\\\").replace("'", "\\'"))
                 .replace("@GRADLE@", Recorder.TELLS + "Gradle")

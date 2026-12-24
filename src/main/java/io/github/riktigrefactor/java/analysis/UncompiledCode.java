@@ -207,9 +207,10 @@ public final class UncompiledCode {
         for (Source source : sources.values()) {
             if (source.isUnderstood()) {
                 byRoot.computeIfAbsent(source.root(), root -> new ArrayList<>()).add(source);
-                source.types().forEach(type -> rootsOfType
-                        .computeIfAbsent(type, name -> new LinkedHashSet<>())
-                        .add(source.root()));
+                source.types()
+                        .forEach(type -> rootsOfType
+                                .computeIfAbsent(type, name -> new LinkedHashSet<>())
+                                .add(source.root()));
             } else {
                 apart.add(source.name());
             }
@@ -229,8 +230,7 @@ public final class UncompiledCode {
                 continue;
             }
             int group = 0;
-            while (group < groups.size()
-                    && typesOfGroups.get(group).stream().anyMatch(types::contains)) {
+            while (group < groups.size() && typesOfGroups.get(group).stream().anyMatch(types::contains)) {
                 group++;
             }
             if (group == groups.size()) {
@@ -246,9 +246,7 @@ public final class UncompiledCode {
             if (roots.size() > 1 || typesOfTheProgram.contains(type)) {
                 Set<String> simpleName = Set.of(type.substring(type.lastIndexOf('.') + 1));
                 for (Source source : sources.values()) {
-                    if (source.isUnderstood()
-                            && !roots.contains(source.root())
-                            && source.spellsOneOf(simpleName)) {
+                    if (source.isUnderstood() && !roots.contains(source.root()) && source.spellsOneOf(simpleName)) {
                         apart.add(source.name());
                     }
                 }
@@ -288,9 +286,8 @@ public final class UncompiledCode {
                         (int) known.start(),
                         (int) known.end(),
                         "This file uses '"
-                                + shortened(sources.get(known.file())
-                                        .text()
-                                        .substring((int) known.start(), (int) known.end()))
+                                + shortened(sources.get(known.file()).text().substring((int) known.start(), (int)
+                                        known.end()))
                                 + "', which would mean something else after the change");
             }
         }
@@ -309,8 +306,10 @@ public final class UncompiledCode {
             for (String file : checked) {
                 if (!Overriding.in(original, bindings, Set.of(file))
                         .equals(Overriding.in(edited, editedBindings, Set.of(file)))) {
-                    return atName(sources.get(file), "This file has a class whose methods would override others after"
-                            + " the change than before");
+                    return atName(
+                            sources.get(file),
+                            "This file has a class whose methods would override others after"
+                                    + " the change than before");
                 }
             }
         }
@@ -320,7 +319,8 @@ public final class UncompiledCode {
                         use.file(),
                         use.start(),
                         use.end(),
-                        "This string may be used to look up '" + use.name() + "' by name, which the change would affect");
+                        "This string may be used to look up '" + use.name()
+                                + "' by name, which the change would affect");
             }
         }
         for (String file : checked) {
@@ -345,7 +345,8 @@ public final class UncompiledCode {
             String imported = tree.getQualifiedIdentifier().toString();
             String type = tree.isStatic() ? imported.substring(0, imported.lastIndexOf('.')) : imported;
             if (!isInTheWorkspace(type)) {
-                (tree.isStatic() ? missingMembers : missingTypes).add(imported.substring(imported.lastIndexOf('.') + 1));
+                (tree.isStatic() ? missingMembers : missingTypes)
+                        .add(imported.substring(imported.lastIndexOf('.') + 1));
             }
         }
         int[] unknown = {-1, -1};
@@ -367,7 +368,8 @@ public final class UncompiledCode {
 
             @Override
             public Void visitClass(ClassTree tree, Void unused) {
-                boolean isConstructed = constructed.contains(tree.getSimpleName().toString());
+                boolean isConstructed =
+                        constructed.contains(tree.getSimpleName().toString());
                 if (compilation.trees.getElement(getCurrentPath()) instanceof TypeElement type
                         && hasAnUnknownSupertype(type, new HashSet<>(), missingTypes)) {
                     for (Element member : type.getEnclosedElements()) {
@@ -387,7 +389,9 @@ public final class UncompiledCode {
                             || tree instanceof MemberSelectTree
                             || tree instanceof com.sun.source.tree.IdentifierTree) {
                         TreePath path = new TreePath(getCurrentPath(), tree);
-                        if (names.contains(name) && isUnknown(compilation.trees.getElement(path)) && !isOfALibrary(path)) {
+                        if (names.contains(name)
+                                && isUnknown(compilation.trees.getElement(path))
+                                && !isOfALibrary(path)) {
                             found(tree);
                         }
                     }
@@ -398,12 +402,11 @@ public final class UncompiledCode {
 
             /** Whether the name is that of a member of a library that is missing, as its import tells. */
             private boolean isOfALibrary(TreePath path) {
-                Tree qualifier =
-                        switch (path.getLeaf()) {
-                            case MemberSelectTree select -> select.getExpression();
-                            case MemberReferenceTree reference -> reference.getQualifierExpression();
-                            default -> null;
-                        };
+                Tree qualifier = switch (path.getLeaf()) {
+                    case MemberSelectTree select -> select.getExpression();
+                    case MemberReferenceTree reference -> reference.getQualifierExpression();
+                    default -> null;
+                };
                 if (qualifier == null) {
                     String name = path.getLeaf().toString();
                     return missingMembers.contains(name) || missingTypes.contains(name);
@@ -571,7 +574,8 @@ public final class UncompiledCode {
     private static Set<String> declaredTypes(Source source) {
         Set<String> declared = new HashSet<>();
         for (int i = 0; i + 1 < source.tokens().size(); i++) {
-            if (Set.of("class", "interface", "enum", "record").contains(source.tokens().get(i).text())
+            if (Set.of("class", "interface", "enum", "record")
+                            .contains(source.tokens().get(i).text())
                     && source.tokens().get(i + 1).kind() == Token.Kind.IDENTIFIER) {
                 declared.add(source.tokens().get(i + 1).text());
             }

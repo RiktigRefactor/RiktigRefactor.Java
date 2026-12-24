@@ -74,8 +74,7 @@ public final class BuiltWorkspace implements AutoCloseable {
      * @param sources the .java files of the workspace
      * @param progress is told when a build starts
      */
-    public static BuiltWorkspace open(
-            Path workspace, Path root, Map<String, String> sources, Consumer<String> progress)
+    public static BuiltWorkspace open(Path workspace, Path root, Map<String, String> sources, Consumer<String> progress)
             throws IOException, BuildProblem {
         BuildTool tool = BuildTool.of(workspace, root);
         if (tool == null) {

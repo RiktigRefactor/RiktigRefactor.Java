@@ -126,8 +126,7 @@ final class Doctor {
                 root = workspace.root();
                 problem = javaFiles == 0 ? "no .java files in " + path : null;
                 if (problem == null) {
-                    try (BuiltWorkspace built = BuiltWorkspace.open(
-                            path, root, workspace.sources(), err::println)) {
+                    try (BuiltWorkspace built = BuiltWorkspace.open(path, root, workspace.sources(), err::println)) {
                         how = built == null ? how : describe(built);
                     }
                 }

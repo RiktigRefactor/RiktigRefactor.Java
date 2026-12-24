@@ -159,7 +159,8 @@ class McpServerTests {
     void otherRequestsAreAnsweredWhileABuildRuns() throws IOException {
         assumeTrue(File.separatorChar == '/', "The fake build is a shell script");
         Files.writeString(workspace.resolve("pom.xml"), "<project/>");
-        Files.writeString(workspace.resolve("mvnw"), "while [ ! -e '" + workspace + "/go' ]; do sleep 0.1; done\nexit 1\n");
+        Files.writeString(
+                workspace.resolve("mvnw"), "while [ ! -e '" + workspace + "/go' ]; do sleep 0.1; done\nexit 1\n");
         toServer.write("""
                 {"jsonrpc": "2.0", "id": "slow", "method": "tools/call", "params": {%s, "name": "rename", "arguments": \
                 {"workspace": %s, "location": {"file": "Program.java", "selectionPattern": "int (count)\\\\)"}, \

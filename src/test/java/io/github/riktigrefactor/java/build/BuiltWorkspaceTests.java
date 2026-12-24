@@ -117,7 +117,10 @@ class BuiltWorkspaceTests {
     void anIncludedBuildOutsideTheCopiedDirectoryIsRefused() throws IOException, InputException {
         copy("gradle");
         Files.createDirectories(project.resolveSibling("tools"));
-        replace("settings.gradle", "include 'model'", "if (file('../tools').exists()) includeBuild '../tools'\ninclude 'model'");
+        replace(
+                "settings.gradle",
+                "include 'model'",
+                "if (file('../tools').exists()) includeBuild '../tools'\ninclude 'model'");
 
         Refusal refusal = refusal(rename("model/src/main/java/model/Item.java", "int (weight)", "mass"));
 
@@ -196,7 +199,7 @@ class BuiltWorkspaceTests {
             rename("src/main/java/shop/Order.java", "int (total)", "sum");
             rename("src/main/java/shop/Order.java", "int (total)", "sum");
 
-            assertEquals(sample.equals("maven-git") ? builds + 1 : builds, builds(), sample);
+            assertEquals("maven-git".equals(sample) ? builds + 1 : builds, builds(), sample);
         }
     }
 
@@ -371,10 +374,8 @@ class BuiltWorkspaceTests {
 
         assertEquals(List.of(), warnings(rename("src/main/java/shop/Price.java", "int (cents);", "pennies")));
         assertEquals(
-                List.of("dynamic-access"),
-                warnings(rename("src/main/java/shop/Price.java", "int (pounds);", "quids")));
-        assertEquals(
-                List.of(), warnings(rename("src/test/java/shop/PriceTest.java", "@Test\\s+void (\\w+)", "works")));
+                List.of("dynamic-access"), warnings(rename("src/main/java/shop/Price.java", "int (pounds);", "quids")));
+        assertEquals(List.of(), warnings(rename("src/test/java/shop/PriceTest.java", "@Test\\s+void (\\w+)", "works")));
     }
 
     private static List<String> warnings(Refactorings.Result result) {
@@ -420,8 +421,7 @@ class BuiltWorkspaceTests {
         assumeTrue(File.separatorChar == '/', "The fake build is a shell script");
         copy("maven-single");
         Path number = directory.resolve("process");
-        Files.writeString(
-                project.resolve("mvnw"), "(sleep 1000 & echo $! > '" + number + "')\nexit 1\n");
+        Files.writeString(project.resolve("mvnw"), "(sleep 1000 & echo $! > '" + number + "')\nexit 1\n");
 
         refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"));
 

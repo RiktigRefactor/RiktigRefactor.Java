@@ -180,8 +180,8 @@ public final class Refactorings {
         }
 
         Places places = new Places(file, place, keepFile, keep.start(), additionalOccurrences, replayableOptions);
-        try (BuiltWorkspace built = BuiltWorkspace.open(
-                workspacePath, workspace.root(), workspace.sources(), progress)) {
+        try (BuiltWorkspace built =
+                BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources(), progress)) {
             if (built == null) {
                 Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
                 return result(workspace, workspace, program, refactoring, places, request.options(), null);

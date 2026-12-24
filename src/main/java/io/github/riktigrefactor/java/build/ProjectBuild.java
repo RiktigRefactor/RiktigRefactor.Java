@@ -342,13 +342,7 @@ final class ProjectBuild implements AutoCloseable {
     }
 
     private static ProjectBuild run(
-            BuildTool tool,
-            Path root,
-            Path top,
-            Path places,
-            String key,
-            ProjectFiles files,
-            Consumer<String> progress)
+            BuildTool tool, Path root, Path top, Path places, String key, ProjectFiles files, Consumer<String> progress)
             throws IOException, BuildProblem {
         Path entry = places.resolve(UUID.randomUUID().toString().substring(0, 8));
         Path copy = copyIn(entry, top);
@@ -596,7 +590,9 @@ final class ProjectBuild implements AutoCloseable {
      * so this tells it from the plugins that Maven looked up, the build files, and the code that the build wrote.
      */
     private boolean canReadTheCommit(ProjectFiles files, Set<String> lookups) throws IOException {
-        if (lookups.stream().anyMatch(lookup -> PLUGIN_THAT_READS_GIT.matcher(lookup).find())
+        if (lookups.stream()
+                        .anyMatch(
+                                lookup -> PLUGIN_THAT_READS_GIT.matcher(lookup).find())
                 || files.someBuildFileMatches(READS_GIT)) {
             return true;
         }
@@ -605,8 +601,7 @@ final class ProjectBuild implements AutoCloseable {
         for (Recording recording : recordings) {
             for (String name : recording.files()) {
                 Path file = recording.directory().resolve(name).normalize();
-                boolean isWritten =
-                        file.startsWith(copy()) && !givenFiles.contains(copy().relativize(file));
+                boolean isWritten = file.startsWith(copy()) && !givenFiles.contains(copy().relativize(file));
                 if (isWritten
                         && !abbreviated.isEmpty()
                         && Files.isRegularFile(file)
@@ -628,9 +623,8 @@ final class ProjectBuild implements AutoCloseable {
                 List.of("git", "rev-parse", "--verify", "--quiet", "HEAD"),
                 List.of("git", "symbolic-ref", "--quiet", "HEAD"),
                 List.of("git", "for-each-ref", "refs/tags"))) {
-            ProcessBuilder builder = new ProcessBuilder(command)
-                    .directory(top.toFile())
-                    .redirectError(ProcessBuilder.Redirect.DISCARD);
+            ProcessBuilder builder =
+                    new ProcessBuilder(command).directory(top.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD);
             builder.environment().put("GIT_OPTIONAL_LOCKS", "0");
             try {
                 Process git = builder.start();
