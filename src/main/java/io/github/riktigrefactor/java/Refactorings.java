@@ -119,7 +119,7 @@ public final class Refactorings {
                 Boolean.TRUE.equals(request.options().get(Refactoring.EXPERIMENTAL)),
                 experimentalAsSpelled);
         if (notOptedIn != null) {
-            return new Result(new Workspace(Workspace.rootOf(workspacePath), Map.of()), notOptedIn, null);
+            return new Result(new Workspace(Workspace.rootOf(workspacePath), Map.of(), List.of()), notOptedIn, null);
         }
 
         checkOptions(refactoring, request.options());
@@ -171,6 +171,8 @@ public final class Refactorings {
                 keepFile,
                 keep.start(),
                 additionalOccurrences);
+        outcome = OtherFiles.check(
+                workspace, outcome, Boolean.TRUE.equals(request.options().get("allowDynamicAccess")));
         var target = new CommitMessages.Target(
                 refactoring,
                 workspace.sources(),

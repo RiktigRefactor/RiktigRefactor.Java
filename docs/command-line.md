@@ -191,6 +191,10 @@ These files are not read:
 A linked directory is not followed: when it leads to `.java` files that the workspace does not hold, the tool stops with an error.
 So it does for a `.java` file that is not UTF-8.
 
+Some files that are not Java are read, but never changed: those below `META-INF`, configuration and build files (such as `.properties`, `.xml`, `.yml`, `.json` and `.gradle`), shell scripts, and Kotlin, Groovy, Scala and Clojure sources.
+A change that takes away a type or member that one of them names, by the type's full name or in code by its simple name, is refused (`dynamic-access`).
+A member alone in such a file, or a name made at run time, is not noticed.
+
 A move that would make main code use test code, or code of one source directory use another that it does not use yet, is refused (`inaccessible`), because a build compiles these apart.
 
 See [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md) for what is out of scope, such as reflection, serialization by name, and updating comments and strings.

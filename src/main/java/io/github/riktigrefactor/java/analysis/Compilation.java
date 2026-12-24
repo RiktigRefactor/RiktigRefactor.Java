@@ -81,6 +81,22 @@ public final class Compilation {
         return new Compilation(sources);
     }
 
+    /** The syntax trees of the files alone, which nothing is known about beyond what is written. */
+    static Iterable<? extends CompilationUnitTree> parse(Map<String, String> sources) {
+        if (sources.isEmpty()) {
+            return List.of();
+        }
+        List<JavaFileObject> files = new ArrayList<>();
+        sources.forEach((path, content) -> files.add(new InMemorySource(path, content)));
+        JavacTask task = (JavacTask) ToolProvider.getSystemJavaCompiler()
+                .getTask(null, null, new DiagnosticCollector<>(), List.of("-proc:none"), null, files);
+        try {
+            return task.parse();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     public static String fileOf(Diagnostic<? extends JavaFileObject> diagnostic) {
         return diagnostic.getSource() == null ? null : pathOf(diagnostic.getSource());
     }

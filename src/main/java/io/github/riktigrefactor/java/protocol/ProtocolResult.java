@@ -64,7 +64,7 @@ public final class ProtocolResult {
     }
 
     private static Map<String, Object> location(Workspace workspace, String file, int start, int end) {
-        String text = workspace.sources().getOrDefault(file, "");
+        String text = workspace.textOf(file);
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("file", file);
         map.put("start", position(text, start));

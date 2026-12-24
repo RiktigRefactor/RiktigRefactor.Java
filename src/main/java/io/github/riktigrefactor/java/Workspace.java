@@ -3,6 +3,7 @@ package io.github.riktigrefactor.java;
 import io.github.riktigrefactor.java.analysis.Lexer;
 import io.github.riktigrefactor.java.analysis.Token;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitOption;
@@ -17,8 +18,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-/** The .java files under a directory, by path relative to it with '/' separators. */
-public record Workspace(Path root, Map<String, String> sources) {
+/**
+ * The .java files under a directory, by path relative to it with '/' separators, and the paths of the other files that
+ * can name what they declare.
+ */
+public record Workspace(Path root, Map<String, String> sources, List<String> otherFiles) {
     private static final String PACKAGES_OF_NODE = "node_modules";
     private static final Set<String> BUILD_OUTPUT_DIRECTORIES = Set.of("target", "build", "out");
     private static final List<String> BUILD_FILES = List.of("pom.xml", "build.gradle", "build.gradle.kts");
@@ -30,19 +34,38 @@ public record Workspace(Path root, Map<String, String> sources) {
         Path directory = root.toRealPath();
         List<Path> linkedDirectories = new ArrayList<>();
         Map<String, String> sources = new TreeMap<>();
-        for (Path file : javaFilesUnder(directory, linkedDirectories)) {
+        List<String> otherFiles = new ArrayList<>();
+        for (Path file : filesUnder(directory, linkedDirectories)) {
             Path relative = directory.relativize(file);
-            if (!isOutsideTheProgram(directory, relative, file)) {
+            if (isOutsideTheProgram(directory, relative, file)) {
+                continue;
+            }
+            if (isJavaFile(file)) {
                 sources.put(nameOf(relative), read(file, relative));
+            } else {
+                otherFiles.add(nameOf(relative));
             }
         }
         for (Path link : linkedDirectories) {
             checkThatItsSourcesAreRead(link, directory, sources.keySet());
         }
-        return new Workspace(root, sources);
+        return new Workspace(root, sources, otherFiles);
     }
 
-    private static List<Path> javaFilesUnder(Path directory, List<Path> linkedDirectories) throws IOException {
+    /** The text of a file of the workspace. In a file that is not Java, bytes that are not UTF-8 are replaced. */
+    public String textOf(String file) {
+        String source = sources.get(file);
+        if (source != null) {
+            return source;
+        }
+        try {
+            return new String(Files.readAllBytes(root.resolve(file)), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static List<Path> filesUnder(Path directory, List<Path> linkedDirectories) throws IOException {
         List<Path> files = new ArrayList<>();
         Files.walkFileTree(directory, new SimpleFileVisitor<>() {
             @Override
@@ -58,7 +81,9 @@ public record Workspace(Path root, Map<String, String> sources) {
                     if (!isHidden(file)) {
                         linkedDirectories.add(file);
                     }
-                } else if (isJavaFile(file)) {
+                } else if (isJavaFile(file)
+                        || Files.isRegularFile(file)
+                                && OtherFiles.canNameDeclarations(nameOf(directory.relativize(file)))) {
                     files.add(file);
                 }
                 return FileVisitResult.CONTINUE;
@@ -158,6 +183,9 @@ public record Workspace(Path root, Map<String, String> sources) {
 
     /** Whether the {@code index}th directory of the path is one that the file's package names. */
     private static boolean isInItsPackage(Path relative, int index, Path file) throws IOException {
+        if (!isJavaFile(file)) {
+            return false;
+        }
         List<String> names = packageOf(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
         int first = relative.getNameCount() - 1 - names.size();
         if (index < first || first < 0) {
