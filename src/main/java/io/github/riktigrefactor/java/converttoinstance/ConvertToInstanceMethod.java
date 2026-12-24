@@ -24,6 +24,7 @@ import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.SourceTypes;
+import io.github.riktigrefactor.java.analysis.StaticInitialization;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
@@ -244,6 +245,19 @@ public final class ConvertToInstanceMethod {
         if (!support.isNeverReassigned(receiver)) {
             return Outcome.refuse(
                     RefusalCodes.INVALID_RECEIVER, "The body assigns the receiver parameter.", file, at, at);
+        }
+        var staticInitialization = new StaticInitialization(compilation);
+        for (TypeElement type : List.of((TypeElement) method.getEnclosingElement(), target)) {
+            String problem = staticInitialization.problem(type);
+            if (problem != null) {
+                return Outcome.refuse(
+                        RefusalCodes.STATIC_INITIALIZATION,
+                        "Calls would no longer initialize the method's old class, and " + type.getSimpleName()
+                                + "'s static initialization " + problem + ", which could then run at a different time.",
+                        file,
+                        at,
+                        at);
+            }
         }
         for (ImportTree importTree : compilation.unitsByFile.values().stream()
                 .flatMap(u -> u.getImports().stream())
