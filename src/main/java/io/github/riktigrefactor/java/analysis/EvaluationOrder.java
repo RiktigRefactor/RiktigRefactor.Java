@@ -159,8 +159,13 @@ public final class EvaluationOrder {
         boolean isAlreadyInitialized = enclosing != null
                 && (enclosing.equals(created)
                         || sourceTypes.supertypes(enclosing).contains(created));
-        if (isAlreadyInitialized || !sourceTypes.isInSource(created)) {
+        if (isAlreadyInitialized || Libraries.isOfThePlatform(compilation, created)) {
             return null;
+        }
+        if (!sourceTypes.isInSource(created)) {
+            return "`new` initializes " + created.getSimpleName()
+                    + " before the arguments are evaluated, and what the static initialization of a library's class"
+                    + " does is unknown.";
         }
         String problem = new StaticInitialization(compilation).problem(created);
         return problem == null

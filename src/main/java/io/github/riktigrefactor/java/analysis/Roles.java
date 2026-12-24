@@ -32,7 +32,7 @@ public final class Roles {
      * The refusal to delete a member, or to give it another signature or container: that could hide it from whatever
      * looks it up, or make that find it. Null when the member has no role.
      */
-    public static Outcome refusalToChange(Element member, String file, int at) {
+    public static Outcome refusalToChange(Compilation compilation, Element member, String file, int at) {
         String name = member.getSimpleName().toString();
         boolean isMethod = member.getKind() == ElementKind.METHOD;
         if (isMethod && ENTRY_POINTS.contains(name)) {
@@ -65,7 +65,7 @@ public final class Roles {
         }
         for (var annotation : member.getAnnotationMirrors()) {
             String type = annotation.getAnnotationType().asElement().toString();
-            if (!HARMLESS_ANNOTATIONS.contains(type)) {
+            if (!HARMLESS_ANNOTATIONS.contains(type) && !Libraries.isReadByCheckingToolsAlone(type)) {
                 return Outcome.refuse(
                         RefusalCodes.UNKNOWN_ANNOTATION,
                         "The member is annotated with @"
@@ -76,7 +76,8 @@ public final class Roles {
                         at);
             }
         }
-        return null;
+        String use = Libraries.useWhenChanged(compilation, member);
+        return use == null ? null : Outcome.refuse(RefusalCodes.DYNAMIC_ACCESS, use, file, at, at);
     }
 
     /** What finds the member when it has this name, by a convention that depends on its class; or null. */

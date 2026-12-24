@@ -243,7 +243,7 @@ public final class ReplaceDuplicateMethod {
                 return Outcome.refuse(
                         RefusalCodes.ENTRY_POINT, "A method is abstract, native, or a constructor.", file, at, at);
             }
-            Outcome role = Roles.refusalToChange(method, file, at);
+            Outcome role = Roles.refusalToChange(compilation, method, file, at);
             if (role != null) {
                 return role;
             }

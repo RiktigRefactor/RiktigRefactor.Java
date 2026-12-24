@@ -66,6 +66,9 @@ public final class StaticInitialization {
         SourceTypes sourceTypes = new SourceTypes(compilation);
         for (TypeElement supertype : sourceTypes.supertypes(type)) {
             boolean isInitializedToo = !supertype.getKind().isInterface() || hasInstanceMethodWithBody(supertype);
+            if (isInitializedToo && Libraries.isOfALibrary(compilation, supertype)) {
+                return "initializes " + supertype.getSimpleName() + " of a library, whose effects are unknown";
+            }
             if (isInitializedToo && sourceTypes.isInSource(supertype)) {
                 problem = problemOfTheTypeAlone(supertype);
                 if (problem != null) {

@@ -360,7 +360,7 @@ public final class ExtractObjectFromArguments {
             CompilationUnitTree unit,
             String typeName,
             String parameterName) {
-        Outcome signatureRefusal = Roles.refusalToChange(method, file, at);
+        Outcome signatureRefusal = Roles.refusalToChange(compilation, method, file, at);
         if (signatureRefusal != null) {
             return signatureRefusal;
         }

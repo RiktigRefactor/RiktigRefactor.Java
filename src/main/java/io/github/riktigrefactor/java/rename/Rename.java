@@ -14,6 +14,7 @@ import io.github.riktigrefactor.java.WarningCodes;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
+import io.github.riktigrefactor.java.analysis.Libraries;
 import io.github.riktigrefactor.java.analysis.NameLocator;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
@@ -212,6 +213,22 @@ public final class Rename {
                         use.start(),
                         use.end()));
             }
+        }
+        for (Element renamed : targets) {
+            String use = Libraries.use(compilation, renamed, newName);
+            if (use == null) {
+                continue;
+            }
+            if (!allowDynamicAccess) {
+                return Outcome.refuse(
+                        RefusalCodes.DYNAMIC_ACCESS,
+                        use + " The rename would affect that.",
+                        file,
+                        at.start(),
+                        at.end(),
+                        "Pass allowDynamicAccess (--allow-dynamic-access) to rename anyway.");
+            }
+            warnings.add(new Warning(WarningCodes.DYNAMIC_ACCESS, use, file, at.start(), at.end()));
         }
         warnings.addAll(OutsideVisibility.warnings(compilation, targets, "which is now named '" + newName + "'."));
         return Results.success(compilation, edits, warnings);
