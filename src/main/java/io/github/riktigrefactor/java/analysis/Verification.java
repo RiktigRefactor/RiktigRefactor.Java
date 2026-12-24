@@ -85,6 +85,11 @@ public final class Verification {
                             edits.getFirst().start(),
                             edits.getFirst().start()));
         }
+        String newUse = SourceSets.newUse(original, edited, editsByFile.keySet());
+        if (newUse != null) {
+            return refused(
+                    edited, editsByFile, edits, RefusalCodes.INACCESSIBLE, "After the change, " + newUse + ".", null);
+        }
         TypeElement reshaped = SerialVersion.changedBy(original, edited);
         if (reshaped != null) {
             return new Verification(
@@ -160,6 +165,20 @@ public final class Verification {
             }
         }
         return new Verification(edited, editsByFile, null);
+    }
+
+    private static Verification refused(
+            Compilation edited,
+            Map<String, List<TextEdit>> editsByFile,
+            List<TextEdit> edits,
+            String code,
+            String message,
+            String suggestion) {
+        TextEdit first = edits.getFirst();
+        return new Verification(
+                edited,
+                editsByFile,
+                new Refusal(code, message, first.file(), first.start(), first.start(), suggestion));
     }
 
     /** Two classes whose files the edits make differ only in the case of their names, or null. */

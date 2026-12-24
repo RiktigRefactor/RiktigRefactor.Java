@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Java §7.3 Compilation Units"
+  ],
+  "options": {
+    "target": "app.PriceTest"
+  },
+  "refuse": "inaccessible"
+}
