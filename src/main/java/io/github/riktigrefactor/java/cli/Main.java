@@ -7,6 +7,7 @@ import io.github.riktigrefactor.java.Refactoring;
 import io.github.riktigrefactor.java.Refactorings;
 import io.github.riktigrefactor.java.Refusal;
 import io.github.riktigrefactor.java.Request;
+import io.github.riktigrefactor.java.Tool;
 import io.github.riktigrefactor.java.Workspace;
 import io.github.riktigrefactor.java.mcp.McpServer;
 import io.github.riktigrefactor.java.protocol.Json;
@@ -80,7 +81,7 @@ public final class Main {
 
             AI agents: run `riktig-java skill` for instructions on using this tool.
             """;
-    static final String TOOL_NAME = "riktig-java";
+    static final String TOOL_NAME = Tool.NAME;
     private static final String REPOSITORY = "RiktigRefactor/RiktigRefactor.Java";
     private static final Set<String> FLAGS_WITHOUT_VALUE = Set.of(
             "--apply",
@@ -486,8 +487,7 @@ public final class Main {
     }
 
     static String toolVersion() {
-        String version = Main.class.getPackage().getImplementationVersion();
-        return version == null ? "unknown" : version;
+        return Tool.version();
     }
 
     static String osDescription() {

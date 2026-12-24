@@ -17,3 +17,4 @@
 - `class-dependent-code` refuses every `Method.invoke`, `Field.get` and similar call in code that moves to another class.
   It could accept one whose object is known to be of a public member.
 - Names in Kotlin, Groovy, Scala and Clojure sources are found as words, not bound: a use of an inherited member that does not name its class, or of `getTotal` as `total`, is missed.
+- Give a commit message the prefix `! r`, and name the option in its body, when the result relied on an `allow…` option (see [commit messages](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/commit-message-generation.md#results-that-rely-on-an-allow-option)); it is always `. r` now.

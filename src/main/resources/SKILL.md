@@ -102,7 +102,8 @@ A success can carry warnings; tell the user about them.
 
 ## Commits
 
-Commit refactorings separately from behavior changes, with the message that `--commit-message` prints.
+Commit refactorings separately from behavior changes, with the whole message, trailers included, that `--commit-message` prints.
+An MCP result has it as `commit`: its `subject`, `body` and `trailer`.
 
 ## MCP
 

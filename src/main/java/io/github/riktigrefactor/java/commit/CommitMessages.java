@@ -1,12 +1,15 @@
 package io.github.riktigrefactor.java.commit;
 
 import io.github.riktigrefactor.java.Refactoring;
-import io.github.riktigrefactor.java.analysis.Lexer;
-import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.Request;
+import io.github.riktigrefactor.java.Tool;
+import io.github.riktigrefactor.java.protocol.Json;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
 import io.github.riktigrefactor.java.protocol.SourceText;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -44,12 +47,10 @@ public final class CommitMessages {
     public static CommitMessage of(Target target) {
         var messages = new CommitMessages(target);
         String command = target.refactoring().commandName();
-        // The trailer of Replace Duplicate Method names the file of the method that stays.
-        String trailerFile = target.keepFile() == null ? messages.file : target.keepFile();
         return new CommitMessage(
                 ". r " + messages.subject(command),
                 "Behavior-preserving " + titleCase(command) + ".",
-                "Refactor: " + command + " java " + trailerFile + ":" + messages.trailerDetails(command));
+                messages.trailer());
     }
 
     private String subject(String command) {
@@ -107,37 +108,53 @@ public final class CommitMessages {
         return "`" + qualifiedLocal.substring(dot + 1) + "` in `" + qualifiedLocal.substring(0, dot) + "`";
     }
 
-    /** What follows the file name in the {@code Refactor:} trailer. */
-    private String trailerDetails(String command) {
-        String position = position(text, target.start());
-        String range = position + "-" + position(text, target.end());
-        String newName = (String) target.options().get("newName");
-        return switch (command) {
-            case "rename" -> position + " " + nameAtCursor() + " -> " + newName;
-            case "extract-method", "extract-constant", "extract-variable" -> range + " " + newName;
-            case "extract-iife" -> range;
-            case "move-static-member" -> position + " -> " + target.options().get("target");
-            case "convert-to-instance-method" ->
-                position + " " + target.options().get("receiver");
-            case "replace-duplicate-method" ->
-                position(target.sources().get(target.keepFile()), target.keepStart()) + " " + position;
-            default -> position;
+    /** Every trailer line: what to replay, and with which version of the tool. */
+    private String trailer() {
+        String location = file + ":" + position(text, target.start());
+        if (target.refactoring().locationKind() == Refactoring.LocationKind.RANGE) {
+            location += "-" + position(text, target.end());
+        }
+        Map<String, Object> options = new TreeMap<>(target.options());
+        // The opt-in changes no edit, so whoever replays the refactoring gives it.
+        options.remove(Refactoring.EXPERIMENTAL);
+        String json = "";
+        if (!options.isEmpty()) {
+            options.replaceAll((name, value) -> asInTheProtocol(value));
+            json = " " + Json.writeCompact(options);
+        }
+        return "Refactor: " + target.refactoring().commandName() + " java " + location + json + "\nRefactor-Tool: "
+                + Tool.NAME + " " + Tool.version();
+    }
+
+    /** An option's value as the request's JSON has it, with the keys of its objects sorted. */
+    private static Object asInTheProtocol(Object value) {
+        return switch (value) {
+            case Request.Location location -> {
+                Map<String, Object> map = new TreeMap<>();
+                putIfGiven(map, "file", location.file());
+                putIfGiven(map, "start", asInTheProtocol(location.start()));
+                putIfGiven(map, "end", asInTheProtocol(location.end()));
+                putIfGiven(map, "selectionPattern", location.selectionPattern());
+                yield map;
+            }
+            case Request.Position position ->
+                new TreeMap<>(Map.of("line", position.line(), "column", position.column()));
+            case List<?> list ->
+                list.stream().map(CommitMessages::asInTheProtocol).toList();
+            case null -> null;
+            default -> value;
         };
+    }
+
+    private static void putIfGiven(Map<String, Object> map, String key, Object value) {
+        if (value != null) {
+            map.put(key, value);
+        }
     }
 
     private static String position(String text, int offset) {
         SourceText.Position position = SourceText.position(text, offset);
         return position.line() + ":" + position.column();
-    }
-
-    private String nameAtCursor() {
-        int cursor = target.start();
-        return Lexer.tokenize(text).stream()
-                .filter(token -> token.kind() == Token.Kind.IDENTIFIER)
-                .filter(token -> token.start() <= cursor && cursor <= token.end())
-                .map(Token::text)
-                .findFirst()
-                .orElseThrow();
     }
 
     /** {@code replace-parameter-with-value} becomes {@code Replace Parameter with Value}. */
