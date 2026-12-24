@@ -72,6 +72,59 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void buildsAgainWhenAParentInTheLocalRepositoryIsASnapshot() throws IOException, InputException {
+        copy("maven-single");
+        useAParentFromTheLocalRepository("1-SNAPSHOT");
+
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+
+        assertEquals(2, builds());
+    }
+
+    @Test
+    void buildsAgainWhenAParentInTheLocalRepositoryChanges() throws IOException, InputException {
+        copy("maven-single");
+        Path parent = useAParentFromTheLocalRepository("1");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        assertEquals(1, builds());
+
+        Files.writeString(parent, Files.readString(parent) + "<!-- Installed again. -->\n");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        assertEquals(2, builds());
+    }
+
+    private Path useAParentFromTheLocalRepository(String version) throws IOException {
+        Path repository = directory.resolve("repository");
+        Path parent = repository.resolve("corp/parent/" + version + "/parent-" + version + ".pom");
+        Files.createDirectories(parent.getParent());
+        Files.writeString(parent, """
+                <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>corp</groupId>
+                  <artifactId>parent</artifactId>
+                  <version>%s</version>
+                  <packaging>pom</packaging>
+                </project>
+                """.formatted(version));
+        replace("pom.xml", "<modelVersion>4.0.0</modelVersion>", """
+                <modelVersion>4.0.0</modelVersion>
+                  <parent>
+                    <groupId>corp</groupId>
+                    <artifactId>parent</artifactId>
+                    <version>%s</version>
+                    <relativePath/>
+                  </parent>""".formatted(version));
+        Files.createDirectories(project.resolve(".mvn"));
+        Files.writeString(
+                project.resolve(".mvn/maven.config"),
+                "-Dmaven.repo.local=" + repository + "\n-Dmaven.repo.local.tail="
+                        + Path.of(System.getProperty("user.home"), ".m2", "repository") + "\n");
+        return parent;
+    }
+
+    @Test
     void writesNothingIntoTheProject() throws IOException, InputException {
         copy("maven-single");
         var before = files();

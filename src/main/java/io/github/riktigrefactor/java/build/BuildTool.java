@@ -1,6 +1,7 @@
 package io.github.riktigrefactor.java.build;
 
 import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.agent.Recorder;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,14 +25,60 @@ public enum BuildTool {
     static final String INIT_SCRIPT = "riktig.init.gradle";
     private static final String GRADLE_TASK = "riktigCompileEverything";
 
-    /** Compiles every source set of every project, also those that no other task needs. */
-    static final String INIT_SCRIPT_TEXT = """
+    /**
+     * Compiles every source set of every project, also those that no other task needs, and lists what can be another
+     * version in the next build, as the agent does for Maven.
+     */
+    private static final String INIT_SCRIPT_TEXT = """
+            def riktigLookups = new File('@FILE@')
+            riktigLookups.parentFile.mkdirs()
+            riktigLookups << "@GRADLE@\\n"
+            def riktigAsked = { what ->
+                synchronized (riktigLookups) {
+                    riktigLookups << "@VERSIONS@${what}\\n"
+                }
+            }
+            try {
+                gradle.addListener(new DependencyResolutionListener() {
+                    void beforeResolve(ResolvableDependencies dependencies) {}
+
+                    void afterResolve(ResolvableDependencies dependencies) {
+                        try {
+                            dependencies.resolutionResult.allDependencies.each { dependency ->
+                                def asked = dependency.requested
+                                if (asked instanceof org.gradle.api.artifacts.component.ModuleComponentSelector) {
+                                    def constraint = asked.versionConstraint
+                                    def versions = [asked.version, constraint.requiredVersion,
+                                            constraint.strictVersion, constraint.preferredVersion]
+                                    if (versions.any { it ==~ /.*\\+|latest\\..*|[\\[(\\]].*|.*SNAPSHOT.*/ }) {
+                                        riktigAsked(asked)
+                                    }
+                                }
+                            }
+                        } catch (Exception e) {
+                            riktigAsked(e)
+                        }
+                    }
+                })
+            } catch (Exception e) {
+                riktigAsked(e)
+            }
             allprojects { project ->
-                project.tasks.register('%s') {
+                project.tasks.register('@TASK@') {
                     dependsOn(project.tasks.withType(JavaCompile))
                 }
             }
-            """.formatted(GRADLE_TASK);
+            """;
+
+    static String initScript(Path recordings) {
+        String file =
+                recordings.resolve("gradle" + Recorder.LOOKUPS_EXTENSION).toString();
+        return INIT_SCRIPT_TEXT
+                .replace("@FILE@", file.replace("\\", "\\\\").replace("'", "\\'"))
+                .replace("@GRADLE@", Recorder.TELLS + "Gradle")
+                .replace("@VERSIONS@", Recorder.ASKED_FOR_VERSIONS)
+                .replace("@TASK@", GRADLE_TASK);
+    }
 
     private final String displayName;
     private final List<String> buildFiles;

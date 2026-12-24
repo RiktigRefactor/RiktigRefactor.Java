@@ -2,6 +2,7 @@ package io.github.riktigrefactor.java.build;
 
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.agent.CompilerAgent;
+import io.github.riktigrefactor.java.agent.Recorder;
 import io.github.riktigrefactor.java.protocol.Json;
 import io.github.riktigrefactor.java.protocol.JsonReader;
 import java.io.IOException;
@@ -264,7 +265,7 @@ final class ProjectBuild {
         Files.createDirectories(entry);
         try {
             Files.write(entry.resolve("agent.jar"), agentJar());
-            Files.writeString(entry.resolve(BuildTool.INIT_SCRIPT), BuildTool.INIT_SCRIPT_TEXT);
+            Files.writeString(entry.resolve(BuildTool.INIT_SCRIPT), BuildTool.initScript(recordings));
             files.copyTo(copy);
             List<BuildTool.Command> commands = tool.commands(directory, copy, entry);
             // The one that succeeded last time comes first, so that a build that needs it does not run twice.
@@ -409,6 +410,20 @@ final class ProjectBuild {
         } catch (BuildProblem unsupported) {
             // It is reported when the recordings are used.
             canMove = true;
+        }
+        Set<String> lookups = Recording.lookups(entry.resolve("recordings"));
+        // Without any, this is a Maven or Gradle that does not tell.
+        canMove |= lookups.isEmpty();
+        for (String lookup : lookups) {
+            if (lookup.startsWith(Recorder.READ)) {
+                Path file = Path.of(lookup.substring(Recorder.READ.length()));
+                if (!file.startsWith(entry)) {
+                    libraries.put(file.toString(), stamp(file));
+                    canMove |= file.toString().contains("SNAPSHOT");
+                }
+            } else {
+                canMove |= lookup.startsWith(Recorder.ASKED_FOR_VERSIONS);
+            }
         }
         if (canMove) {
             // The next build may choose another version of a library.

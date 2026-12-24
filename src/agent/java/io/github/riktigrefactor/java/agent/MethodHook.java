@@ -39,6 +39,15 @@ final class MethodHook {
             "(Ljava/lang/Object;)V",
             new int[] {1});
 
+    /** DefaultRepositoryEventDispatcher.dispatch(event), which every file that Maven looks up goes through. */
+    static final MethodHook ON_REPOSITORY_EVENT = new MethodHook(
+            "dispatch",
+            "(Lorg/eclipse/aether/RepositoryEvent;)V",
+            1,
+            "repositoryEvent",
+            "(Ljava/lang/Object;)V",
+            new int[] {1});
+
     private final String method;
     private final String descriptor;
     private final int parameters;
@@ -161,7 +170,7 @@ final class MethodHook {
         return bytes.toByteArray();
     }
 
-    /** Every parameter, and the result, is a reference. */
+    /** Every parameter, and the result if there is one, is a reference. */
     private byte[] instructions(int recorderReference, int oldMethod) throws IOException {
         int loadReference = 0x19;
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -181,7 +190,8 @@ final class MethodHook {
         out.writeByte(invokeVirtual);
         out.writeShort(oldMethod);
         int returnReference = 0xb0;
-        out.writeByte(returnReference);
+        int returnNothing = 0xb1;
+        out.writeByte(descriptor.endsWith("V") ? returnNothing : returnReference);
         return bytes.toByteArray();
     }
 
