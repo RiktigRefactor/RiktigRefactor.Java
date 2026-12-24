@@ -3,6 +3,8 @@ package io.github.riktigrefactor.java.build;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.agent.CompilerAgent;
 import io.github.riktigrefactor.java.agent.Recorder;
+import io.github.riktigrefactor.java.analysis.Lexer;
+import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.protocol.Json;
 import io.github.riktigrefactor.java.protocol.JsonReader;
 import java.io.IOException;
@@ -23,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -35,6 +38,7 @@ import java.util.jar.Attributes;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 
 /**
@@ -411,6 +415,82 @@ final class ProjectBuild implements AutoCloseable {
             ProjectFiles.deleteRecursively(entry);
             throw e;
         }
+    }
+
+    /**
+     * Runs the build again with other texts of some files, and names the first Java file that it then writes in another
+     * way, or returns null. A generator can read the project's own code, which only the build itself can tell.
+     *
+     * @param edited the texts, by file relative to the top
+     */
+    String fileThatItWouldWriteInAnotherWay(Map<Path, String> edited, Consumer<String> progress)
+            throws IOException, BuildProblem {
+        synchronized (ONE_AT_A_TIME) {
+            Path places = entry.getParent();
+            Path other = places.resolve(UUID.randomUUID().toString().substring(0, 8));
+            Files.createDirectories(other);
+            try (BuildInUse _ = BuildInUse.of(other)) {
+                Files.write(other.resolve("agent.jar"), agentJar());
+                Path recorded = Files.createDirectories(other.resolve("recordings"));
+                Files.writeString(other.resolve(BuildTool.INIT_SCRIPT), BuildTool.initScript(recorded));
+                Path otherCopy = copyIn(other, top);
+                ProjectFiles.in(top).copyTo(otherCopy);
+                for (var file : edited.entrySet()) {
+                    Path place = otherCopy.resolve(file.getKey());
+                    Files.deleteIfExists(place);
+                    Files.writeString(place, file.getValue());
+                }
+                String phase = Files.readString(places.resolve("last-success"));
+                BuildTool.Command command =
+                        tool.commands(otherCopy.resolve(top.relativize(root)), otherCopy, other).stream()
+                                .filter(each -> each.words().getLast().equals(phase))
+                                .findFirst()
+                                .orElseThrow(() -> new IOException("The build has no phase " + phase));
+                Path log = other.resolve("build.log");
+                progress.accept("Running the " + tool.displayName() + " build of " + root
+                        + " again with the change, because it writes Java code that could depend on it.");
+                if (!execute(command, other, recorded, log)) {
+                    throw new BuildProblem(
+                            RefusalCodes.WOULD_INTRODUCE_ERRORS,
+                            "The " + tool.displayName() + " build would fail after the change. It said:\n"
+                                    + tool.whatWentWrong(linesOf(log)),
+                            null);
+                }
+                Map<String, String> before = codeWrittenIn(copy(), recordings);
+                Map<String, String> after = codeWrittenIn(otherCopy, Recording.readAll(recorded));
+                Set<String> names = new TreeSet<>(before.keySet());
+                names.addAll(after.keySet());
+                return names.stream()
+                        .filter(name -> !Objects.equals(before.get(name), after.get(name)))
+                        .findFirst()
+                        .orElse(null);
+            } finally {
+                ProjectFiles.deleteRecursively(other);
+            }
+        }
+    }
+
+    /** The tokens of every Java file that a build compiled and was not given, by its place in the copy. */
+    private Map<String, String> codeWrittenIn(Path copy, List<Recording> compilations) throws IOException {
+        Map<String, String> code = new TreeMap<>();
+        for (Recording recording : compilations) {
+            for (String name : recording.files()) {
+                Path file = recording.directory().resolve(name).normalize();
+                if (file.startsWith(copy)
+                        && !givenFiles.contains(copy.relativize(file))
+                        && Files.isRegularFile(file)) {
+                    String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8)
+                            .replace(copy.toString(), "");
+                    // A comment often has the time.
+                    code.put(
+                            copy.relativize(file).toString().replace('\\', '/'),
+                            Processors.withoutItsMaker(Lexer.tokenize(text).stream()
+                                    .map(Token::text)
+                                    .collect(Collectors.joining(" "))));
+                }
+            }
+        }
+        return code;
     }
 
     private static List<String> linesOf(Path log) throws IOException {

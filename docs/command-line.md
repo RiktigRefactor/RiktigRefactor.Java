@@ -232,10 +232,13 @@ The tool compiles it with the program as far as that goes, and refuses a change 
 It also refuses when the file has an old or new name whose meaning it can't tell, because a library is missing or the file has errors, and the file names a class that leads to the one that changes.
 
 Generated files are read, and never edited; a change that would alter what an annotation processor generates is refused.
+When the build itself writes Java code that has a name from a file that would change, the tool runs the build once more, with the change, and refuses when that code would be another.
+Files that a build makes from the code and that are not Java are not compared, but for those of annotation processors.
 
 Not supported, and refused:
 
 - Lombok, and compiler plugins that change code.
+- A change of the members of a class that its module has another version of, as in a multi-release jar.
 - Parts that the tool can't also compile together, such as two that depend on each other's code and declare the same class.
 - Code for a Java older than 8, or newer than the one that runs the tool.
 - `--module-source-path`, and other compilers than the JDK's, such as that of Eclipse.

@@ -2,8 +2,11 @@ package io.github.riktigrefactor.java.build;
 
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.analysis.DeclaredNames;
+import io.github.riktigrefactor.java.analysis.Lexer;
 import io.github.riktigrefactor.java.analysis.Program;
 import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.analysis.Token;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -37,15 +40,18 @@ public final class BuiltWorkspace implements AutoCloseable {
     private final Map<String, String> otherSources = new LinkedHashMap<>();
 
     private final Path scratch;
+    private final Consumer<String> progress;
     private Compilations compilations;
     private List<Part> inProgram = List.of();
 
-    private BuiltWorkspace(ProjectBuild build, Parts parts, Map<String, String> ownSources, Path scratch)
+    private BuiltWorkspace(
+            ProjectBuild build, Parts parts, Map<String, String> ownSources, Path scratch, Consumer<String> progress)
             throws IOException, BuildProblem {
         this.build = build;
         this.parts = parts;
         this.ownSources = ownSources;
         this.scratch = scratch;
+        this.progress = progress;
         for (Part part : parts.all) {
             boolean isUtf8 = part.arguments().readsAsUtf8();
             for (String file : part.files()) {
@@ -84,7 +90,7 @@ public final class BuiltWorkspace implements AutoCloseable {
         ProjectBuild build = ProjectBuild.of(tool, directory, progress);
         Path scratch = Files.createTempDirectory("riktig-java").toRealPath();
         try {
-            return new BuiltWorkspace(build, new Parts(build, directory), sources, scratch);
+            return new BuiltWorkspace(build, new Parts(build, directory), sources, scratch, progress);
         } catch (IOException | BuildProblem | RuntimeException e) {
             ProjectFiles.deleteRecursively(scratch);
             build.close();
@@ -175,9 +181,40 @@ public final class BuiltWorkspace implements AutoCloseable {
     public Outcome check(Outcome.Success success) throws IOException {
         try {
             compilations.check(success.edits());
+            checkCodeThatTheBuildWrites(success.edits());
             return success;
         } catch (BuildProblem problem) {
             return refusal(problem);
+        }
+    }
+
+    /** A generator can read the code that changes; then the code that it wrote most likely has a name from there. */
+    private void checkCodeThatTheBuildWrites(List<TextEdit> edits) throws IOException, BuildProblem {
+        Map<String, String> before = new LinkedHashMap<>(ownSources);
+        before.keySet().retainAll(TextEdit.byFile(edits).keySet());
+        DeclaredNames declared = DeclaredNames.of(before);
+        Set<String> names = new HashSet<>();
+        declared.types().forEach(type -> names.add(type.simpleName()));
+        declared.members().forEach(member -> names.add(member.name()));
+        boolean canDepend = false;
+        for (String file : parts.writtenByTheBuild.keySet()) {
+            canDepend |= Lexer.tokenize(otherSources.get(file)).stream()
+                    .anyMatch(token -> token.kind() == Token.Kind.IDENTIFIER
+                            ? names.contains(token.text())
+                            : token.text().startsWith("\"") && names.stream().anyMatch(token.text()::contains));
+        }
+        if (!canDepend) {
+            return;
+        }
+        Map<Path, String> edited = new LinkedHashMap<>();
+        TextEdit.apply(before, edits)
+                .forEach((file, text) -> edited.put(build.top.relativize(parts.given.get(file)), text));
+        String different = build.fileThatItWouldWriteInAnotherWay(edited, progress);
+        if (different != null) {
+            throw new BuildProblem(
+                    RefusalCodes.GENERATED_CODE,
+                    "The change would alter " + different + ", which the build generates.",
+                    null);
         }
     }
 

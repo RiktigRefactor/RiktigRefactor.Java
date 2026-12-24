@@ -460,6 +460,34 @@ class BuiltWorkspaceTests {
         assertTrue(ProcessHandle.of(process).filter(ProcessHandle::isAlive).isEmpty());
     }
 
+    @Test
+    void aGeneratorCanReadTheCodeThatChanges() throws IOException, InputException {
+        assumeTrue(System.getenv("CI") != null || gradleRunsOnThisJava(), "Gradle is not installed for this Java");
+        copy("gradle");
+        Path script = project.resolve("model/build.gradle");
+        Files.writeString(script, Files.readString(script) + """
+                def generate = tasks.register('generate') {
+                    def input = file('src/main/java/model/Item.java')
+                    def output = layout.buildDirectory.dir('names')
+                    inputs.file input
+                    outputs.dir output
+                    doLast {
+                        def names = (input.text =~ /public int (\\w+)/).collect { it[1] }.join(' ')
+                        def file = new File(output.get().asFile, 'model/Names.java')
+                        file.parentFile.mkdirs()
+                        file.text = "package model; class Names { String all = \\"${names}\\"; } // ${new Date()}"
+                    }
+                }
+                sourceSets.main.java.srcDir generate
+                """);
+
+        assertEquals(
+                "generated-code",
+                refusal(rename("model/src/main/java/model/Item.java", "int (weight)", "mass"))
+                        .code());
+        changedLines(rename("model/src/main/java/model/Item.java", "class (Item)", "Item"));
+    }
+
     private static boolean gradleRunsOnThisJava() {
         return System.getenv("RIKTIG_TEST_GRADLE") != null
                 && Stream.of(System.getenv("PATH").split(File.pathSeparator))

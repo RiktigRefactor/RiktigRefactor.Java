@@ -24,7 +24,7 @@ final class Processors {
 
     /** Says when, and by which Java, a file was generated. */
     private static final Pattern GENERATED =
-            Pattern.compile("@(?:[\\w.]+\\.)?Generated\\s*\\((?:[^()\"]|\"(?:[^\"\\\\]|\\\\.)*\")*\\)");
+            Pattern.compile("@\\s*(?:[\\w.\\s]+\\.\\s*)?Generated\\s*\\((?:[^()\"]|\"(?:[^\"\\\\]|\\\\.)*\")*\\)");
 
     private Processors() {}
 
@@ -73,7 +73,7 @@ final class Processors {
         });
     }
 
-    /** What the processors generate from the sources: every file but classes, by a name relative to the output. */
+    /** What the processors generate from the sources, by a name relative to the output. */
     static Map<String, String> run(Part part, Map<String, String> sources, CompilerSettings settings, Path scratch)
             throws IOException, BuildProblem {
         Path generated = Files.createTempDirectory(scratch, "generated");
@@ -102,11 +102,13 @@ final class Processors {
         }
         try (var found = Files.walk(directory)) {
             for (Path file : found.filter(Files::isRegularFile).toList()) {
-                if (!file.toString().endsWith(".class")) {
-                    files.put(
-                            directory.relativize(file).toString().replace('\\', '/'),
-                            new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
-                }
+                files.put(
+                        directory.relativize(file).toString().replace('\\', '/'),
+                        new String(
+                                Files.readAllBytes(file),
+                                file.toString().endsWith(".class")
+                                        ? StandardCharsets.ISO_8859_1
+                                        : StandardCharsets.UTF_8));
             }
         } catch (UncheckedIOException e) {
             throw e.getCause();
@@ -128,7 +130,7 @@ final class Processors {
                 .orElse(null);
     }
 
-    private static String withoutItsMaker(String text) {
+    static String withoutItsMaker(String text) {
         return GENERATED.matcher(text).replaceAll("@Generated").replace("\r\n", "\n");
     }
 }

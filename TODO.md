@@ -18,4 +18,5 @@
   - Find what makes an annotation processor's output depend on a change, instead of building again after every change of Java code.
   - Rename a type that a `module-info.java` names when the build compiles several parts: it is refused, because the program that a refactoring works on has no module declarations.
   - A directory without a build file whose subdirectories have one is still compiled as a plain directory; decide whether to refuse it.
+  - Accept an edit in a file where a type that the compiler infers differs between Java versions, such as that of `Arrays.asList(1, "a")`; now every edit in such a file is refused when the build compiles it for an older Java than other parts.
   - Speed: a request compiles each part that it can matter to twice.
