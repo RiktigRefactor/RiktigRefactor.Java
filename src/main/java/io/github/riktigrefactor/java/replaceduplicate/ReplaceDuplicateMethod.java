@@ -94,11 +94,11 @@ public final class ReplaceDuplicateMethod {
             return Outcome.refuse(RefusalCodes.NOT_EQUIVALENT, "The bodies differ.", file, keepAt, keepAt);
         }
         List<TextEdit> edits = new ArrayList<>();
-        int[] range = deletionRange(duplicateText, duplicateStart, duplicateEnd);
-        if (!naive) {
-            // The comment above the method would otherwise seem to describe the next declaration.
-            range[0] = startOfCommentAbove(duplicateText, range[0]);
-        }
+        // The comment above the method would otherwise seem to describe the next declaration.
+        int deletedFrom = naive
+                ? duplicateStart
+                : startOfCommentAbove(duplicateText, duplicateText.lastIndexOf('\n', duplicateStart - 1) + 1);
+        int[] range = deletionRange(duplicateText, deletedFrom, duplicateEnd);
         edits.add(new TextEdit(duplicateFile, range[0], range[1], ""));
         String keepName = keep.getSimpleName().toString();
         for (var entry : compilation.unitsByFile.entrySet()) {
