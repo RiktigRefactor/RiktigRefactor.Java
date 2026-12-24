@@ -3,6 +3,7 @@ package io.github.riktigrefactor.java.unrollloop;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.BreakTree;
+import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ContinueTree;
 import com.sun.source.tree.DoWhileLoopTree;
@@ -11,7 +12,9 @@ import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.ForLoopTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LabeledStatementTree;
+import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.LiteralTree;
+import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.NewArrayTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.SwitchTree;
@@ -143,6 +146,13 @@ public final class UnrollLoop {
             String exit = exitsLoop(body);
             if (exit != null) {
                 return refuse(RefusalCodes.LOOP_EXIT, exit, file, start);
+            }
+            if (hasCodeThatIsSeparateAtEachPlace(body)) {
+                return refuse(
+                        RefusalCodes.SEPARATE_AT_EACH_PLACE,
+                        "The body has a lambda, a method reference or a class, which would become a different one in each copy.",
+                        file,
+                        start);
             }
             if (counting && assigns(compilation, new TreePath(loop, body), variable)) {
                 return refuse(
@@ -279,6 +289,22 @@ public final class UnrollLoop {
         return null;
     }
 
+    private static boolean hasCodeThatIsSeparateAtEachPlace(Tree body) {
+        boolean[] found = new boolean[1];
+        new com.sun.source.util.TreeScanner<Void, Void>() {
+            @Override
+            public Void scan(Tree tree, Void unused) {
+                if (tree instanceof LambdaExpressionTree
+                        || tree instanceof MemberReferenceTree
+                        || tree instanceof ClassTree) {
+                    found[0] = true;
+                }
+                return super.scan(tree, unused);
+            }
+        }.scan(body, null);
+        return found[0];
+    }
+
     private static boolean assigns(Compilation compilation, TreePath body, Element variable) {
         return new Support(compilation).assignedLocals(body).contains(variable);
     }
@@ -334,12 +360,12 @@ public final class UnrollLoop {
             }
 
             @Override
-            public Void visitLambdaExpression(com.sun.source.tree.LambdaExpressionTree node, int[] depth) {
+            public Void visitLambdaExpression(LambdaExpressionTree node, int[] depth) {
                 return super.visitLambdaExpression(node, new int[] {1, 1});
             }
 
             @Override
-            public Void visitClass(com.sun.source.tree.ClassTree node, int[] depth) {
+            public Void visitClass(ClassTree node, int[] depth) {
                 return super.visitClass(node, new int[] {1, 1});
             }
         }.scan(body, new int[] {0, 0});

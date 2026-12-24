@@ -78,5 +78,6 @@ A new code is listed in the release notes.
 | `unknown-annotation` | Extract Method: the enclosing method has an annotation other than `@Override`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`; the tool does not know whether it changes how the body runs. Extract Method, or Extract Non-capturing Lambda / IIFE: a type in the signature of the new method or the lambda has a type annotation (`List<@NonNull String>`), which an annotation processor could act on there. |
 | `assigns-final-field` | Extract Method: the selection assigns a `final` field, which only a constructor or an initializer may do. |
 | `uses-local-type` | Extract Method: the selection uses a class, record, enum or interface declared in the enclosing method, which the new method could not see. |
+| `separate-at-each-place` | Unroll Loop: the body has a lambda, a method reference, or a local or anonymous class; each copy would be a different one, which comparing the objects or their classes shows. |
 | `name-in-string` | Extract Method (a warning, not a refusal): a string literal in the workspace spells the new method name, so reflection could look the method up by it. |
 | `internal-verification-failed` | The tool's own check of its result failed. This is a bug in the tool; please report it. |

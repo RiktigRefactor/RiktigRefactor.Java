@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "refuse": "separate-at-each-place",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §14.14 The for Statement",
+    "Java §15.13.3 Run-Time Evaluation of Method References"
+  ]
+}
