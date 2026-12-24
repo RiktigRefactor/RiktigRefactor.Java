@@ -509,12 +509,33 @@ final class Compilations {
             Files.createDirectories(copy.getParent());
             Files.copy(built.resolve(file), copy);
         }
+        if (all.all.stream()
+                .anyMatch(part -> part.processorPath() != null
+                        && part.processorPath().contains(new Output(output)))) {
+            copyResources(built, directory);
+        }
         for (var file : all.addedWhenPackaged.getOrDefault(output, Map.of()).entrySet()) {
             // The compiler reads those for one version of Java in a jar, but not in a directory.
             Path copy =
                     directory.resolve(file.getKey().replaceFirst("^META-INF/versions/\\d+/module-info", "module-info"));
             Files.createDirectories(copy.getParent());
             Files.write(copy, file.getValue());
+        }
+    }
+
+    /** A processor is found by a file next to its classes, and can read others, such as templates. */
+    private static void copyResources(Path from, Path directory) throws IOException {
+        if (!Files.isDirectory(from)) {
+            return;
+        }
+        try (var files = Files.walk(from)) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                Path copy = directory.resolve(from.relativize(file).toString());
+                if (!file.toString().endsWith(".class") && !Files.exists(copy)) {
+                    Files.createDirectories(copy.getParent());
+                    Files.copy(file, copy);
+                }
+            }
         }
     }
 
