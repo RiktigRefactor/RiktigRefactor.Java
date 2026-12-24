@@ -156,9 +156,10 @@ final class Tools {
                         location((Map<?, ?>) arguments.get("location")),
                         options),
                 "\"experimental\": true in options",
+                // The agent makes the commit, so it always gets the message.
+                true,
                 // A client can show it; the protocol has stdout.
                 System.err::println);
-        // The agent makes the commit, so it always gets the message.
         Map<String, Object> structured = result.toProtocol(true);
         if (Boolean.TRUE.equals(arguments.get("apply"))) {
             result.apply();

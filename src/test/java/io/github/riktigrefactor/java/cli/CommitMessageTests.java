@@ -2,6 +2,7 @@ package io.github.riktigrefactor.java.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.riktigrefactor.java.Refactoring;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -10,6 +11,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -615,12 +619,19 @@ class CommitMessageTests {
     }
 
     @Test
-    void trailerHasAGivenAllowOption() throws IOException {
+    void anAllowOptionThatWasNotNeededChangesOnlyTheTrailer() throws IOException {
         write("Order.java", ORDER);
 
         assertEquals(
-                "Refactor: rename java Order.java:2:16 {\"allowDynamicAccess\":true,\"newName\":\"sum\"}",
-                trailer(
+                """
+                . r Rename `Order.total` -> `Order.sum`
+
+                Behavior-preserving Rename.
+
+                Refactor: rename java Order.java:2:16 {"allowDynamicAccess":true,"newName":"sum"}
+                Refactor-Tool: riktig-java unknown
+                """,
+                message(
                         "Order.java",
                         "rename",
                         "--at",
@@ -628,6 +639,69 @@ class CommitMessageTests {
                         "--new-name",
                         "sum",
                         "--allow-dynamic-access"));
+    }
+
+    @Test
+    void aRenameThatReliedOnAllowDynamicAccessMayChangeBehavior() throws IOException {
+        write("Order.java", """
+                public class Order {
+                    static int total() {
+                        return 3;
+                    }
+
+                    public static void main(String[] args) throws Exception {
+                        Order.class.getDeclaredMethod("total").invoke(null);
+                    }
+                }
+                """);
+
+        assertEquals("""
+                ! r Rename `Order.total` -> `Order.sum`
+
+                Rename.
+                Behavior may change: relied on allowDynamicAccess.
+
+                Refactor: rename java Order.java:2:16 {"allowDynamicAccess":true,"newName":"sum"}
+                Refactor-Tool: riktig-java unknown
+                """, riskyMessage("Order.java", "int |total(", "sum"));
+    }
+
+    @Test
+    void allowDynamicAccessIsReliedOnForAFileThatIsNotJavaToo() throws IOException {
+        write("Order.java", ORDER);
+        write("beans.xml", "<bean class=\"Order\" init-method=\"total\"/>\n");
+
+        assertEquals(
+                "Behavior may change: relied on allowDynamicAccess.",
+                riskyMessage("Order.java", "int |total(", "sum")
+                        .lines()
+                        .toList()
+                        .get(3));
+    }
+
+    @Test
+    void allowCallerInfoChangesIsNeverReliedOn() throws IOException {
+        write("Order.java", ORDER);
+
+        assertSubject(
+                "Inline Variable `count` in `Order.total`",
+                "Inline Variable",
+                "inline-variable",
+                "--at",
+                at("Order.java", "int |count"),
+                "--allow-caller-info-changes");
+    }
+
+    /** A new {@code allow…} option needs tests of a result that needs it, and of one that does not. */
+    @Test
+    void everyAllowOptionHasTests() {
+        assertEquals(
+                Set.of("allowCallerInfoChanges", "allowDynamicAccess"),
+                Stream.of(Refactoring.values())
+                        .flatMap(refactoring -> refactoring.options().stream())
+                        .map(Refactoring.Option::name)
+                        .filter(name -> name.startsWith("allow"))
+                        .collect(Collectors.toSet()));
     }
 
     @Test
@@ -729,6 +803,22 @@ class CommitMessageTests {
         String out = result.out().replace("\r\n", "\n");
         assertEquals(0, result.exitCode(), out);
         return out.substring(out.indexOf(". r "));
+    }
+
+    /** The message of a rename with {@code --allow-dynamic-access} that may change behavior. */
+    private String riskyMessage(String file, String marked, String newName) throws IOException {
+        String out = run(
+                        file,
+                        "rename",
+                        "--at",
+                        at(file, marked),
+                        "--new-name",
+                        newName,
+                        "--allow-dynamic-access",
+                        "--commit-message")
+                .out()
+                .replace("\r\n", "\n");
+        return out.substring(out.indexOf("! r "));
     }
 
     private String trailer(String file, String command, String... options) {

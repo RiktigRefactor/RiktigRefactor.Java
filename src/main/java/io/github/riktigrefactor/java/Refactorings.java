@@ -50,7 +50,7 @@ public final class Refactorings {
             return outcome;
         }
 
-        /** The suggested commit message of a success. */
+        /** The suggested commit message of a success, or null when the request was run without one. */
         public CommitMessage commitMessage() {
             return commitMessage;
         }
@@ -107,15 +107,17 @@ public final class Refactorings {
 
     /** Carries out a request. Nothing is written until {@link Result#apply()}. */
     public static Result run(Request request) throws IOException, InputException {
-        return run(request, "\"experimental\": true in options", message -> {});
+        return run(request, "\"experimental\": true in options", true, message -> {});
     }
 
     /**
      * Carries out a request for an interface that spells the opt-in in its own way, such as {@code --experimental}.
      *
+     * @param withCommitMessage whether to work out the commit message, which can mean running the refactoring again
      * @param progress is told what takes long, such as a build, when it starts
      */
-    public static Result run(Request request, String experimentalAsSpelled, Consumer<String> progress)
+    public static Result run(
+            Request request, String experimentalAsSpelled, boolean withCommitMessage, Consumer<String> progress)
             throws IOException, InputException {
         Refactoring refactoring = Refactoring.named(request.refactoring());
         if (refactoring == null) {
@@ -184,19 +186,25 @@ public final class Refactorings {
                 BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources(), progress)) {
             if (built == null) {
                 Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
-                return result(workspace, workspace, program, refactoring, places, request.options(), null);
+                Outcome outcome = outcome(workspace, program, refactoring, places, request.options(), null);
+                CommitMessage commitMessage = withCommitMessage
+                        ? commitMessage(workspace, program, refactoring, places, outcome, null)
+                        : null;
+                return new Result(workspace, outcome, commitMessage);
             }
             Workspace withBuilt = workspace.withBuilt(built.otherSources());
             Set<String> files = new HashSet<>(places.files());
             while (true) {
                 Program program = built.programFor(files);
                 Workspace seen = withBuilt.withOtherFiles(built.filesOutsideTheProgram());
-                Result result = result(withBuilt, seen, program, refactoring, places, request.options(), built);
-                Set<String> missing = result.outcome() instanceof Outcome.Success success
-                        ? built.filesWhoseUsesAreMissing(success)
-                        : Set.of();
+                Outcome outcome = outcome(seen, program, refactoring, places, request.options(), built);
+                Set<String> missing =
+                        outcome instanceof Outcome.Success success ? built.filesWhoseUsesAreMissing(success) : Set.of();
                 if (!files.addAll(missing)) {
-                    return result;
+                    CommitMessage commitMessage = withCommitMessage
+                            ? commitMessage(seen, program, refactoring, places, outcome, built)
+                            : null;
+                    return new Result(withBuilt, outcome, commitMessage);
                 }
             }
         } catch (BuildProblem problem) {
@@ -234,8 +242,7 @@ public final class Refactorings {
     /**
      * @param seen the workspace, with every file that may name what is in the program as one of its other files
      */
-    private static Result result(
-            Workspace workspace,
+    private static Outcome outcome(
             Workspace seen,
             Program program,
             Refactoring refactoring,
@@ -265,18 +272,33 @@ public final class Refactorings {
         if (outcome instanceof Outcome.Success success) {
             outcome = check(built, success);
         }
-        CommitMessage commitMessage = outcome instanceof Outcome.Success
-                ? CommitMessages.of(new CommitMessages.Target(
-                        refactoring,
-                        program,
-                        places.file(),
-                        places.place().start(),
-                        places.place().end(),
-                        places.replayableOptions(),
-                        places.keepFile(),
-                        places.keepStart()))
-                : null;
-        return new Result(workspace, outcome, commitMessage);
+        return outcome;
+    }
+
+    /** The commit message of a success, or null for a refusal. */
+    private static CommitMessage commitMessage(
+            Workspace seen,
+            Program program,
+            Refactoring refactoring,
+            Places places,
+            Outcome outcome,
+            BuiltWorkspace built)
+            throws IOException {
+        if (!(outcome instanceof Outcome.Success success)) {
+            return null;
+        }
+        var target = new CommitMessages.Target(
+                refactoring,
+                program,
+                places.file(),
+                places.place().start(),
+                places.place().end(),
+                places.replayableOptions(),
+                places.keepFile(),
+                places.keepStart());
+        // The same program and checks as the success, so that only the options differ.
+        return CommitMessages.of(
+                target, success, options -> outcome(seen, program, refactoring, places, options, built));
     }
 
     /** The location with its file, when it gives one, named as the workspace names it. */
