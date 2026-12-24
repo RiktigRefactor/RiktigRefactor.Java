@@ -54,9 +54,9 @@ public final class Refactorings {
             return commitMessage;
         }
 
-        /** The protocol's result document. */
-        public Map<String, Object> toProtocol() {
-            CommitMessage commit = outcome instanceof Outcome.Success ? commitMessage() : null;
+        /** The protocol's result document; a success has its {@code commit} only when that is asked for. */
+        public Map<String, Object> toProtocol(boolean withCommitMessage) {
+            CommitMessage commit = withCommitMessage && outcome instanceof Outcome.Success ? commitMessage() : null;
             return ProtocolResult.of(workspace, outcome, commit);
         }
 
@@ -146,10 +146,13 @@ public final class Refactorings {
             return new Result(workspace, place.refused(), null);
         }
 
+        // With the files of further locations relative to the workspace, so that the commit trailer can be replayed.
+        Map<String, Object> replayableOptions = new LinkedHashMap<>(request.options());
         String keepFile = null;
         SelectionPatterns.Result keep = new SelectionPatterns.Result(-1, -1, null);
         if (request.options().get("keep") instanceof Request.Location kept) {
             keepFile = kept.file() == null ? file : sourceFile(workspace, kept.file());
+            replayableOptions.put("keep", inFile(kept, keepFile));
             keep = resolve(workspace, keepFile, kept, true);
             if (keep.refused() != null) {
                 return new Result(workspace, keep.refused(), null);
@@ -158,6 +161,7 @@ public final class Refactorings {
 
         List<Place> additionalOccurrences = new ArrayList<>();
         if (request.options().get(Refactoring.ADDITIONAL_OCCURRENCES) instanceof List<?> locations) {
+            List<Request.Location> replayable = new ArrayList<>();
             for (Object occurrence : locations) {
                 Request.Location other = (Request.Location) occurrence;
                 String otherFile = other.file() == null ? file : sourceFile(workspace, other.file());
@@ -166,10 +170,12 @@ public final class Refactorings {
                     return new Result(workspace, found.refused(), null);
                 }
                 additionalOccurrences.add(new Place(otherFile, found.start(), found.end()));
+                replayable.add(inFile(other, otherFile));
             }
+            replayableOptions.put(Refactoring.ADDITIONAL_OCCURRENCES, replayable);
         }
 
-        Places places = new Places(file, place, keepFile, keep.start(), additionalOccurrences);
+        Places places = new Places(file, place, keepFile, keep.start(), additionalOccurrences, replayableOptions);
         try (BuiltWorkspace built = BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources())) {
             if (built == null) {
                 Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
@@ -193,13 +199,18 @@ public final class Refactorings {
         }
     }
 
-    /** The places in the workspace that a request names. */
+    /**
+     * The places in the workspace that a request names.
+     *
+     * @param replayableOptions the request's options, with their files relative to the workspace, for the commit trailer
+     */
     private record Places(
             String file,
             SelectionPatterns.Result place,
             String keepFile,
             int keepStart,
-            List<Place> additionalOccurrences) {
+            List<Place> additionalOccurrences,
+            Map<String, Object> replayableOptions) {
         Set<String> files() {
             Set<String> files = new HashSet<>(Set.of(file));
             if (keepFile != null) {
@@ -250,11 +261,17 @@ public final class Refactorings {
                         places.file(),
                         places.place().start(),
                         places.place().end(),
-                        options,
+                        places.replayableOptions(),
                         places.keepFile(),
                         places.keepStart()))
                 : null;
         return new Result(workspace, outcome, commitMessage);
+    }
+
+    /** The location with its file, when it gives one, named as the workspace names it. */
+    private static Request.Location inFile(Request.Location location, String file) {
+        return new Request.Location(
+                location.file() == null ? null : file, location.start(), location.end(), location.selectionPattern());
     }
 
     private static Path workspacePath(String workspace) throws InputException {

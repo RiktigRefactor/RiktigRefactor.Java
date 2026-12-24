@@ -41,7 +41,8 @@ class CommitMessageTests {
 
                 Behavior-preserving Rename.
 
-                Refactor: rename java Order.java:2:16 total -> sum
+                Refactor: rename java Order.java:2:16 {"newName":"sum"}
+                Refactor-Tool: riktig-java unknown
                 """, message("Order.java", "rename", "--at", at("Order.java", "int |total("), "--new-name", "sum"));
     }
 
@@ -564,6 +565,133 @@ class CommitMessageTests {
     }
 
     @Test
+    void trailerWithoutOptionsEndsAtTheCursor() throws IOException {
+        write("Order.java", ORDER);
+
+        assertEquals(
+                "Refactor: inline-variable java Order.java:3:13",
+                trailer("Order.java", "inline-variable", "--at", at("Order.java", "int |count")));
+    }
+
+    @Test
+    void trailerHasTheWholeSelectionOfARange() throws IOException {
+        write("Order.java", ORDER);
+
+        assertEquals(
+                "Refactor: extract-method java Order.java:3:21-3:30 {\"newName\":\"fourTimes\"}",
+                trailer(
+                        "Order.java",
+                        "extract-method",
+                        "--range",
+                        range("Order.java", "= |price * 4|;"),
+                        "--new-name",
+                        "fourTimes"));
+    }
+
+    @Test
+    void trailerSortsSeveralOptions() throws IOException {
+        write("Order.java", """
+                public class Order {
+                    static int add(int amount, int cents) {
+                        return amount * 100 + cents;
+                    }
+                }
+                """);
+
+        assertEquals(
+                "Refactor: extract-object-from-arguments java Order.java:2:16 "
+                        + "{\"parameterName\":\"money\",\"parameters\":[\"amount\",\"cents\"],\"typeName\":\"Money\"}",
+                trailer(
+                        "Order.java",
+                        "extract-object-from-arguments",
+                        "--at",
+                        at("Order.java", "int |add"),
+                        "--type-name",
+                        "Money",
+                        "--parameters",
+                        "amount,cents",
+                        "--parameter-name",
+                        "money"));
+    }
+
+    @Test
+    void trailerHasAGivenAllowOption() throws IOException {
+        write("Order.java", ORDER);
+
+        assertEquals(
+                "Refactor: rename java Order.java:2:16 {\"allowDynamicAccess\":true,\"newName\":\"sum\"}",
+                trailer(
+                        "Order.java",
+                        "rename",
+                        "--at",
+                        at("Order.java", "int |total("),
+                        "--new-name",
+                        "sum",
+                        "--allow-dynamic-access"));
+    }
+
+    @Test
+    void trailerKeepsNonAsciiCharactersAsTheyAre() throws IOException {
+        write("Order.java", ORDER);
+
+        assertEquals(
+                "Refactor: rename java Order.java:2:16 {\"newName\":\"summé\"}",
+                trailer("Order.java", "rename", "--at", at("Order.java", "int |total("), "--new-name", "summé"));
+    }
+
+    @Test
+    void trailerHasTheMethodToKeepAsAnObjectOnOneLine() throws IOException {
+        write("Order.java", """
+                public class Order {
+                    static int total() {
+                        return 3;
+                    }
+
+                    static int sum() {
+                        return 3;
+                    }
+                }
+                """);
+
+        assertEquals(
+                "Refactor: replace-duplicate-method java Order.java:6:16 "
+                        + "{\"keep\":{\"file\":\"Order.java\",\"selectionPattern\":\"int (total)\\\\(\\\\) \\\\{\\n\"}}",
+                trailer(
+                        "Order.java",
+                        "replace-duplicate-method",
+                        "--at",
+                        at("Order.java", "int |sum"),
+                        "--keep-file",
+                        workspace.resolve("Order.java").toString(),
+                        "--keep-selection-pattern",
+                        "int (total)\\(\\) \\{\n"));
+    }
+
+    @Test
+    void trailerHasTheOtherOccurrences() throws IOException {
+        write("Order.java", """
+                public class Order {
+                    static int total = 12;
+                    static int sum = 12;
+                }
+                """);
+
+        assertEquals(
+                "Refactor: extract-constant java Order.java:2:24-2:26 "
+                        + "{\"additionalOccurrences\":[{\"end\":{\"column\":24,\"line\":3},"
+                        + "\"start\":{\"column\":22,\"line\":3}}],\"newName\":\"SIZE\"}",
+                trailer(
+                        "Order.java",
+                        "extract-constant",
+                        "--range",
+                        range("Order.java", "total = |12|;"),
+                        "--new-name",
+                        "SIZE",
+                        "--also",
+                        range("Order.java", "sum = |12|;")));
+    }
+
+    @Test
     void aRefusalIsPrintedWithoutAMessage() throws IOException {
         write("Order.java", ORDER);
 
@@ -601,6 +729,14 @@ class CommitMessageTests {
         String out = result.out().replace("\r\n", "\n");
         assertEquals(0, result.exitCode(), out);
         return out.substring(out.indexOf(". r "));
+    }
+
+    private String trailer(String file, String command, String... options) {
+        return message(file, command, options)
+                .lines()
+                .filter(line -> line.startsWith("Refactor: "))
+                .findFirst()
+                .orElseThrow();
     }
 
     private String subject(String file, String command, String... options) {

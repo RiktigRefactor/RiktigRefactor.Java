@@ -19,6 +19,39 @@ public final class Json {
         return write(value).replaceAll("\n *", "");
     }
 
+    /** The document without any space outside its strings. */
+    public static String writeCompact(Object value) {
+        StringBuilder out = new StringBuilder();
+        writeCompact(value, out);
+        return out.toString();
+    }
+
+    private static void writeCompact(Object value, StringBuilder out) {
+        switch (value) {
+            case Map<?, ?> map -> {
+                String separator = "{";
+                for (var entry : map.entrySet()) {
+                    out.append(separator);
+                    quote(String.valueOf(entry.getKey()), out);
+                    out.append(':');
+                    writeCompact(entry.getValue(), out);
+                    separator = ",";
+                }
+                out.append(map.isEmpty() ? "{}" : "}");
+            }
+            case List<?> list -> {
+                String separator = "[";
+                for (Object element : list) {
+                    out.append(separator);
+                    writeCompact(element, out);
+                    separator = ",";
+                }
+                out.append(list.isEmpty() ? "[]" : "]");
+            }
+            default -> write(value, out, "");
+        }
+    }
+
     private static void write(Object value, StringBuilder out, String indent) {
         switch (value) {
             case null -> out.append("null");

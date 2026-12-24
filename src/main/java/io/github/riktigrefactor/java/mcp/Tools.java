@@ -154,7 +154,8 @@ final class Tools {
                 (String) arguments.get("workspace"),
                 location((Map<?, ?>) arguments.get("location")),
                 options));
-        Map<String, Object> structured = result.toProtocol();
+        // The agent makes the commit, so it always gets the message.
+        Map<String, Object> structured = result.toProtocol(true);
         if (Boolean.TRUE.equals(arguments.get("apply"))) {
             result.apply();
         }

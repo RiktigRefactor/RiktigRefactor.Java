@@ -145,6 +145,9 @@ class McpServerTests {
         assertEquals("success", result.at("/structuredContent/status").asString());
         assertEquals("n", result.at("/structuredContent/edits/0/newText").asString());
         assertEquals(
+                "Refactor: rename java Program.java:2:26 {\"newName\":\"n\"}\nRefactor-Tool: riktig-java unknown",
+                result.at("/structuredContent/commit/trailer").asString());
+        assertEquals(
                 result.path("structuredContent"),
                 json.readTree(result.at("/content/0/text").asString()));
         assertEquals(PROGRAM, program());
