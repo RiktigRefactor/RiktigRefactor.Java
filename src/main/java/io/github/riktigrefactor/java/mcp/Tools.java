@@ -129,7 +129,16 @@ final class Tools {
         if (arguments.get("options") instanceof Map<?, ?> given) {
             for (var entry : given.entrySet()) {
                 Object value = entry.getValue();
-                options.put((String) entry.getKey(), value instanceof Map<?, ?> location ? location(location) : value);
+                if (value instanceof Map<?, ?> location) {
+                    value = location(location);
+                } else if (Refactoring.ADDITIONAL_OCCURRENCES.equals(entry.getKey())) {
+                    List<Object> locations = new ArrayList<>();
+                    for (Object occurrence : (List<?>) value) {
+                        locations.add(location((Map<?, ?>) occurrence));
+                    }
+                    value = locations;
+                }
+                options.put((String) entry.getKey(), value);
             }
         }
         Refactorings.Result result = Refactorings.run(new Request(
@@ -231,6 +240,15 @@ final class Tools {
                             locationSchema(
                                     option.description() + " A cursor; file defaults to that of location.",
                                     List.of("selectionPattern"));
+                        case LOCATIONS -> {
+                            Map<String, Object> locations = typed("array", option.description());
+                            locations.put(
+                                    "items",
+                                    locationSchema(
+                                            "A range; file defaults to that of location.",
+                                            List.of("selectionPattern")));
+                            yield locations;
+                        }
                     });
             if (option.required()) {
                 requiredOptions.add(option.name());

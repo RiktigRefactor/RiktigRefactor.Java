@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,11 +42,11 @@ public final class Main {
               riktig-java convert-to-instance-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--json] [--commit-message]
               riktig-java make-method-static --experimental --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--json] [--commit-message]
 
-              riktig-java extract-constant --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
+              riktig-java extract-constant --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--json] [--commit-message]
               riktig-java remove-unused-import --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
               riktig-java return-from-each-branch --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
 
-              riktig-java extract-variable --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
+              riktig-java extract-variable --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--json] [--commit-message]
               riktig-java inline-variable --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
               riktig-java remove-dead-assignment --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
               riktig-java introduce-guard-clause --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
@@ -68,6 +69,8 @@ public final class Main {
             Every refactoring takes --selection-pattern REGEX, which checks the location, or gives it when --at or
             --range is left out: then its one group is the thing to act on. replace-duplicate-method also takes
             --keep-selection-pattern REGEX.
+            --also LINE:COLUMN-LINE:COLUMN, or --also-selection-pattern REGEX, names one more occurrence in --file for
+            extract-constant or extract-variable to replace; both may be repeated.
             replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
             explain-refusal says more about a refusal or warning code, and what to do next.
@@ -87,7 +90,8 @@ public final class Main {
             "--allow-dynamic-access",
             // Java has no caller information, so this option of the specification changes nothing.
             "--allow-caller-info-changes");
-    private static final Set<String> UNSUPPORTED_FLAGS = Set.of("--also", "--also-selection-pattern");
+    private static final String ALSO = "--also";
+    private static final String ALSO_SELECTION_PATTERN = "--also-selection-pattern";
 
     private Main() {}
 
@@ -179,10 +183,9 @@ public final class Main {
         }
         Set<String> allowed = refactoring == null ? Set.of("--workspace", "--json") : flagsOf(refactoring);
         Map<String, String> flags = new HashMap<>();
+        // These may be repeated, so each is kept.
+        List<Map.Entry<String, String>> also = new ArrayList<>();
         for (int i = 1; i < args.length; i++) {
-            if (UNSUPPORTED_FLAGS.contains(args[i])) {
-                return usageError(args[i] + " is not supported yet", err);
-            }
             if (!allowed.contains(args[i])) {
                 return usageError(
                         (args[i].startsWith("--") ? "Unknown option of " + args[0] + ": " : "Unexpected argument: ")
@@ -192,7 +195,11 @@ public final class Main {
             if (FLAGS_WITHOUT_VALUE.contains(args[i])) {
                 flags.put(args[i], "true");
             } else if (i + 1 < args.length) {
-                flags.put(args[i], args[++i]);
+                if (ALSO.equals(args[i]) || ALSO_SELECTION_PATTERN.equals(args[i])) {
+                    also.add(Map.entry(args[i], args[++i]));
+                } else {
+                    flags.put(args[i], args[++i]);
+                }
             } else {
                 return usageError("Missing the value of " + args[i], err);
             }
@@ -201,7 +208,7 @@ public final class Main {
             return Doctor.run(flags.get("--workspace"), flags.containsKey("--json"), surroundings, out);
         }
         try {
-            return refactor(refactoring, flags, out);
+            return refactor(refactoring, flags, also, out);
         } catch (UsageException | InputException e) {
             err.println(e.getMessage());
             return ERROR;
@@ -245,9 +252,10 @@ public final class Main {
             "--workspace", "--file", "--selection-pattern", "--apply", "--json", "--commit-message", "--experimental");
 
     /** Writes the request that the flags spell, has the library carry it out, and shows the result. */
-    private static int refactor(Refactoring refactoring, Map<String, String> flags, PrintStream out)
+    private static int refactor(
+            Refactoring refactoring, Map<String, String> flags, List<Map.Entry<String, String>> also, PrintStream out)
             throws IOException, UsageException, InputException {
-        Request request = request(refactoring, flags);
+        Request request = request(refactoring, flags, also);
         Refactorings.Result result;
         try {
             result = Refactorings.run(request, "--experimental");
@@ -295,6 +303,9 @@ public final class Main {
             flags.addAll(Set.of(
                     "--keep-at", "--keep-file", "--keep-selection-pattern", "--duplicate-at", "--duplicate-file"));
         }
+        if (refactoring.options().stream().anyMatch(o -> o.name().equals(Refactoring.ADDITIONAL_OCCURRENCES))) {
+            flags.addAll(Set.of(ALSO, ALSO_SELECTION_PATTERN));
+        }
         if (refactoring == Refactoring.EXTRACT_VARIABLE) {
             // The old spelling of --new-name.
             flags.add("--name");
@@ -317,7 +328,9 @@ public final class Main {
         };
     }
 
-    private static Request request(Refactoring refactoring, Map<String, String> flags) throws UsageException {
+    private static Request request(
+            Refactoring refactoring, Map<String, String> flags, List<Map.Entry<String, String>> also)
+            throws UsageException {
         Map<String, Object> options = new HashMap<>();
         for (var entry : OPTION_FLAGS.entrySet()) {
             String value = flags.get(entry.getKey());
@@ -337,6 +350,16 @@ public final class Main {
         String file = fromCurrentDirectory(flags.get("--workspace"), flags.get("--file"));
         String at = flags.get(refactoring.locationKind() == Refactoring.LocationKind.CURSOR ? "--at" : "--range");
         Request.Location location = location(refactoring, file, at, flags.get("--selection-pattern"));
+        if (!also.isEmpty()) {
+            List<Request.Location> occurrences = new ArrayList<>();
+            for (var flag : also) {
+                occurrences.add(
+                        ALSO.equals(flag.getKey())
+                                ? location(refactoring, null, flag.getValue(), null)
+                                : location(refactoring, null, null, flag.getValue()));
+            }
+            options.put(Refactoring.ADDITIONAL_OCCURRENCES, occurrences);
+        }
         if (refactoring == Refactoring.REPLACE_DUPLICATE_METHOD) {
             return replaceDuplicateRequest(refactoring, flags, location, options);
         }

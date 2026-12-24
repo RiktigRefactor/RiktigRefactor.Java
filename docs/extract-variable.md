@@ -27,4 +27,8 @@ It refuses, for example, when:
 
 After the edit, the tool compiles the result and checks that every name binds as before.
 
-Not supported: `allowFewerEvaluations` and `additionalOccurrences`; only the selection is replaced.
+`--also LINE:COLUMN-LINE:COLUMN` or `--also-selection-pattern REGEX`, which may be repeated, names another occurrence to replace with the variable.
+It must be written the same as the selection, and be in the selection's statement or a later one of its block, outside lambdas and classes.
+It must also give the same value there: the selection is the name of a local that is not assigned from the statement on, or a primitive expression of such locals, literals, constants and operators.
+
+Not supported: `allowFewerEvaluations`.

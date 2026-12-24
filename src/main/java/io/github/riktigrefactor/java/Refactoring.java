@@ -88,11 +88,15 @@ public enum Refactoring {
             "extract-constant",
             LocationKind.RANGE,
             "Moves a literal to a new static final field.",
-            "Use it when a literal has a meaning that its value does not tell. Other copies are not replaced.",
+            "Use it when a literal has a meaning that its value does not tell. Only the copies that you name are"
+                    + " replaced too.",
             "The range is exactly one number, character, boolean or string literal.",
             "The new name is used nowhere in the workspace.",
             List.of("invalid-selection", "constant-expression", "conflicting-declaration", "target-not-supported"),
-            List.of(Option.newName("The name of the new constant."))),
+            List.of(
+                    Option.newName("The name of the new constant."),
+                    Option.additionalOccurrences(
+                            "More occurrences of the same literal to replace with the constant."))),
     REMOVE_UNUSED_IMPORT(
             "remove-unused-import",
             LocationKind.CURSOR,
@@ -115,11 +119,15 @@ public enum Refactoring {
             "extract-variable",
             LocationKind.RANGE,
             "Assigns an expression to a new local before its statement, and uses the local in its place.",
-            "Use it when an expression takes thought to read. Other copies are not replaced.",
+            "Use it when an expression takes thought to read. Only the copies that you name are replaced too.",
             "The range is exactly one expression.",
             "Evaluating the expression first cannot be observed.",
             List.of("evaluation-order", "constant-expression", "no-statement-context", "conflicting-declaration"),
-            List.of(Option.newName("The name of the new variable."))),
+            List.of(
+                    Option.newName("The name of the new variable."),
+                    Option.additionalOccurrences(
+                            "More places that are written like the selection, and have the same value, to replace with"
+                                    + " the variable."))),
     INLINE_VARIABLE(
             "inline-variable",
             LocationKind.CURSOR,
@@ -208,7 +216,8 @@ public enum Refactoring {
         TEXT,
         FLAG,
         NAMES,
-        LOCATION
+        LOCATION,
+        LOCATIONS
     }
 
     /** An option in a request, by its name in the protocol. */
@@ -221,12 +230,17 @@ public enum Refactoring {
             return text("newName", description, true);
         }
 
+        static Option additionalOccurrences(String description) {
+            return new Option(ADDITIONAL_OCCURRENCES, OptionType.LOCATIONS, description, false);
+        }
+
         static Option flag(String name, String description) {
             return new Option(name, OptionType.FLAG, description, false);
         }
     }
 
     public static final String EXPERIMENTAL = "experimental";
+    public static final String ADDITIONAL_OCCURRENCES = "additionalOccurrences";
 
     private final String commandName;
     private final LocationKind locationKind;
@@ -303,7 +317,8 @@ public enum Refactoring {
             int end,
             Map<String, Object> options,
             String keepFile,
-            int keepStart) {
+            int keepStart,
+            List<Place> additionalOccurrences) {
         String newName = (String) options.get("newName");
         return switch (this) {
             case RENAME ->
@@ -314,10 +329,10 @@ public enum Refactoring {
             case CONVERT_TO_INSTANCE_METHOD ->
                 ConvertToInstanceMethod.run(sources, file, start, (String) options.get("receiver"));
             case MAKE_METHOD_STATIC -> MakeMethodStatic.run(sources, file, start, (String) options.get("receiverName"));
-            case EXTRACT_CONSTANT -> ExtractConstant.run(sources, file, start, end, newName);
+            case EXTRACT_CONSTANT -> ExtractConstant.run(sources, file, start, end, newName, additionalOccurrences);
             case REMOVE_UNUSED_IMPORT -> RemoveUnusedImport.run(sources, file, start);
             case RETURN_FROM_EACH_BRANCH -> ReturnFromEachBranch.run(sources, file, start);
-            case EXTRACT_VARIABLE -> ExtractVariable.run(sources, file, start, end, newName);
+            case EXTRACT_VARIABLE -> ExtractVariable.run(sources, file, start, end, newName, additionalOccurrences);
             case INLINE_VARIABLE -> InlineVariable.run(sources, file, start);
             case REMOVE_DEAD_ASSIGNMENT -> RemoveDeadAssignment.run(sources, file, start);
             case INTRODUCE_GUARD_CLAUSE -> IntroduceGuardClause.run(sources, file, start);

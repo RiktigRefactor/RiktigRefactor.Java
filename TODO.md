@@ -10,7 +10,7 @@
 - Read the classpath from the repo's Maven or Gradle instead of refusing code that uses libraries.
 - Refuse cleanly when the repo uses a language version the bundled analyzer cannot parse, and when the repo's build tool is missing but needed.
 - Decide on moving from JDK 25 to JDK 27: it raises the Java that users need, and Microsoft, whose build `.mise.toml` uses, ships no JDK 27.
-- Options of the specification that are not supported yet: `--also` / `additionalOccurrences` for Extract Constant and Extract Variable.
+- Options of the specification that are not supported yet: `allowFewerEvaluations` for Extract Variable.
 - MCP server and `explain-refusal`: no `batch` tool until the tool has batch mode; `explain_refusal` gives no `example`.
 - Move Static Member and Convert to Instance Method leave a comment above the moved member behind, where it seems to describe the next one.
 - Decide whether refusing to rename or re-sign a member of a serializable class without `serialVersionUID` (`serial-version-would-change`) should be a documented limitation in the specification instead.

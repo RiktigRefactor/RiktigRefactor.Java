@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "next"
+  },
+  "spec": [
+    "Java §14.4 Local Variable Declarations",
+    "Java §15.7 Evaluation Order"
+  ],
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true
+}

@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -26,15 +28,21 @@ record Case(
         String markedFile,
         int selectionStart,
         int selectionEnd,
-        Location keep) {
+        Location keep,
+        List<Range> additionalOccurrences) {
 
     static final String CURSOR = "/*|*/";
     static final String KEEP_CURSOR = "/*keep:|*/";
     static final String RANGE_START = "/*[*/";
     static final String RANGE_END = "/*]*/";
+    static final Pattern ADDITIONAL =
+            Pattern.compile("/\\*additionalOccurrences:\\[\\*/(.*?)/\\*additionalOccurrences:]\\*/");
 
     /** A further location of the request, given by a labeled marker. */
     record Location(String file, int offset) {}
+
+    /** One of the {@code additionalOccurrences}, given by a pair of labeled markers. */
+    record Range(String file, int start, int end) {}
 
     static Case load(Path casesRoot, Path directory) {
         try {
@@ -57,6 +65,18 @@ record Case(
                     keep = new Location(entry.getKey(), offset);
                     entry.setValue(text.replace(KEEP_CURSOR, ""));
                 }
+            }
+            List<Range> additional = new ArrayList<>();
+            for (var entry : input.entrySet()) {
+                String text = entry.getValue();
+                for (Matcher marker = ADDITIONAL.matcher(text); marker.find(); marker = ADDITIONAL.matcher(text)) {
+                    int at = withoutMainMarkers(text.substring(0, marker.start()))
+                            .length();
+                    int length = withoutMainMarkers(marker.group(1)).length();
+                    additional.add(new Range(entry.getKey(), at, at + length));
+                    text = text.substring(0, marker.start()) + marker.group(1) + text.substring(marker.end());
+                }
+                entry.setValue(text);
             }
             String markedFile = null;
             int start = -1;
@@ -96,10 +116,15 @@ record Case(
                     markedFile,
                     start,
                     end,
-                    keep);
+                    keep,
+                    additional);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static String withoutMainMarkers(String text) {
+        return text.replace(CURSOR, "").replace(RANGE_START, "").replace(RANGE_END, "");
     }
 
     static Map<String, String> readFiles(Path root) throws IOException {

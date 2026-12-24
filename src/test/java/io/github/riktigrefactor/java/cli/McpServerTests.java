@@ -238,6 +238,22 @@ class McpServerTests {
     }
 
     @Test
+    void extractConstantReplacesTheAdditionalOccurrencesToo() throws IOException {
+        Files.writeString(workspace.resolve("Program.java"), PROGRAM.replace("count * 2", "count * 2 + 2"));
+
+        JsonNode result =
+                call("extract_constant", """
+                {"workspace": "%s", \
+                 "location": {"file": "Program.java", "selectionPattern": "\\\\* (2)"}, \
+                 "options": {"newName": "FACTOR", "experimental": true, \
+                             "additionalOccurrences": [{"selectionPattern": "\\\\+ (2)"}]}, \
+                 "apply": true}""".formatted(workspace.toString().replace("\\", "/")));
+
+        assertEquals("success", result.at("/structuredContent/status").asString(), result.toString());
+        assertTrue(Files.readString(workspace.resolve("Program.java")).contains("count * FACTOR + FACTOR"));
+    }
+
+    @Test
     void malformedRequestsGetErrorsAndTheServerGoesOn() throws IOException {
         assertEquals(-32700, send("{not json").at("/error/code").asInt());
         assertEquals(-32600, send("[]").at("/error/code").asInt());

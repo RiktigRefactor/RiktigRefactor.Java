@@ -21,8 +21,8 @@ Review the diff and run the tests after using one.
 | `move-static-member --target QUALIFIED.NAME` | cursor on the member | Moves a static method or field to another class or record in the workspace, and rewrites every reference. |
 | `make-method-static [--receiver-name NAME]` | cursor on the method name or a call | Makes an instance method static, taking its receiver as the first parameter. |
 | `convert-to-instance-method --receiver PARAMETER` | cursor on the method name | Makes a static method an instance method of the class of its parameter `PARAMETER`. |
-| `extract-constant --new-name NAME` | range on the literal | Moves a number, character, boolean or string literal to a new `static final` field; other copies of the literal are not replaced. |
-| `extract-variable --new-name NAME` | range on the expression | Assigns an expression to a new local just before its statement and uses the local in its place; other copies are not replaced. |
+| `extract-constant --new-name NAME` | range on the literal | Moves a number, character, boolean or string literal to a new `static final` field; other copies of the literal are replaced only when named with `--also` or `--also-selection-pattern`. |
+| `extract-variable --new-name NAME` | range on the expression | Assigns an expression to a new local just before its statement and uses the local in its place; other copies are replaced only when named with `--also` or `--also-selection-pattern`. |
 | `inline-variable` | cursor on the variable or a use | Replaces the uses of a local with its initializer, when that is a literal or an expression of literals and never-reassigned locals that cannot throw. |
 | `inline-function` | cursor on the call's name | Replaces a call of a static method with its body, assigning the arguments to locals named after the parameters. |
 | `remove-dead-assignment` | cursor on the statement | Deletes an assignment or declaration of a local that is never read. |

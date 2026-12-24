@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "UNIT"
+  },
+  "spec": [
+    "Java §15.8.1 Lexical Literals",
+    "Java §15.29 Constant Expressions"
+  ]
+}

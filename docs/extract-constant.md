@@ -14,7 +14,9 @@ int total = qty * PRICE;
 
 Select exactly one literal, and pass the new name with `--new-name`.
 A negative number written as `-5` is one literal, so select it with the minus sign.
-Only the selected literal is replaced; the same value written elsewhere is left alone, because additional occurrences are not supported yet.
+The same value written elsewhere is left alone, unless you name it with `--also LINE:COLUMN-LINE:COLUMN` or `--also-selection-pattern REGEX`, which may be repeated.
+Each such occurrence is a literal in the same file, written the same as the selection.
+The constant is then declared in the innermost class that holds every occurrence.
 A string constant is declared with the type `java.lang.String`.
 
 It refuses, for example, when:

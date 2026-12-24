@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "next"
+  },
+  "spec": [
+    "Java §15.27.2 Lambda Body"
+  ],
+  "refuse": "evaluation-order"
+}

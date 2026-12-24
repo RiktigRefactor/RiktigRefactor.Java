@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "size"
+  },
+  "spec": [
+    "Java §14.4 Local Variable Declarations",
+    "Java §15.7 Evaluation Order"
+  ]
+}

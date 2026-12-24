@@ -338,6 +338,50 @@ class MainTests {
     }
 
     @Test
+    void extractConstantTakesMoreOccurrencesByRangeAndByPattern() throws IOException {
+        Result result = runOnTwos("--also", "3:22-3:23", "--also-selection-pattern", "int third = (2);");
+
+        assertEquals(0, result.exitCode(), result.out() + result.err());
+        assertTrue(result.out().contains("+        int first = TWO;"), result.out());
+        assertTrue(result.out().contains("+        int second = TWO;"), result.out());
+        assertTrue(result.out().contains("+        int third = TWO;"), result.out());
+    }
+
+    @Test
+    void alsoMayBeRepeated() throws IOException {
+        Result result = runOnTwos("--also", "3:22-3:23", "--also", "4:21-4:22");
+
+        assertEquals(0, result.exitCode(), result.out() + result.err());
+        assertTrue(result.out().contains("+        int third = TWO;"), result.out());
+    }
+
+    private Result runOnTwos(String... also) throws IOException {
+        Files.writeString(workspace.resolve("Twos.java"), """
+                class Twos {
+                    static int sum() {
+                        int second = 2;
+                        int third = 2;
+                        int first = 2;
+                        return first + second + third;
+                    }
+                }
+                """);
+        List<String> args = new ArrayList<>(List.of(
+                "extract-constant",
+                "--experimental",
+                "--workspace",
+                workspace.toString(),
+                "--file",
+                "Twos.java",
+                "--range",
+                "5:21-5:22",
+                "--new-name",
+                "TWO"));
+        args.addAll(List.of(also));
+        return run(args.toArray(String[]::new));
+    }
+
+    @Test
     void anUnknownOptionIsAUsageError() throws IOException {
         Result result = run("rename", "--experimental", "--new-nmae", "cost");
         assertEquals(2, result.exitCode(), result.out());

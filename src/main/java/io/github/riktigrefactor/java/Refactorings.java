@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -148,8 +149,28 @@ public final class Refactorings {
             }
         }
 
+        List<Place> additionalOccurrences = new ArrayList<>();
+        if (request.options().get(Refactoring.ADDITIONAL_OCCURRENCES) instanceof List<?> locations) {
+            for (Object occurrence : locations) {
+                Request.Location other = (Request.Location) occurrence;
+                String otherFile = other.file() == null ? file : sourceFile(workspace, other.file());
+                SelectionPatterns.Result found = resolve(workspace, otherFile, other, false);
+                if (found.refused() != null) {
+                    return new Result(workspace, found.refused(), null);
+                }
+                additionalOccurrences.add(new Place(otherFile, found.start(), found.end()));
+            }
+        }
+
         Outcome outcome = refactoring.run(
-                workspace.sources(), file, place.start(), place.end(), request.options(), keepFile, keep.start());
+                workspace.sources(),
+                file,
+                place.start(),
+                place.end(),
+                request.options(),
+                keepFile,
+                keep.start(),
+                additionalOccurrences);
         var target = new CommitMessages.Target(
                 refactoring,
                 workspace.sources(),
@@ -192,6 +213,8 @@ public final class Refactorings {
                 case FLAG -> value instanceof Boolean;
                 case NAMES -> value instanceof List<?> list && list.stream().allMatch(String.class::isInstance);
                 case LOCATION -> value instanceof Request.Location;
+                case LOCATIONS ->
+                    value instanceof List<?> list && list.stream().allMatch(Request.Location.class::isInstance);
             };
             if (!fits) {
                 throw new InputException("The option " + option.name() + " has a value of the wrong type");

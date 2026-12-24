@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import io.github.riktigrefactor.java.Outcome;
+import io.github.riktigrefactor.java.Place;
 import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
@@ -139,13 +140,19 @@ class CaseTests {
                                 testCase.markedFile(),
                                 testCase.selectionStart(),
                                 testCase.selectionEnd(),
-                                name)
+                                name,
+                                testCase.additionalOccurrences().stream()
+                                        .map(o -> new Place(o.file(), o.start(), o.end()))
+                                        .toList())
                         : ExtractConstant.run(
                                 testCase.input(),
                                 testCase.markedFile(),
                                 testCase.selectionStart(),
                                 testCase.selectionEnd(),
-                                name);
+                                name,
+                                testCase.additionalOccurrences().stream()
+                                        .map(o -> new Place(o.file(), o.start(), o.end()))
+                                        .toList());
             }
             case "remove-unused-import" ->
                 naive
@@ -165,13 +172,19 @@ class CaseTests {
                                 testCase.markedFile(),
                                 testCase.selectionStart(),
                                 testCase.selectionEnd(),
-                                name)
+                                name,
+                                testCase.additionalOccurrences().stream()
+                                        .map(o -> new Place(o.file(), o.start(), o.end()))
+                                        .toList())
                         : ExtractVariable.run(
                                 testCase.input(),
                                 testCase.markedFile(),
                                 testCase.selectionStart(),
                                 testCase.selectionEnd(),
-                                name);
+                                name,
+                                testCase.additionalOccurrences().stream()
+                                        .map(o -> new Place(o.file(), o.start(), o.end()))
+                                        .toList());
             }
             case "inline-variable" ->
                 naive

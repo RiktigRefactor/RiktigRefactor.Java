@@ -14,6 +14,7 @@ import com.sun.source.tree.UnaryTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
+import io.github.riktigrefactor.java.Place;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
@@ -25,6 +26,8 @@ import io.github.riktigrefactor.java.analysis.SerialVersion;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,22 +38,31 @@ import javax.lang.model.type.TypeMirror;
 
 /**
  * Moves a selected number, character, boolean or string literal to a new {@code static final} field at the top of the
- * innermost class that contains it, and names the field in place of the literal.
+ * innermost class that contains it, and names the field in place of the literal, and of any other occurrence that the
+ * caller names.
  */
 public final class ExtractConstant {
     private ExtractConstant() {}
 
-    public static Outcome run(Map<String, String> sources, String file, int start, int end, String name) {
-        return run(sources, file, start, end, name, false);
+    public static Outcome run(
+            Map<String, String> sources, String file, int start, int end, String name, List<Place> additional) {
+        return run(sources, file, start, end, name, additional, false);
     }
 
     /** The deliberately naive Extract Constant: no precondition checks and no verification. */
-    public static Outcome runNaive(Map<String, String> sources, String file, int start, int end, String name) {
-        return run(sources, file, start, end, name, true);
+    public static Outcome runNaive(
+            Map<String, String> sources, String file, int start, int end, String name, List<Place> additional) {
+        return run(sources, file, start, end, name, additional, true);
     }
 
     private static Outcome run(
-            Map<String, String> sources, String file, int start, int end, String name, boolean naive) {
+            Map<String, String> sources,
+            String file,
+            int start,
+            int end,
+            String name,
+            List<Place> additional,
+            boolean naive) {
         Prepared prepared = Prepared.analyze(sources);
         if (prepared.refusal() != null) {
             return prepared.refusal();
@@ -58,42 +70,67 @@ public final class ExtractConstant {
         Compilation compilation = prepared.compilation();
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
         String text = sources.get(file);
-        if (unit == null || start < 0 || end > text.length() || start >= end) {
+        TreePath literal = literalAt(compilation, file, start, end);
+        if (literal == null) {
             return refuse(
                     RefusalCodes.INVALID_SELECTION, "The selection is not exactly one literal.", file, start, end);
         }
-        TreePath[] found = new TreePath[1];
-        new TreePathScanner<Void, Void>() {
-            @Override
-            public Void scan(Tree tree, Void unused) {
-                if (tree == null) {
-                    return null;
-                }
-                long s = compilation.start(unit, tree);
-                long e = compilation.end(unit, tree);
-                if (s > start || e < end) {
-                    return null;
-                }
-                if (s == start && e == end && tree instanceof LiteralTree) {
-                    found[0] = new TreePath(getCurrentPath(), tree);
-                }
-                return super.scan(tree, unused);
-            }
-        }.scan(new TreePath(unit), null);
-        if (found[0] == null) {
-            return refuse(
-                    RefusalCodes.INVALID_SELECTION, "The selection is not exactly one literal.", file, start, end);
-        }
-        TreePath literal = found[0];
         if (!naive) {
             Outcome refusal = check(compilation, literal, name, file, start, end);
             if (refusal != null) {
                 return refusal;
             }
         }
+        List<TreePath> literals = new ArrayList<>(List.of(literal));
+        Set<Integer> starts = new HashSet<>(Set.of(start));
+        List<TextEdit> replacements = new ArrayList<>(List.of(new TextEdit(file, start, end, name)));
+        for (Place place : additional) {
+            if (!place.file().equals(file)) {
+                return refuse(
+                        RefusalCodes.TARGET_NOT_SUPPORTED,
+                        "An additional occurrence is in another file than the selection.",
+                        place.file(),
+                        place.start(),
+                        place.end());
+            }
+            TreePath other = literalAt(compilation, file, place.start(), place.end());
+            if (other == null
+                    || (!naive && !text.substring(place.start(), place.end()).equals(text.substring(start, end)))) {
+                return refuse(
+                        RefusalCodes.INVALID_SELECTION,
+                        "An additional occurrence is not a literal written the same as the selection.",
+                        file,
+                        place.start(),
+                        place.end());
+            }
+            if (!starts.add(place.start())) {
+                return refuse(
+                        RefusalCodes.INVALID_SELECTION,
+                        "The same occurrence is given twice.",
+                        file,
+                        place.start(),
+                        place.end());
+            }
+            if (!naive) {
+                Outcome refusal = check(compilation, other, name, file, place.start(), place.end());
+                if (refusal != null) {
+                    return refusal;
+                }
+            }
+            literals.add(other);
+            replacements.add(new TextEdit(file, place.start(), place.end(), name));
+        }
         TreePath classPath = literal;
-        while (!(classPath.getLeaf() instanceof ClassTree)) {
+        while (classPath != null && !(classPath.getLeaf() instanceof ClassTree && holdsAll(classPath, literals))) {
             classPath = classPath.getParentPath();
+        }
+        if (classPath == null || (!naive && ((ClassTree) classPath.getLeaf()).getKind() == Tree.Kind.ENUM)) {
+            return refuse(
+                    RefusalCodes.TARGET_NOT_SUPPORTED,
+                    "No class that can take the constant holds every occurrence.",
+                    file,
+                    start,
+                    end);
         }
         ClassTree enclosing = (ClassTree) classPath.getLeaf();
         long classStart = compilation.start(unit, enclosing);
@@ -133,8 +170,8 @@ public final class ExtractConstant {
                 : "";
         String declaration = indentation + access + "static final " + typeName + " " + name + " = "
                 + text.substring(start, end) + ";\n\n";
-        List<TextEdit> edits =
-                List.of(TextEdit.insert(file, lineStart, declaration), new TextEdit(file, start, end, name));
+        List<TextEdit> edits = new ArrayList<>(List.of(TextEdit.insert(file, lineStart, declaration)));
+        edits.addAll(replacements);
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
@@ -149,6 +186,43 @@ public final class ExtractConstant {
             return new Outcome.Refused(verification.refusal);
         }
         return Results.success(compilation, edits);
+    }
+
+    private static boolean holdsAll(TreePath classPath, List<TreePath> literals) {
+        return literals.stream().allMatch(literal -> {
+            for (TreePath p = literal; p != null; p = p.getParentPath()) {
+                if (p.getLeaf() == classPath.getLeaf()) {
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    private static TreePath literalAt(Compilation compilation, String file, int start, int end) {
+        CompilationUnitTree unit = compilation.unitsByFile.get(file);
+        if (unit == null || start < 0 || end > compilation.sources.get(file).length() || start >= end) {
+            return null;
+        }
+        TreePath[] found = new TreePath[1];
+        new TreePathScanner<Void, Void>() {
+            @Override
+            public Void scan(Tree tree, Void unused) {
+                if (tree == null) {
+                    return null;
+                }
+                long s = compilation.start(unit, tree);
+                long e = compilation.end(unit, tree);
+                if (s > start || e < end) {
+                    return null;
+                }
+                if (s == start && e == end && tree instanceof LiteralTree) {
+                    found[0] = new TreePath(getCurrentPath(), tree);
+                }
+                return super.scan(tree, unused);
+            }
+        }.scan(new TreePath(unit), null);
+        return found[0];
     }
 
     private static Outcome check(
