@@ -14,6 +14,7 @@ import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
+import io.github.riktigrefactor.java.analysis.ClassDependentCode;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Expressions;
@@ -203,6 +204,10 @@ public final class MoveStaticMember {
                 DynamicAccess.refusal(compilation, Set.of(member.getSimpleName().toString()));
         if (dynamicAccess != null) {
             return dynamicAccess;
+        }
+        String classDependent = ClassDependentCode.problem(compilation, path);
+        if (classDependent != null) {
+            return Outcome.refuse(RefusalCodes.CLASS_DEPENDENT_CODE, classDependent, sourceFile, at, at);
         }
         if (member.getModifiers().contains(Modifier.SYNCHRONIZED)
                 || member.getModifiers().contains(Modifier.NATIVE)) {

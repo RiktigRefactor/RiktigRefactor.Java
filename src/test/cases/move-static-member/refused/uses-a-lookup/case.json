@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §6.6.1 Determining Accessibility"
+  ],
+  "options": {
+    "target": "Pricing"
+  },
+  "refuse": "class-dependent-code",
+  "naiveShouldFail": true
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Java §6.6.1 Determining Accessibility"
+  ],
+  "options": {
+    "receiver": "order"
+  },
+  "refuse": "class-dependent-code"
+}

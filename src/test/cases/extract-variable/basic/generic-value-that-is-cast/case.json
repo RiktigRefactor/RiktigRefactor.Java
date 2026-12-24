@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Java §4.12.2 Variables of Reference Type"
+  ],
+  "options": {
+    "newName": "head"
+  }
+}

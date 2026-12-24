@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §15.9.5 Anonymous Class Declarations",
+    "Java §8.1.3 Inner Classes and Enclosing Instances"
+  ],
+  "options": {
+    "newName": "total"
+  },
+  "refuse": "serial-version-would-change"
+}

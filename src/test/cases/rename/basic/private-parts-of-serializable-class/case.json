@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Java §8.4 Method Declarations"
+  ],
+  "options": {
+    "newName": "sum"
+  }
+}

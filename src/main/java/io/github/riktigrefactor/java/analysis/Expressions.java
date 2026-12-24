@@ -7,6 +7,7 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.TypeCastTree;
@@ -16,6 +17,8 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import java.util.List;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
@@ -63,6 +66,30 @@ public final class Expressions {
             }
         }.scan(new TreePath(unit), null);
         return found[0];
+    }
+
+    /**
+     * Whether the expression is a call or field of a generic member, whose erased type is wider than the expression's.
+     * The compiler casts its value only as far as the code around it needs; a variable, parameter or return type of the
+     * expression's type casts it fully, which throws when the value is not of that type (heap pollution).
+     */
+    public static boolean wouldBeCastToItsType(Compilation compilation, TreePath expression) {
+        TreePath path = expression;
+        while (path.getLeaf() instanceof ParenthesizedTree parenthesized) {
+            path = new TreePath(path, parenthesized.getExpression());
+        }
+        Element element = compilation.trees.getElement(path);
+        TypeMirror declared;
+        if (path.getLeaf() instanceof MethodInvocationTree && element instanceof ExecutableElement method) {
+            declared = method.getReturnType();
+        } else if (element != null && element.getKind() == ElementKind.FIELD) {
+            declared = element.asType();
+        } else {
+            return false;
+        }
+        TypeMirror type = compilation.trees.getTypeMirror(expression);
+        return type.getKind() != TypeKind.VOID
+                && !compilation.types.isSubtype(compilation.types.erasure(declared), compilation.types.erasure(type));
     }
 
     /** Whether the expression is a compile-time constant expression (JLS 15.29). */

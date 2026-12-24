@@ -73,6 +73,7 @@ public final class RefusalCodes {
     public static final String NOT_SIMPLE_BODY = "not-simple-body";
     public static final String UNSUPPORTED_PLACE = "unsupported-place";
     public static final String UNKNOWN_ANNOTATION = "unknown-annotation";
+    public static final String CLASS_DEPENDENT_CODE = "class-dependent-code";
     public static final String ASSIGNS_FINAL_FIELD = "assigns-final-field";
     public static final String USES_LOCAL_TYPE = "uses-local-type";
     public static final String SEPARATE_AT_EACH_PLACE = "separate-at-each-place";

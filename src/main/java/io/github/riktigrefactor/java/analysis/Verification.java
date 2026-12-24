@@ -100,7 +100,7 @@ public final class Verification {
                     "After the change, " + change.description() + ".",
                     null);
         }
-        TypeElement reshaped = SerialVersion.changedBy(original, edited);
+        TypeElement reshaped = SerialVersion.changedBy(original, edited, editsByFile.keySet());
         if (reshaped != null) {
             return new Verification(
                     edited,

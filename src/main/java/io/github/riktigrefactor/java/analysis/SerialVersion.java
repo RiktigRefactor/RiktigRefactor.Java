@@ -1,31 +1,58 @@
 package io.github.riktigrefactor.java.analysis;
 
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.ClassModel;
+import java.lang.classfile.FieldModel;
+import java.lang.classfile.MethodModel;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
-import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
-import javax.lang.model.type.TypeMirror;
 
 /**
  * A serializable class without a {@code serialVersionUID} gets one computed from its shape (Java Object Serialization
  * Specification 4.6). When an edit changes that shape, data serialized before the edit can no longer be read.
  */
 public final class SerialVersion {
+    private static final int FIELD_FLAGS = ClassFile.ACC_PUBLIC
+            | ClassFile.ACC_PRIVATE
+            | ClassFile.ACC_PROTECTED
+            | ClassFile.ACC_STATIC
+            | ClassFile.ACC_FINAL
+            | ClassFile.ACC_VOLATILE
+            | ClassFile.ACC_TRANSIENT;
+    private static final int METHOD_FLAGS = ClassFile.ACC_PUBLIC
+            | ClassFile.ACC_PRIVATE
+            | ClassFile.ACC_PROTECTED
+            | ClassFile.ACC_STATIC
+            | ClassFile.ACC_FINAL
+            | ClassFile.ACC_SYNCHRONIZED
+            | ClassFile.ACC_NATIVE
+            | ClassFile.ACC_ABSTRACT
+            | ClassFile.ACC_STRICT;
+
     private SerialVersion() {}
 
     /** The first class whose computed serialVersionUID the edits change, or null. */
-    public static TypeElement changedBy(Compilation original, Compilation edited) {
-        Map<String, Shape> after = shapes(edited);
-        for (var entry : shapes(original).entrySet()) {
-            Shape now = after.get(entry.getKey());
-            if (now != null && !now.parts().equals(entry.getValue().parts())) {
-                return entry.getValue().type();
+    static TypeElement changedBy(Compilation original, Compilation edited, Collection<String> editedFiles) {
+        Map<String, TypeElement> before = typesWithOne(original, editedFiles);
+        Map<String, TypeElement> after = typesWithOne(edited, editedFiles);
+        before.keySet().retainAll(after.keySet());
+        if (before.isEmpty()) {
+            return null;
+        }
+        ClassFiles classesBefore = ClassFiles.of(original);
+        ClassFiles classesAfter = ClassFiles.of(edited);
+        for (var entry : before.entrySet()) {
+            String name = entry.getKey();
+            if (!partsOf(entry.getValue(), classesBefore.named(name))
+                    .equals(partsOf(after.get(name), classesAfter.named(name)))) {
+                return entry.getValue();
             }
         }
         return null;
@@ -41,47 +68,38 @@ public final class SerialVersion {
                                 && member.getSimpleName().contentEquals("serialVersionUID"));
     }
 
-    private record Shape(TypeElement type, Set<String> parts) {}
-
-    private static Map<String, Shape> shapes(Compilation compilation) {
-        Map<String, Shape> shapes = new TreeMap<>();
+    private static Map<String, TypeElement> typesWithOne(Compilation compilation, Collection<String> files) {
+        Map<String, TypeElement> types = new TreeMap<>();
         for (TypeElement type : new SourceTypes(compilation).all) {
-            if (isComputedFor(compilation, type)) {
-                shapes.put(
-                        compilation.elements.getBinaryName(type).toString(),
-                        new Shape(type, partsOf(compilation, type)));
+            String file =
+                    compilation.fileOfUnit.get(compilation.trees.getPath(type).getCompilationUnit());
+            if (files.contains(file) && isComputedFor(compilation, type)) {
+                types.put(compilation.elements.getBinaryName(type).toString(), type);
             }
         }
-        return shapes;
+        return types;
     }
 
-    private static Set<String> partsOf(Compilation compilation, TypeElement type) {
+    /** What the serialVersionUID is computed from, also the members that only the compiler writes. */
+    private static Set<String> partsOf(TypeElement type, ClassModel compiled) {
         Set<String> parts = new TreeSet<>();
-        parts.add("class " + type.getModifiers());
-        for (TypeMirror implemented : type.getInterfaces()) {
-            parts.add("implements " + compilation.types.erasure(implemented));
+        for (Modifier modifier : List.of(Modifier.PUBLIC, Modifier.FINAL, Modifier.ABSTRACT)) {
+            if (type.getModifiers().contains(modifier)) {
+                parts.add("class " + modifier);
+            }
         }
-        for (Element member : type.getEnclosedElements()) {
-            Set<Modifier> modifiers = member.getModifiers();
-            boolean isPrivate = modifiers.contains(Modifier.PRIVATE);
-            if (member.getKind() == ElementKind.STATIC_INIT) {
-                parts.add("static initializer");
-            } else if (member instanceof VariableElement field) {
-                if (modifiers.contains(Modifier.STATIC) && field.getConstantValue() == null) {
-                    parts.add("static initializer");
-                }
-                if (!isPrivate || !modifiers.contains(Modifier.STATIC) && !modifiers.contains(Modifier.TRANSIENT)) {
-                    parts.add("field " + field.getSimpleName() + " " + modifiers + " "
-                            + compilation.types.erasure(field.asType()));
-                }
-            } else if (member instanceof ExecutableElement method && !isPrivate) {
-                StringBuilder part = new StringBuilder("method " + method.getSimpleName() + " " + modifiers + " (");
-                method.getParameters()
-                        .forEach(parameter -> part.append(compilation.types.erasure(parameter.asType()))
-                                .append(','));
-                parts.add(part.append(") ")
-                        .append(compilation.types.erasure(method.getReturnType()))
-                        .toString());
+        compiled.interfaces().forEach(implemented -> parts.add("implements " + implemented.asInternalName()));
+        for (FieldModel field : compiled.fields()) {
+            int flags = field.flags().flagsMask() & FIELD_FLAGS;
+            boolean isPrivate = (flags & ClassFile.ACC_PRIVATE) != 0;
+            if (!isPrivate || (flags & (ClassFile.ACC_STATIC | ClassFile.ACC_TRANSIENT)) == 0) {
+                parts.add("field " + field.fieldName() + " " + flags + " " + field.fieldType());
+            }
+        }
+        for (MethodModel method : compiled.methods()) {
+            int flags = method.flags().flagsMask() & METHOD_FLAGS;
+            if ((flags & ClassFile.ACC_PRIVATE) == 0) {
+                parts.add("method " + method.methodName() + " " + flags + " " + method.methodType());
             }
         }
         return parts;

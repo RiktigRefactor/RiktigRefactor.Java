@@ -33,13 +33,12 @@ import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Expressions;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
 import javax.lang.model.element.Element;
-import javax.lang.model.element.ElementKind;
-import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
@@ -178,7 +177,7 @@ public final class SelectionPreconditions {
                     "The expression's type (" + type
                             + ") can't be written as a type argument, such as an anonymous class or intersection type.");
         }
-        if (returningItWouldAddACast(path, type)) {
+        if (Expressions.wouldBeCastToItsType(compilation, path)) {
             return refuse(
                     RefusalCodes.TARGET_TYPED_EXPRESSION,
                     "The expression reads a generic member whose erased type is wider than the expression's type ("
@@ -186,27 +185,6 @@ public final class SelectionPreconditions {
                             + " throws when the value is not of that type (heap pollution).");
         }
         return null;
-    }
-
-    /**
-     * Whether the expression's value would be cast when returned with the expression's type: it is a call or field of a
-     * generic member, whose erased type the compiler casts only as far as the code around it needs.
-     */
-    private boolean returningItWouldAddACast(TreePath path, TypeMirror type) {
-        while (path.getLeaf() instanceof ParenthesizedTree parenthesized) {
-            path = new TreePath(path, parenthesized.getExpression());
-        }
-        Element element = compilation.trees.getElement(path);
-        TypeMirror declared;
-        if (path.getLeaf() instanceof MethodInvocationTree && element instanceof ExecutableElement method) {
-            declared = method.getReturnType();
-        } else if (element != null && element.getKind() == ElementKind.FIELD) {
-            declared = element.asType();
-        } else {
-            return false;
-        }
-        return type.getKind() != TypeKind.VOID
-                && !compilation.types.isSubtype(compilation.types.erasure(declared), compilation.types.erasure(type));
     }
 
     private static boolean isIncrementOrDecrement(Tree.Kind kind) {

@@ -23,6 +23,7 @@ import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
+import io.github.riktigrefactor.java.analysis.ClassDependentCode;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.CopiedCode;
 import io.github.riktigrefactor.java.analysis.EvaluationOrder;
@@ -130,6 +131,11 @@ public final class InlineFunction {
             Outcome refusal = checkCallInitializesNothing(compilation, method, callPath, file, callStart);
             if (refusal != null) {
                 return refusal;
+            }
+            boolean staysInItsClass = method.getEnclosingElement().equals(enclosingClass(compilation, callPath));
+            String classDependent = staysInItsClass ? null : ClassDependentCode.problem(compilation, methodPath);
+            if (classDependent != null) {
+                return refuse(RefusalCodes.CLASS_DEPENDENT_CODE, classDependent, file, callStart);
             }
         }
         if (statements.isEmpty() && isVoid) {
@@ -305,6 +311,16 @@ public final class InlineFunction {
                             file,
                             callStart);
                 }
+                TreePath result = new TreePath(new TreePath(methodPath, finalReturn), returned);
+                if (Expressions.wouldBeCastToItsType(compilation, result)
+                        && !isAssignedToItsType(compilation, callPath)) {
+                    return refuse(
+                            RefusalCodes.TARGET_TYPED_EXPRESSION,
+                            "The method returns a value of a generic member, which the return casts to the method's"
+                                    + " type; in the call's place, it might not be cast.",
+                            file,
+                            callStart);
+                }
                 if (returned instanceof com.sun.source.tree.LambdaExpressionTree
                         || returned instanceof com.sun.source.tree.MemberReferenceTree
                         || returned instanceof com.sun.source.tree.ConditionalExpressionTree
@@ -412,6 +428,18 @@ public final class InlineFunction {
                                 + "; the inlined body might not.",
                         file,
                         callStart);
+    }
+
+    /** Whether the value of the call goes to a variable of its type, or a member of that type is used. */
+    private static boolean isAssignedToItsType(Compilation compilation, TreePath call) {
+        TreePath parent = call.getParentPath();
+        return switch (parent.getLeaf()) {
+            case VariableTree variable ->
+                compilation.types.isSameType(
+                        compilation.trees.getElement(parent).asType(), compilation.trees.getTypeMirror(call));
+            case MemberSelectTree select -> true;
+            default -> false;
+        };
     }
 
     private static boolean isDeclaredIn(Element element, ExecutableElement method) {

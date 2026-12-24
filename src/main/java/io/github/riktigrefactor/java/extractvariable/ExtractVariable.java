@@ -10,8 +10,10 @@ import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberReferenceTree;
+import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.NewArrayTree;
+import com.sun.source.tree.NewClassTree;
 import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.SwitchExpressionTree;
@@ -22,6 +24,7 @@ import com.sun.source.util.TreePath;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.Place;
 import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.analysis.ClassFiles;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.EvaluationOrder;
 import io.github.riktigrefactor.java.analysis.Expressions;
@@ -217,6 +220,18 @@ public final class ExtractVariable {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
+        if (mayBeOfAnotherType(compilation, expression)
+                && !ClassFiles.of(compilation)
+                        .casts()
+                        .equals(ClassFiles.of(verification.edited).casts())) {
+            return refuse(
+                    RefusalCodes.TARGET_TYPED_EXPRESSION,
+                    "The expression reads a generic member, and the variable would add a cast that the code does not"
+                            + " make now, which throws when the value is not of that type (heap pollution).",
+                    file,
+                    selectionStart,
+                    selectionEnd);
+        }
         return Results.success(compilation, edits);
     }
 
@@ -345,6 +360,23 @@ public final class ExtractVariable {
     private static boolean isPrimitiveOperand(
             Compilation compilation, TreePath path, Set<Element> assigned, List<Element> read) {
         return isPrimitive(compilation, path) && givesTheSameAgain(compilation, path, assigned, read);
+    }
+
+    /** Whether the value may come from a generic member, so that nothing has checked its type yet. */
+    private static boolean mayBeOfAnotherType(Compilation compilation, TreePath expression) {
+        if (isPrimitive(compilation, expression)) {
+            return false;
+        }
+        return switch (expression.getLeaf()) {
+            case IdentifierTree name -> Expressions.wouldBeCastToItsType(compilation, expression);
+            case MemberSelectTree select -> Expressions.wouldBeCastToItsType(compilation, expression);
+            case MethodInvocationTree call -> Expressions.wouldBeCastToItsType(compilation, expression);
+            case BinaryTree operation -> false;
+            case NewClassTree creation -> false;
+            case NewArrayTree creation -> false;
+            case TypeCastTree cast -> false;
+            default -> true;
+        };
     }
 
     private static TreePath statementOf(TreePath path) {

@@ -18,6 +18,7 @@ import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
+import io.github.riktigrefactor.java.analysis.ClassDependentCode;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.MemberMove;
@@ -204,6 +205,10 @@ public final class ConvertToInstanceMethod {
                 DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
         if (dynamicAccess != null) {
             return dynamicAccess;
+        }
+        String classDependent = ClassDependentCode.problem(compilation, compilation.trees.getPath(method));
+        if (classDependent != null) {
+            return Outcome.refuse(RefusalCodes.CLASS_DEPENDENT_CODE, classDependent, file, at, at);
         }
         if (method.getModifiers().contains(Modifier.SYNCHRONIZED)) {
             return Outcome.refuse(

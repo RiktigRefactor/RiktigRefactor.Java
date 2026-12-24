@@ -1,0 +1,11 @@
+{
+  "spec": [
+    "Java §4.12.2 Variables of Reference Type",
+    "Java §15.12.3 Compile-Time Step 3: Is the Chosen Method Appropriate?"
+  ],
+  "options": {
+    "newName": "head"
+  },
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true
+}
