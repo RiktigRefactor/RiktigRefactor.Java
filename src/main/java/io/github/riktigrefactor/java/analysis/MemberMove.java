@@ -45,8 +45,7 @@ public final class MemberMove {
         TreePath path = compilation.pathTo(member);
         this.sourceUnit = path.getCompilationUnit();
         this.sourceFile = compilation.fileOfUnit.get(sourceUnit);
-        this.targetFile =
-                compilation.fileOfUnit.get(compilation.pathTo(target).getCompilationUnit());
+        this.targetFile = compilation.fileOfUnit.get(compilation.pathTo(target).getCompilationUnit());
         this.declarationStart = (int) compilation.start(sourceUnit, path.getLeaf());
         this.declarationEnd = (int) compilation.end(sourceUnit, path.getLeaf());
     }
