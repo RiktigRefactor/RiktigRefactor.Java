@@ -10,8 +10,8 @@ import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.TypeElement;
 
 /**
@@ -239,9 +239,7 @@ public final class Libraries {
     private static boolean isMeaningfulToALibrary(
             Compilation compilation, AnnotationMirror annotation, Set<Element> visited) {
         Element type = annotation.getAnnotationType().asElement();
-        if (!visited.add(type)
-                || isReadByCheckingToolsAlone(type.toString())
-                || isOfThePlatform(compilation, type)) {
+        if (!visited.add(type) || isReadByCheckingToolsAlone(type.toString()) || isOfThePlatform(compilation, type)) {
             return false;
         }
         return isOfALibrary(compilation, type)

@@ -25,7 +25,8 @@ public final class BuiltWorkspace implements AutoCloseable {
     private static final Pattern SAYS_THAT_IT_IS_GENERATED = Pattern.compile(
             "do not (?:edit|modify)|(?:auto|automatically)?[- ]?generated (?:by|from|file|code|source)|@generated",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern DIRECTORY_FOR_GENERATED_CODE = Pattern.compile("(?:^|/)(?:generated|src-gen|gen-src)[^/]*/");
+    private static final Pattern DIRECTORY_FOR_GENERATED_CODE =
+            Pattern.compile("(?:^|/)(?:generated|src-gen|gen-src)[^/]*/");
 
     private final ProjectBuild build;
     private final Parts parts;
@@ -140,8 +141,8 @@ public final class BuiltWorkspace implements AutoCloseable {
     /** The files that the program has to be made for too, because the edits change them and parts outside it use them. */
     public Set<String> filesWhoseUsesAreMissing(Outcome.Success success) {
         Set<String> edited = new HashSet<>(TextEdit.byFile(success.edits()).keySet());
-        edited.removeIf(file -> new HashSet<>(inProgram)
-                .containsAll(parts.withThoseThatUse(parts.compiling(Set.of(file)))));
+        edited.removeIf(
+                file -> new HashSet<>(inProgram).containsAll(parts.withThoseThatUse(parts.compiling(Set.of(file)))));
         return edited;
     }
 
@@ -182,9 +183,8 @@ public final class BuiltWorkspace implements AutoCloseable {
         }
         int start = text.indexOf("package ");
         String header = text.substring(0, start < 0 ? Math.min(1000, text.length()) : start);
-        boolean isGenerated =
-                DIRECTORY_FOR_GENERATED_CODE.matcher(file).find()
-                        || SAYS_THAT_IT_IS_GENERATED.matcher(header).find();
+        boolean isGenerated = DIRECTORY_FOR_GENERATED_CODE.matcher(file).find()
+                || SAYS_THAT_IT_IS_GENERATED.matcher(header).find();
         return isGenerated ? "is generated, as its directory or its first comment says" : null;
     }
 

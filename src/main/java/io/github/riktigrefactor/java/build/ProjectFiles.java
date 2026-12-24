@@ -206,11 +206,11 @@ final class ProjectFiles {
     boolean namesAVersionThatCanMove() throws IOException {
         for (Path file : files) {
             String name = file.getFileName().toString();
-            boolean isBuildFile = name.equals("pom.xml")
+            boolean isBuildFile = "pom.xml".equals(name)
                     || name.endsWith(".gradle")
                     || name.endsWith(".gradle.kts")
                     || name.endsWith(".versions.toml")
-                    || name.equals("gradle.properties");
+                    || "gradle.properties".equals(name);
             if (isBuildFile
                     && VERSION_THAT_CAN_MOVE
                             .matcher(new String(
@@ -273,5 +273,4 @@ final class ProjectFiles {
             throw new UncheckedIOException(e);
         }
     }
-
 }

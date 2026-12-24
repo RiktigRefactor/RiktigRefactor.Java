@@ -31,12 +31,26 @@ final class CompilerArguments {
             "--system");
 
     /** Options with a value that change neither what the code means nor what it becomes. */
-    private static final Set<String> IRRELEVANT_WITH_VALUE =
-            Set.of("-h", "-Xmaxerrs", "-Xmaxwarns", "-Xstdout", "--module-version", "--default-module-for-created-files");
+    private static final Set<String> IRRELEVANT_WITH_VALUE = Set.of(
+            "-h", "-Xmaxerrs", "-Xmaxwarns", "-Xstdout", "--module-version", "--default-module-for-created-files");
 
     private static final List<String> IRRELEVANT_PREFIXES = List.of(
-            "-Xlint", "-Xdoclint", "-Xdiags", "-XD", "-J", "-implicit", "-g", "-Werror", "-nowarn", "-verbose",
-            "-deprecation", "--should-stop", "-Xpkginfo", "-Xprefer", "-Xmaxerrs", "-Xmaxwarns");
+            "-Xlint",
+            "-Xdoclint",
+            "-Xdiags",
+            "-XD",
+            "-J",
+            "-implicit",
+            "-g",
+            "-Werror",
+            "-nowarn",
+            "-verbose",
+            "-deprecation",
+            "--should-stop",
+            "-Xpkginfo",
+            "-Xprefer",
+            "-Xmaxerrs",
+            "-Xmaxwarns");
 
     private static final Set<String> KEPT_WITH_VALUE =
             Set.of("--add-exports", "--add-reads", "--add-modules", "--limit-modules", "--add-opens");
@@ -85,9 +99,9 @@ final class CompilerArguments {
             int equals = argument.startsWith("--") ? argument.indexOf('=') : -1;
             String name = equals < 0 ? argument : argument.substring(0, equals);
             boolean takesValue = takesValue(name);
-            String value = !takesValue
-                    ? null
-                    : equals >= 0 ? argument.substring(equals + 1) : i + 1 < arguments.size() ? arguments.get(++i) : "";
+            String value = takesValue
+                    ? equals >= 0 ? argument.substring(equals + 1) : i + 1 < arguments.size() ? arguments.get(++i) : ""
+                    : null;
             read(name, value, argument);
         }
     }
@@ -198,8 +212,8 @@ final class CompilerArguments {
     private List<Path> paths(String value) {
         List<Path> paths = new ArrayList<>();
         for (String path : value.split(File.pathSeparator)) {
-            if (path.equals("*") || path.endsWith("/*") || path.endsWith(File.separator + "*")) {
-                File[] jars = resolve(path.equals("*") ? "." : path.substring(0, path.length() - 2))
+            if ("*".equals(path) || path.endsWith("/*") || path.endsWith(File.separator + "*")) {
+                File[] jars = resolve("*".equals(path) ? "." : path.substring(0, path.length() - 2))
                         .toFile()
                         .listFiles((directory, name) -> name.endsWith(".jar") || name.endsWith(".JAR"));
                 for (File jar : jars == null ? new File[0] : jars) {

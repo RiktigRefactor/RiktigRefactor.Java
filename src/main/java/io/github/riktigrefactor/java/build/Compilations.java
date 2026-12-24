@@ -99,7 +99,7 @@ final class Compilations {
     }
 
     private static boolean isModuleDeclaration(String file) {
-        return file.equals(MODULE_DECLARATION) || file.endsWith("/" + MODULE_DECLARATION);
+        return MODULE_DECLARATION.equals(file) || file.endsWith("/" + MODULE_DECLARATION);
     }
 
     /** Checks that the edits are right in every part that they can matter to. */
@@ -130,8 +130,7 @@ final class Compilations {
      *
      * @param together the compilation of the same texts as one program, to compare with, or null
      */
-    private void compile(
-            List<Part> compiled, Classes classes, Function<String, String> textOf, Compilation together)
+    private void compile(List<Part> compiled, Classes classes, Function<String, String> textOf, Compilation together)
             throws IOException, BuildProblem {
         boolean isEdited = classes.others != null;
         for (Part part : compiled) {
@@ -296,8 +295,9 @@ final class Compilations {
         if (version > own || version < oldest) {
             throw new BuildProblem(
                     RefusalCodes.INPUT_HAS_ERRORS,
-                    "The build compiles " + part.name() + " for Java " + version + "; the compiler of this tool, of Java "
-                            + own + ", knows Java " + oldest + " to " + own + ".",
+                    "The build compiles " + part.name() + " for Java " + version
+                            + "; the compiler of this tool, of Java " + own + ", knows Java " + oldest + " to " + own
+                            + ".",
                     version > own ? "Run riktig-java on a newer JDK." : null);
         }
     }
@@ -316,7 +316,8 @@ final class Compilations {
             }
         }
         List<Path> classPath = paths(part.classPath(), classes);
-        if (!part.classPath().contains(new Output(part.output())) && !ForeignClasses.in(all.outputs.get(part.output())).isEmpty()) {
+        if (!part.classPath().contains(new Output(part.output()))
+                && !ForeignClasses.in(all.outputs.get(part.output())).isEmpty()) {
             // Classes of other languages in the part's own directory, which the build passes in various ways.
             classPath.add(classes.of(part.output()));
         }
@@ -336,7 +337,8 @@ final class Compilations {
                 for (Entry entry : module.getValue()) {
                     if (entry instanceof Sources own) {
                         places.add(sources.resolve("files")
-                                .resolve(build.copy().relativize(own.directory()).toString()));
+                                .resolve(
+                                        build.copy().relativize(own.directory()).toString()));
                     } else {
                         places.addAll(paths(List.of(entry), classes));
                     }
@@ -370,7 +372,8 @@ final class Compilations {
         Path libraries = arguments.javaHome().resolve("lib");
         return List.of(
                 "-bootclasspath",
-                joined(List.of(libraries.resolve("rt.jar"), libraries.resolve("jce.jar"), libraries.resolve("jsse.jar"))));
+                joined(List.of(
+                        libraries.resolve("rt.jar"), libraries.resolve("jce.jar"), libraries.resolve("jsse.jar"))));
     }
 
     /**
@@ -395,14 +398,15 @@ final class Compilations {
                         opensThePlatform = true;
                     }
                 } else if (option.startsWith("--add-modules=")) {
-                    for (String module : option.substring(option.indexOf('=') + 1).split(",")) {
+                    for (String module :
+                            option.substring(option.indexOf('=') + 1).split(",")) {
                         if (isOfThePlatform(module)) {
                             addedModules.add(module);
                         }
                     }
                 } else if (!option.startsWith("--")) {
                     options.add(option);
-                } else if (option.equals("--enable-preview")) {
+                } else if ("--enable-preview".equals(option)) {
                     options.add(option);
                 }
             }

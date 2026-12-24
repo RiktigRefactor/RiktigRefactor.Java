@@ -25,8 +25,7 @@ import java.util.TreeMap;
  * @param built the texts of the .java files that the build compiles too and that no refactoring edits, such as those
  *     that it generates
  */
-public record Workspace(
-        Path root, Map<String, String> sources, List<String> otherFiles, Map<String, String> built) {
+public record Workspace(Path root, Map<String, String> sources, List<String> otherFiles, Map<String, String> built) {
     private static final String PACKAGES_OF_NODE = "node_modules";
     private static final Set<String> BUILD_OUTPUT_DIRECTORIES = Set.of("target", "build", "out");
     private static final List<String> BUILD_FILES = List.of("pom.xml", "build.gradle", "build.gradle.kts");

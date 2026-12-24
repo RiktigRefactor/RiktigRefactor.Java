@@ -47,9 +47,30 @@ final class ProjectBuild {
 
     /** Variables that differ between terminals, and that no build should read. */
     private static final Set<String> VOLATILE_VARIABLES = Set.of(
-            "PWD", "OLDPWD", "SHLVL", "_", "COLUMNS", "LINES", "WINDOWID", "TERM", "COLORTERM", "TERM_PROGRAM",
-            "TERM_PROGRAM_VERSION", "TERM_SESSION_ID", "TMUX", "TMUX_PANE", "STY", "SSH_CLIENT", "SSH_CONNECTION",
-            "SSH_TTY", "SSH_AUTH_SOCK", "WT_SESSION", "WT_PROFILE_ID", "SESSIONNAME", "PROMPT", "PS1");
+            "PWD",
+            "OLDPWD",
+            "SHLVL",
+            "_",
+            "COLUMNS",
+            "LINES",
+            "WINDOWID",
+            "TERM",
+            "COLORTERM",
+            "TERM_PROGRAM",
+            "TERM_PROGRAM_VERSION",
+            "TERM_SESSION_ID",
+            "TMUX",
+            "TMUX_PANE",
+            "STY",
+            "SSH_CLIENT",
+            "SSH_CONNECTION",
+            "SSH_TTY",
+            "SSH_AUTH_SOCK",
+            "WT_SESSION",
+            "WT_PROFILE_ID",
+            "SESSIONNAME",
+            "PROMPT",
+            "PS1");
 
     private final BuildTool tool;
     private final Path root;
@@ -93,8 +114,8 @@ final class ProjectBuild {
         Path places = cacheDirectory().resolve("builds").resolve(hash(List.of(root.toString(), tool.name())));
         Files.createDirectories(places);
         String key = key(files);
-        try (FileChannel lockFile = FileChannel.open(
-                        places.resolve("lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        try (FileChannel lockFile =
+                        FileChannel.open(places.resolve("lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
                 var _ = lockFile.lock()) {
             for (Path entry : entries(places)) {
                 ProjectBuild build = read(tool, root, top, entry, key, files);
@@ -159,7 +180,7 @@ final class ProjectBuild {
     private static String key(ProjectFiles files) throws IOException {
         List<String> parts = new ArrayList<>();
         String version = ProjectBuild.class.getPackage().getImplementationVersion();
-        parts.add(String.valueOf(version));
+        parts.add(version);
         parts.add(HexFormat.of().formatHex(ProjectFiles.digest().digest(agentJar())));
         parts.add(files.hashOfInputs());
         new TreeMap<>(System.getenv()).forEach((name, value) -> {
@@ -189,7 +210,8 @@ final class ProjectBuild {
         }
         for (Path file : settings) {
             if (Files.isRegularFile(file)) {
-                parts.add(file + "=" + HexFormat.of().formatHex(ProjectFiles.digest().digest(Files.readAllBytes(file))));
+                parts.add(file + "="
+                        + HexFormat.of().formatHex(ProjectFiles.digest().digest(Files.readAllBytes(file))));
             }
         }
         return hash(parts);
@@ -202,8 +224,8 @@ final class ProjectBuild {
     }
 
     /** An earlier run, or null when it can't be shown to be still right. */
-    private static ProjectBuild read(
-            BuildTool tool, Path root, Path top, Path entry, String key, ProjectFiles files) throws IOException {
+    private static ProjectBuild read(BuildTool tool, Path root, Path top, Path entry, String key, ProjectFiles files)
+            throws IOException {
         Path manifest = entry.resolve(MANIFEST);
         if (!Files.isRegularFile(manifest)) {
             return null;
@@ -225,8 +247,7 @@ final class ProjectBuild {
                 tool, root, top, entry, Recording.readAll(entry.resolve("recordings")), files.javaFiles());
     }
 
-    private static ProjectBuild run(
-            BuildTool tool, Path root, Path top, Path places, String key, ProjectFiles files)
+    private static ProjectBuild run(BuildTool tool, Path root, Path top, Path places, String key, ProjectFiles files)
             throws IOException, BuildProblem {
         Path entry = places.resolve(UUID.randomUUID().toString().substring(0, 8));
         Path copy = copyIn(entry, top);
@@ -266,8 +287,8 @@ final class ProjectBuild {
                         "The tool could not see what the " + tool.displayName() + " build compiles: " + failure,
                         null);
             }
-            ProjectBuild build = new ProjectBuild(
-                    tool, root, top, entry, Recording.readAll(recordings), files.javaFiles());
+            ProjectBuild build =
+                    new ProjectBuild(tool, root, top, entry, Recording.readAll(recordings), files.javaFiles());
             if (build.recordings.isEmpty()) {
                 throw new BuildProblem(
                         RefusalCodes.INPUT_HAS_ERRORS,
@@ -284,7 +305,9 @@ final class ProjectBuild {
     }
 
     private static List<String> linesOf(Path log) throws IOException {
-        return new String(Files.readAllBytes(log), StandardCharsets.UTF_8).lines().toList();
+        return new String(Files.readAllBytes(log), StandardCharsets.UTF_8)
+                .lines()
+                .toList();
     }
 
     /** Its input is empty, and its output goes to a file: those of this process can be a protocol's. */
@@ -354,9 +377,10 @@ final class ProjectBuild {
                 // Whatever writes sources or classes may have read the workspace's own code.
                 dependsOnJavaFiles |= Processors.areUsedBy(arguments)
                         || arguments.files().stream()
-                                .anyMatch(file -> !file.startsWith(copy())
-                                        || !givenFiles.contains(copy().relativize(file)))
-                        || paths.stream().anyMatch(path -> path.startsWith(entry) && ForeignClasses.isAmong(path, this));
+                                .anyMatch(file ->
+                                        !file.startsWith(copy()) || !givenFiles.contains(copy().relativize(file)))
+                        || paths.stream()
+                                .anyMatch(path -> path.startsWith(entry) && ForeignClasses.isAmong(path, this));
             }
         } catch (BuildProblem unsupported) {
             // It is reported when the recordings are used.

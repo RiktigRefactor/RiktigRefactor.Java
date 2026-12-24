@@ -50,8 +50,8 @@ public final class ClassFiles {
 
     private void read(Path directory) throws IOException {
         try (var files = Files.walk(directory)) {
-            for (Path file : files.filter(name -> name.toString().endsWith(".class"))
-                    .toList()) {
+            for (Path file :
+                    files.filter(name -> name.toString().endsWith(".class")).toList()) {
                 String name = directory.relativize(file).toString().replace('\\', '/');
                 classes.put(
                         name.substring(0, name.length() - ".class".length()).replace('/', '.'),

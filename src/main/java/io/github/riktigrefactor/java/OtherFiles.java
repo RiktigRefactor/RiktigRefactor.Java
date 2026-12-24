@@ -42,6 +42,7 @@ final class OtherFiles {
 
     /** Java code is among them where the build does not compile it with what it could name. */
     private static final Set<String> OTHER_LANGUAGES = Set.of("kt", "groovy", "scala", "clj", "java");
+
     private static final String SERVICES = "META-INF/services/";
 
     private OtherFiles() {}

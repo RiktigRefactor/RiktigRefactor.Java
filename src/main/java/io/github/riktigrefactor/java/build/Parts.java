@@ -88,9 +88,9 @@ final class Parts {
             }
             patched.put(module.getKey(), entries);
         }
-        List<Path> processorPath = !Processors.areUsedBy(arguments)
-                ? null
-                : arguments.processorPath != null ? arguments.processorPath : arguments.classPath;
+        List<Path> processorPath = Processors.areUsedBy(arguments)
+                ? arguments.processorPath != null ? arguments.processorPath : arguments.classPath
+                : null;
         return new Part(
                 number,
                 name,
@@ -171,7 +171,9 @@ final class Parts {
             if (found.size() != 1) {
                 throw notAttributable(jarFile, added.keySet().iterator().next() + " is not compiled from Java code");
             }
-            addedWhenPackaged.computeIfAbsent(found.iterator().next(), output -> new HashMap<>()).putAll(added);
+            addedWhenPackaged
+                    .computeIfAbsent(found.iterator().next(), output -> new HashMap<>())
+                    .putAll(added);
         }
         int compiled = 0;
         for (int output : found) {
@@ -217,8 +219,7 @@ final class Parts {
         while (grew) {
             grew = false;
             for (Part part : all) {
-                if (!result.contains(part)
-                        && result.stream().anyMatch(used -> part.uses(used.output()))) {
+                if (!result.contains(part) && result.stream().anyMatch(used -> part.uses(used.output()))) {
                     result.add(part);
                     grew = true;
                 }

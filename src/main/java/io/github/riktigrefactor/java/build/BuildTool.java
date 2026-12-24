@@ -86,7 +86,8 @@ public enum BuildTool {
     }
 
     private Path wrapperIn(Path directory) {
-        Path script = directory.resolve(IS_WINDOWS && this == MAVEN ? "mvnw.cmd" : IS_WINDOWS ? "gradlew.bat" : wrapper);
+        Path script =
+                directory.resolve(IS_WINDOWS && this == MAVEN ? "mvnw.cmd" : IS_WINDOWS ? "gradlew.bat" : wrapper);
         return Files.isRegularFile(script) ? script : null;
     }
 
@@ -115,7 +116,7 @@ public enum BuildTool {
 
     private static String pathVariable() {
         return System.getenv().entrySet().stream()
-                .filter(variable -> variable.getKey().equalsIgnoreCase("PATH"))
+                .filter(variable -> "PATH".equalsIgnoreCase(variable.getKey()))
                 .map(java.util.Map.Entry::getValue)
                 .findFirst()
                 .orElse("");
@@ -165,15 +166,13 @@ public enum BuildTool {
         scopes.add(List.of());
         // Most builds need no more than the first phase; some use what another module packages.
         boolean hasModules = scopes.size() > 1
-                || Files.readString(directory.resolve("pom.xml"), StandardCharsets.ISO_8859_1).contains("<module");
+                || Files.readString(directory.resolve("pom.xml"), StandardCharsets.ISO_8859_1)
+                        .contains("<module");
         for (String phase : hasModules ? List.of("test-compile", "package") : List.of("test-compile")) {
             for (List<String> scope : scopes) {
                 List<String> words = new ArrayList<>(program);
                 words.addAll(List.of(
-                        "--batch-mode",
-                        "-Dstyle.color=never",
-                        "-DskipTests",
-                        "-Dmaven.build.cache.enabled=false"));
+                        "--batch-mode", "-Dstyle.color=never", "-DskipTests", "-Dmaven.build.cache.enabled=false"));
                 words.addAll(scope);
                 words.add(phase);
                 commands.add(new Command(words, scope.isEmpty() ? directory : aggregator));

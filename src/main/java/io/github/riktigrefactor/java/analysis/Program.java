@@ -120,7 +120,12 @@ public final class Program extends AbstractMap<String, String> {
                 compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
             clearClassPath(fileManager);
             boolean succeeded = compiler.getTask(
-                            null, fileManager, diagnostics, options, null, files(fileManager).keySet())
+                            null,
+                            fileManager,
+                            diagnostics,
+                            options,
+                            null,
+                            files(fileManager).keySet())
                     .call();
             List<Diagnostic<?>> errors = new ArrayList<>();
             diagnostics.getDiagnostics().stream()

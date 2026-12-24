@@ -53,8 +53,7 @@ class BuiltWorkspaceTests {
         assertEquals(
                 Map.of(
                         "src/main/java/shop/Order.java", "    public int sum(int count) {",
-                        "src/test/java/shop/OrderTest.java",
-                                "        assertEquals(expected(), new Order(3).sum(2));"),
+                        "src/test/java/shop/OrderTest.java", "        assertEquals(expected(), new Order(3).sum(2));"),
                 changedLines(rename("src/main/java/shop/Order.java", "int (total)", "sum")));
     }
 
@@ -110,7 +109,10 @@ class BuiltWorkspaceTests {
                 project.resolve("src/test/resources/samples/NotCompiled.java"),
                 "class NotCompiled { int total = new Order(1).total(2); }");
 
-        assertEquals("dynamic-access", refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum")).code());
+        assertEquals(
+                "dynamic-access",
+                refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"))
+                        .code());
     }
 
     @Test
@@ -173,7 +175,8 @@ class BuiltWorkspaceTests {
 
         assertEquals(
                 "generated-code",
-                refusal(rename("src/main/java/zoo/Animal.java", "int (legs)", "feet")).code());
+                refusal(rename("src/main/java/zoo/Animal.java", "int (legs)", "feet"))
+                        .code());
         assertEquals(
                 Map.of("src/main/java/zoo/Animal.java", "    int couples() {"),
                 changedLines(rename("src/main/java/zoo/Animal.java", "int (pairs)", "couples")));
@@ -259,7 +262,8 @@ class BuiltWorkspaceTests {
         project = directory.resolve("my projects").resolve(sample);
         try (var files = Files.walk(SAMPLES.resolve(sample))) {
             for (Path file : files.toList()) {
-                Path copy = project.resolve(SAMPLES.resolve(sample).relativize(file).toString());
+                Path copy =
+                        project.resolve(SAMPLES.resolve(sample).relativize(file).toString());
                 if (Files.isDirectory(file)) {
                     Files.createDirectories(copy);
                 } else {
@@ -269,8 +273,7 @@ class BuiltWorkspaceTests {
         }
     }
 
-    private Refactorings.Result rename(String file, String pattern, String newName)
-            throws IOException, InputException {
+    private Refactorings.Result rename(String file, String pattern, String newName) throws IOException, InputException {
         return Refactorings.run(new Request(
                 "rename",
                 project.toString(),

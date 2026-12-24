@@ -125,7 +125,8 @@ public final class Refactorings {
                 Boolean.TRUE.equals(request.options().get(Refactoring.EXPERIMENTAL)),
                 experimentalAsSpelled);
         if (notOptedIn != null) {
-            return new Result(new Workspace(Workspace.rootOf(workspacePath), Map.of(), List.of(), Map.of()), notOptedIn, null);
+            return new Result(
+                    new Workspace(Workspace.rootOf(workspacePath), Map.of(), List.of(), Map.of()), notOptedIn, null);
         }
 
         checkOptions(refactoring, request.options());
@@ -169,20 +170,17 @@ public final class Refactorings {
         }
 
         Places places = new Places(file, place, keepFile, keep.start(), additionalOccurrences);
-        try (BuiltWorkspace built =
-                BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources())) {
+        try (BuiltWorkspace built = BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources())) {
             if (built == null) {
                 Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
-                return result(
-                        workspace, workspace, program, refactoring, places, request.options(), null);
+                return result(workspace, workspace, program, refactoring, places, request.options(), null);
             }
             Workspace withBuilt = workspace.withBuilt(built.otherSources());
             Set<String> files = new HashSet<>(places.files());
             while (true) {
                 Program program = built.programFor(files);
                 Workspace seen = withBuilt.withOtherFiles(built.filesOutsideTheProgram());
-                Result result =
-                        result(withBuilt, seen, program, refactoring, places, request.options(), built);
+                Result result = result(withBuilt, seen, program, refactoring, places, request.options(), built);
                 Set<String> missing = result.outcome() instanceof Outcome.Success success
                         ? built.filesWhoseUsesAreMissing(success)
                         : Set.of();
@@ -241,8 +239,7 @@ public final class Refactorings {
         if (built != null && outcome instanceof Outcome.Success success) {
             outcome = built.checkThatFilesMayBeEdited(success);
         }
-        outcome = OtherFiles.check(
-                seen, outcome, refactoring, Boolean.TRUE.equals(options.get("allowDynamicAccess")));
+        outcome = OtherFiles.check(seen, outcome, refactoring, Boolean.TRUE.equals(options.get("allowDynamicAccess")));
         if (outcome instanceof Outcome.Success success) {
             outcome = check(built, success);
         }

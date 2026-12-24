@@ -66,8 +66,7 @@ record Recording(
                 List<String> location = readTexts(in);
                 locations.put(location.getFirst(), location.subList(1, location.size()));
             }
-            return new Recording(
-                    time, javaHome, javaVersion, directory, encoding, arguments, locations, readTexts(in));
+            return new Recording(time, javaHome, javaVersion, directory, encoding, arguments, locations, readTexts(in));
         }
     }
 

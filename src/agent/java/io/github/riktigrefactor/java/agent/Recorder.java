@@ -147,8 +147,7 @@ public final class Recorder {
     private static void write(List<String> arguments, List<List<String>> locations, List<String> files)
             throws IOException {
         File unfinished = new File(directory, UUID.randomUUID() + ".unfinished");
-        try (DataOutputStream out =
-                new DataOutputStream(new BufferedOutputStream(new FileOutputStream(unfinished)))) {
+        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(unfinished)))) {
             out.writeLong(System.currentTimeMillis());
             write(out, System.getProperty("java.home"));
             write(out, System.getProperty("java.specification.version"));
@@ -162,8 +161,7 @@ public final class Recorder {
             write(out, files);
         }
         String name = unfinished.getPath();
-        Files.move(
-                unfinished.toPath(), new File(name.substring(0, name.lastIndexOf('.')) + EXTENSION).toPath());
+        Files.move(unfinished.toPath(), new File(name.substring(0, name.lastIndexOf('.')) + EXTENSION).toPath());
     }
 
     private static void write(DataOutputStream out, List<String> texts) throws IOException {

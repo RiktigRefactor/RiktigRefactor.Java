@@ -50,8 +50,8 @@ public final class Overriding {
         SourceTypes sourceTypes = new SourceTypes(compilation);
         Set<String> result = new TreeSet<>();
         for (TypeElement type : sourceTypes.all) {
-            if (!files.contains(compilation.fileOfUnit.get(
-                    compilation.trees.getPath(type).getCompilationUnit()))) {
+            if (!files.contains(
+                    compilation.fileOfUnit.get(compilation.trees.getPath(type).getCompilationUnit()))) {
                 continue;
             }
             Set<TypeElement> supertypes = sourceTypes.supertypes(type);
@@ -63,7 +63,8 @@ public final class Overriding {
                     continue;
                 }
                 ExecutableElement method = (ExecutableElement) member;
-                for (TypeElement supertype : !knowsAllSources || sourceTypes.isInSource(member) ? supertypes : supertypesInSource) {
+                for (TypeElement supertype :
+                        !knowsAllSources || sourceTypes.isInSource(member) ? supertypes : supertypesInSource) {
                     for (ExecutableElement overridden : SourceTypes.methodsNamed(supertype, method.getSimpleName())) {
                         if (overridden != method && compilation.elements.overrides(method, overridden, type)) {
                             result.add("in " + bindings.elementKey(type) + ", " + bindings.elementKey(method)

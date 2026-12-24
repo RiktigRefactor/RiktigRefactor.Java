@@ -226,7 +226,6 @@ Not supported, and refused:
 
 ### Files
 
-
 These files are not read:
 
 - Files below a directory whose name starts with a dot.

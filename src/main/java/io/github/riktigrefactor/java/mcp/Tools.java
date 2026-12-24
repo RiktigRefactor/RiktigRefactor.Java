@@ -75,9 +75,7 @@ final class Tools {
         List<Object> tools = new ArrayList<>();
         for (Refactoring refactoring : Refactoring.values()) {
             tools.add(tool(
-                    toolName(refactoring),
-                    refactoring.description() + " " + RUNS_THE_BUILD,
-                    inputSchema(refactoring)));
+                    toolName(refactoring), refactoring.description() + " " + RUNS_THE_BUILD, inputSchema(refactoring)));
         }
         tools.add(tool(
                 EXPLAIN_REFUSAL,
@@ -271,7 +269,9 @@ final class Tools {
                 : "A range: the whole selection.";
         Map<String, Object> properties = ordered(
                 "workspace",
-                typed("string", "The absolute path of the directory of the Maven or Gradle build, or of a directory whose .java"
+                typed(
+                        "string",
+                        "The absolute path of the directory of the Maven or Gradle build, or of a directory whose .java"
                                 + " files compile together."),
                 "location",
                 locationSchema(cursorOrRange, List.of("file", "selectionPattern")),

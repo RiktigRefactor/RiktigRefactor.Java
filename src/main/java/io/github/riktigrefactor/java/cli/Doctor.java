@@ -133,8 +133,7 @@ final class Doctor {
             }
             if (problem == null) {
                 status = "loaded";
-                message = "loaded " + javaFiles + " .java file" + (javaFiles == 1 ? "" : "s") + " from "
-                        + root + how;
+                message = "loaded " + javaFiles + " .java file" + (javaFiles == 1 ? "" : "s") + " from " + root + how;
             } else {
                 status = "does-not-load";
                 message = problem

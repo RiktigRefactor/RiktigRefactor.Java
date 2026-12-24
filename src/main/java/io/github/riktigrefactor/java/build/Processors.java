@@ -23,7 +23,8 @@ final class Processors {
     private static final int FIRST_THAT_ASKS_FOR_THEM = 23;
 
     /** Says when, and by which Java, a file was generated. */
-    private static final Pattern GENERATED = Pattern.compile("@(?:[\\w.]+\\.)?Generated\\s*\\((?:[^()\"]|\"(?:[^\"\\\\]|\\\\.)*\")*\\)");
+    private static final Pattern GENERATED =
+            Pattern.compile("@(?:[\\w.]+\\.)?Generated\\s*\\((?:[^()\"]|\"(?:[^\"\\\\]|\\\\.)*\")*\\)");
 
     private Processors() {}
 
@@ -33,7 +34,8 @@ final class Processors {
             return false;
         }
         if (arguments.processorPath != null) {
-            return arguments.processors != null || arguments.processorPath.stream().anyMatch(Processors::offersOne);
+            return arguments.processors != null
+                    || arguments.processorPath.stream().anyMatch(Processors::offersOne);
         }
         boolean isAskedFor = arguments.processors != null || arguments.proc != null;
         return (isAskedFor || arguments.javaVersion() < FIRST_THAT_ASKS_FOR_THEM)
