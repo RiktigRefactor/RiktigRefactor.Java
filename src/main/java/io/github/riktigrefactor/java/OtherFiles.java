@@ -109,8 +109,7 @@ final class OtherFiles {
             warnings.add(new Warning(
                     WarningCodes.DYNAMIC_ACCESS, message + "it is not updated.", file, mention.start(), mention.end()));
         }
-        UncompiledCode.Problem problem = UncompiledCode.problem(
-                program, success.edits(), changed, uncompiled);
+        UncompiledCode.Problem problem = UncompiledCode.problem(program, success.edits(), changed, uncompiled);
         if (problem != null) {
             String message = problem.message() + "; the build does not compile the file. ";
             if (!allowDynamicAccess) {

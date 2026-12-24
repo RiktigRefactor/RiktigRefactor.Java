@@ -42,7 +42,8 @@ final class OtherVersions {
         Map<String, String> suspects = new HashMap<>();
         for (String file : otherFiles) {
             String text = workspace.textOf(file);
-            if (fileOfType.keySet().stream().anyMatch(type -> text.contains(type.substring(type.lastIndexOf('.') + 1)))) {
+            if (fileOfType.keySet().stream()
+                    .anyMatch(type -> text.contains(type.substring(type.lastIndexOf('.') + 1)))) {
                 suspects.put(file, text);
             }
         }

@@ -286,7 +286,8 @@ class UncompiledCodeTests {
     @Test
     void anotherVersionOfAClassThatInheritsWhatIsRenamed() {
         program.put("core/Fancy.java", "package core; class Fancy extends Report {}");
-        uncompiled.put("java9/core/Fancy.java", "package core; class Fancy { public String render() { return \"\"; } }");
+        uncompiled.put(
+                "java9/core/Fancy.java", "package core; class Fancy { public String render() { return \"\"; } }");
 
         assertEquals("java9/core/Fancy.java", rename("String render()", "text"));
         assertEquals(ACCEPTED, rename("String text()", "words"));

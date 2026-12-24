@@ -70,8 +70,8 @@ public final class Roles {
             if (!HARMLESS_ANNOTATIONS.contains(type.toString()) && !Libraries.isOfALibrary(compilation, type)) {
                 return Outcome.refuse(
                         RefusalCodes.UNKNOWN_ANNOTATION,
-                        "The member is annotated with @"
-                                + type.getSimpleName() + ", by which code of the program or the JDK may find it.",
+                        "The member is annotated with @" + type.getSimpleName()
+                                + ", by which code of the program or the JDK may find it.",
                         file,
                         at,
                         at);

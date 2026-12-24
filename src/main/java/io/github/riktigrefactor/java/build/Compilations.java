@@ -510,8 +510,8 @@ final class Compilations {
             Files.copy(built.resolve(file), copy);
         }
         if (all.all.stream()
-                .anyMatch(part -> part.processorPath() != null
-                        && part.processorPath().contains(new Output(output)))) {
+                .anyMatch(part ->
+                        part.processorPath() != null && part.processorPath().contains(new Output(output)))) {
             copyResources(built, directory);
         }
         for (var file : all.addedWhenPackaged.getOrDefault(output, Map.of()).entrySet()) {

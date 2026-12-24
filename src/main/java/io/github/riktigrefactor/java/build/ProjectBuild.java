@@ -476,11 +476,9 @@ final class ProjectBuild implements AutoCloseable {
         for (Recording recording : compilations) {
             for (String name : recording.files()) {
                 Path file = recording.directory().resolve(name).normalize();
-                if (file.startsWith(copy)
-                        && !givenFiles.contains(copy.relativize(file))
-                        && Files.isRegularFile(file)) {
-                    String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8)
-                            .replace(copy.toString(), "");
+                if (file.startsWith(copy) && !givenFiles.contains(copy.relativize(file)) && Files.isRegularFile(file)) {
+                    String text =
+                            new String(Files.readAllBytes(file), StandardCharsets.UTF_8).replace(copy.toString(), "");
                     // A comment often has the time.
                     code.put(
                             copy.relativize(file).toString().replace('\\', '/'),
