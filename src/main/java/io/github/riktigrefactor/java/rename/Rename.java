@@ -10,12 +10,12 @@ import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.Warning;
-import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.NameLocator;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Occurrences.Occurrence;
+import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
@@ -26,7 +26,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -163,20 +162,11 @@ public final class Rename {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        Set<String> overridingBefore = new Overriding(compilation, Bindings.of(compilation, Map.of())).pairs();
-        Set<String> overridingAfter =
-                new Overriding(verification.edited, Bindings.of(verification.edited, verification.editsByFile)).pairs();
-        if (!overridingBefore.equals(overridingAfter)) {
-            Set<String> changed = new TreeSet<>(overridingAfter);
-            changed.removeAll(overridingBefore);
-            if (changed.isEmpty()) {
-                changed = new TreeSet<>(overridingBefore);
-                changed.removeAll(overridingAfter);
-            }
+        String changedOverriding = Overriding.change(compilation, verification);
+        if (changedOverriding != null) {
             return Outcome.refuse(
                     RefusalCodes.OVERRIDING_WOULD_CHANGE,
-                    "The rename would change which methods override which: "
-                            + changed.iterator().next(),
+                    "The rename would change which methods override which: " + changedOverriding,
                     file,
                     at.start(),
                     at.end());

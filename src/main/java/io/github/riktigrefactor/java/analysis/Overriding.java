@@ -1,8 +1,6 @@
-package io.github.riktigrefactor.java.rename;
+package io.github.riktigrefactor.java.analysis;
 
-import io.github.riktigrefactor.java.analysis.Bindings;
-import io.github.riktigrefactor.java.analysis.Compilation;
-import io.github.riktigrefactor.java.analysis.SourceTypes;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import javax.lang.model.element.Element;
@@ -11,16 +9,33 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 
 /** Every "in type T, method m overrides method o" fact about the workspace, described so it can be compared across a rename. */
-final class Overriding {
+public final class Overriding {
     private final Compilation compilation;
     private final Bindings bindings;
 
-    Overriding(Compilation compilation, Bindings bindings) {
+    private Overriding(Compilation compilation, Bindings bindings) {
         this.compilation = compilation;
         this.bindings = bindings;
     }
 
-    Set<String> pairs() {
+    /** An overriding that the edits would add or, failing that, remove; null when they change none. */
+    public static String change(Compilation original, Verification verification) {
+        Set<String> before = new Overriding(original, Bindings.of(original, Map.of())).pairs();
+        Set<String> after =
+                new Overriding(verification.edited, Bindings.of(verification.edited, verification.editsByFile)).pairs();
+        if (before.equals(after)) {
+            return null;
+        }
+        Set<String> changed = new TreeSet<>(after);
+        changed.removeAll(before);
+        if (changed.isEmpty()) {
+            changed = new TreeSet<>(before);
+            changed.removeAll(after);
+        }
+        return changed.iterator().next();
+    }
+
+    private Set<String> pairs() {
         SourceTypes sourceTypes = new SourceTypes(compilation);
         Set<String> result = new TreeSet<>();
         for (TypeElement type : sourceTypes.all) {
