@@ -1,6 +1,6 @@
 name: Release
 
-# Manual: Actions > Release > Run workflow, or
+# Manual: ./release 1.2.3, or Actions > Release > Run workflow, or
 #   gh workflow run release.yml -f version=1.2.3
 # Publishes a non-prerelease GitHub Release (with the executable jar) and the package to GitHub Packages.
 # Maven Central is a separate, human-enabled step (see the comment at the end).

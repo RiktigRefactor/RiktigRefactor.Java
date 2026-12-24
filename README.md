@@ -603,3 +603,12 @@ An AI agent should show you the complete text and file it only with your approva
 ```
 
 For more information, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+`./release` starts a publishing workflow on GitHub, which publishes what `main` on `origin` holds, not your local commits:
+
+```shell
+./release 1.2.3       # a release
+./release prerelease  # a prerelease
+```
+
+It needs a GitHub login: run `mise exec -- gh auth login` once.

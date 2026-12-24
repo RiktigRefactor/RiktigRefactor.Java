@@ -1,7 +1,7 @@
 name: Prerelease
 
 # Every push to main builds the executable jar, as a workflow artifact, and publishes nothing.
-# A prerelease is made by hand: Actions > Prerelease > Run workflow (or: gh workflow run prerelease.yml).
+# A prerelease is made by hand: ./release prerelease, or Actions > Prerelease > Run workflow (or: gh workflow run prerelease.yml).
 # It is a GitHub prerelease with the executable jar, and a -SNAPSHOT-style prerelease version on GitHub Packages.
 on:
   push:

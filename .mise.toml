@@ -2,6 +2,7 @@
 java = "microsoft-25"
 dotnet = "11.0.101"
 node = "26.15.1"
+gh = "2.108.0"
 
 [tasks.build-and-test]
 description = "Compile and run all tests"
@@ -20,3 +21,7 @@ run = [
 [tasks.mdsnippets]
 description = "Update snippets and the table of contents in markdown files"
 run = ["dotnet tool restore", "dotnet mdsnippets"]
+
+[tasks.release]
+description = "Publish from main on origin: X.Y.Z or prerelease"
+run = "bash scripts/release.sh"
