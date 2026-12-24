@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -116,6 +117,7 @@ final class ProjectBuild {
     static ProjectBuild of(BuildTool tool, Path root) throws IOException, BuildProblem {
         Path top = topOf(root);
         ProjectFiles files = ProjectFiles.in(top);
+        OutsideFiles.checkThatNoneIsNamed(files);
         Path places = cacheDirectory().resolve("builds").resolve(hash(List.of(root.toString(), tool.name())));
         Files.createDirectories(places);
         // Build tools can resolve links and the short names of Windows, and their paths have to start the same.
@@ -215,6 +217,7 @@ final class ProjectBuild {
                 settings.addAll(scripts.sorted().toList());
             }
         }
+        settings.addAll(filesNamedByOptions(files));
         for (Path file : settings) {
             if (Files.isRegularFile(file)) {
                 parts.add(file + "="
@@ -222,6 +225,31 @@ final class ProjectBuild {
             }
         }
         return hash(parts);
+    }
+
+    /** Such as the settings that {@code --settings} in .mvn/maven.config names. */
+    private static List<Path> filesNamedByOptions(ProjectFiles files) throws IOException {
+        List<String> options = new ArrayList<>();
+        for (Path file : files.files) {
+            if (file.endsWith(".mvn/maven.config") || file.endsWith(".mvn/jvm.config")) {
+                options.add(new String(Files.readAllBytes(files.directory.resolve(file)), StandardCharsets.UTF_8));
+            }
+        }
+        for (String variable : List.of("MAVEN_ARGS", "MAVEN_OPTS", "GRADLE_OPTS")) {
+            options.add(System.getenv().getOrDefault(variable, ""));
+        }
+        List<Path> named = new ArrayList<>();
+        for (String word : String.join(" ", options).split("[\\s=\"']+")) {
+            try {
+                Path file = files.directory.resolve(word).normalize();
+                if (!word.isEmpty() && Files.isRegularFile(file)) {
+                    named.add(file);
+                }
+            } catch (InvalidPathException e) {
+                // It is no path.
+            }
+        }
+        return named;
     }
 
     private static String hash(List<String> parts) {

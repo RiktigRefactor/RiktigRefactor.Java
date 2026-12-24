@@ -95,6 +95,36 @@ class BuiltWorkspaceTests {
         assertEquals(2, builds());
     }
 
+    @Test
+    void aParentOutsideTheCopiedDirectoryIsRefused() throws IOException, InputException {
+        copy("maven-single");
+        useAParentFromTheLocalRepository("1");
+        Path parent = project.resolveSibling("parent").resolve("pom.xml");
+        Files.createDirectories(parent.getParent());
+        Files.writeString(parent, "<project><artifactId>another</artifactId></project>");
+        replace("pom.xml", "<relativePath/>", "<relativePath>../parent/pom.xml</relativePath>");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        assertEquals(1, builds());
+
+        Files.writeString(parent, "<project><artifactId>parent</artifactId></project>");
+        Refusal refusal = refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"));
+
+        assertEquals("input-has-errors", refusal.code());
+        assertTrue(refusal.message().contains("which is outside"), refusal.message());
+    }
+
+    @Test
+    void anIncludedBuildOutsideTheCopiedDirectoryIsRefused() throws IOException, InputException {
+        copy("gradle");
+        Files.createDirectories(project.resolveSibling("tools"));
+        replace("settings.gradle", "include 'model'", "if (file('../tools').exists()) includeBuild '../tools'\ninclude 'model'");
+
+        Refusal refusal = refusal(rename("model/src/main/java/model/Item.java", "int (weight)", "mass"));
+
+        assertEquals("input-has-errors", refusal.code());
+        assertTrue(refusal.message().contains("which is outside"), refusal.message());
+    }
+
     private Path useAParentFromTheLocalRepository(String version) throws IOException {
         Path repository = directory.resolve("repository");
         Path parent = repository.resolve("corp/parent/" + version + "/parent-" + version + ".pom");
