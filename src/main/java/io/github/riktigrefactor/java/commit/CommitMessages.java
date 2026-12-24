@@ -1,15 +1,20 @@
 package io.github.riktigrefactor.java.commit;
 
+import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.Refactoring;
 import io.github.riktigrefactor.java.Request;
 import io.github.riktigrefactor.java.Tool;
 import io.github.riktigrefactor.java.protocol.Json;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
 import io.github.riktigrefactor.java.protocol.SourceText;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -43,14 +48,50 @@ public final class CommitMessages {
         this.names = new SourceNames(target.sources());
     }
 
-    /** For a request that the refactoring has accepted. */
-    public static CommitMessage of(Target target) {
+    /** The outcome of the same request with other options, with every check that the success has passed. */
+    public interface Rerun {
+        Outcome with(Map<String, Object> options) throws IOException;
+    }
+
+    /**
+     * For a request that the refactoring has accepted. Runs it again without each {@code allow…} option that is on.
+     */
+    public static CommitMessage of(Target target, Outcome.Success success, Rerun rerun) throws IOException {
+        List<String> reliedOn = allowOptionsReliedOn(target.options(), success, rerun);
         var messages = new CommitMessages(target);
         String command = target.refactoring().commandName();
-        return new CommitMessage(
-                ". r " + messages.subject(command),
-                "Behavior-preserving " + titleCase(command) + ".",
-                messages.trailer());
+        String subject = messages.subject(command);
+        String body = titleCase(command) + ".";
+        return reliedOn.isEmpty()
+                ? new CommitMessage(". r " + subject, "Behavior-preserving " + body, messages.trailer())
+                : new CommitMessage(
+                        "! r " + subject,
+                        body + "\nBehavior may change: relied on " + String.join(", ", reliedOn) + ".",
+                        messages.trailer());
+    }
+
+    /**
+     * The {@code allow…} options without which the request would be refused, or would make other edits. An option that
+     * is not needed is left out of the runs after it, so of two options that cover for each other one is relied on.
+     */
+    static List<String> allowOptionsReliedOn(Map<String, Object> options, Outcome.Success success, Rerun rerun)
+            throws IOException {
+        Map<String, Object> needed = new LinkedHashMap<>(options);
+        List<String> reliedOn = new ArrayList<>();
+        for (String name : new TreeSet<>(options.keySet())) {
+            if (!name.startsWith("allow") || Boolean.FALSE.equals(options.get(name))) {
+                continue;
+            }
+            Map<String, Object> without = new LinkedHashMap<>(needed);
+            without.remove(name);
+            if (rerun.with(without) instanceof Outcome.Success other
+                    && other.edits().equals(success.edits())) {
+                needed = without;
+            } else {
+                reliedOn.add(name);
+            }
+        }
+        return reliedOn;
     }
 
     private String subject(String command) {

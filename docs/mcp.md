@@ -31,6 +31,7 @@ claude mcp add riktig-java -- java -jar /path/to/riktigrefactor-java-VERSION.jar
 There is one tool for each refactoring, such as `rename` and `extract_method`, and `explain_refusal` and `list_refactorings`.
 A call previews the edits, and writes them with `apply: true`.
 A successful call always has a suggested commit message in `commit`.
+Its prefix is `! r` when the result relied on an `allow…` option, and `. r` otherwise.
 Every refactoring is experimental, so each call needs `"experimental": true` in `options`.
 Every location needs a `selectionPattern`.
 

@@ -263,7 +263,7 @@ public final class Main {
         Request request = request(refactoring, flags, also);
         Refactorings.Result result;
         try {
-            result = Refactorings.run(request, "--experimental");
+            result = Refactorings.run(request, "--experimental", flags.containsKey("--commit-message"));
         } catch (InputException e) {
             if (e.missing() != null) {
                 throw new UsageException("Missing " + flagFor(refactoring, e.missing()) + "\n" + USAGE);
