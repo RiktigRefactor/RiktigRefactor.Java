@@ -34,6 +34,7 @@ import java.util.Map;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
@@ -187,6 +188,14 @@ public final class ConvertToInstanceMethod {
         Outcome signatureRefusal = Names.refusalToChangeSignature(method, file, at);
         if (signatureRefusal != null) {
             return signatureRefusal;
+        }
+        if (method.getModifiers().contains(Modifier.SYNCHRONIZED)) {
+            return Outcome.refuse(
+                    RefusalCodes.SYNCHRONIZED_OR_NATIVE,
+                    "The method is synchronized: it locks its class, and the instance method would lock the receiver.",
+                    file,
+                    at,
+                    at);
         }
         if (!method.getTypeParameters().isEmpty()) {
             return Outcome.refuse(RefusalCodes.TYPE_PARAMETERS, "Generic methods are not supported yet.", file, at, at);

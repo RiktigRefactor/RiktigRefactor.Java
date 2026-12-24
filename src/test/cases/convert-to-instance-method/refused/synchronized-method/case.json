@@ -1,0 +1,10 @@
+{
+  "options": {
+    "receiver": "order"
+  },
+  "refuse": "synchronized-or-native",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §8.4.3.6 synchronized Methods"
+  ]
+}

@@ -117,6 +117,13 @@ public final class InlineFunction {
                     file,
                     callStart);
         }
+        if (!naive && method.getModifiers().contains(Modifier.SYNCHRONIZED)) {
+            return refuse(
+                    RefusalCodes.SYNCHRONIZED_OR_NATIVE,
+                    "The method is synchronized, and the inlined body would not hold the lock.",
+                    file,
+                    callStart);
+        }
         if (!naive) {
             Outcome refusal = checkCallInitializesNothing(compilation, method, callPath, file, callStart);
             if (refusal != null) {
