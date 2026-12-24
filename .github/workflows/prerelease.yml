@@ -1,13 +1,16 @@
 name: Prerelease
 
-# Every push to main publishes a prerelease: a GitHub prerelease with the executable jar,
-# and a -SNAPSHOT-style prerelease version on GitHub Packages.
+# Every push to main builds the executable jar, as a workflow artifact, and publishes nothing.
+# A prerelease is made by hand: Actions > Prerelease > Run workflow (or: gh workflow run prerelease.yml).
+# It is a GitHub prerelease with the executable jar, and a -SNAPSHOT-style prerelease version on GitHub Packages.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
-  group: prerelease
+  # Apart, so that a push doesn't cancel a prerelease that waits to start.
+  group: prerelease-${{ github.event_name }}
   cancel-in-progress: false
 
 permissions:
@@ -26,7 +29,7 @@ jobs:
       - run: ./build-and-test
         shell: bash
 
-  prerelease:
+  package:
     needs: build-and-test
     runs-on: ubuntu-latest
     env:
@@ -35,6 +38,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       - name: Write GitHub Packages credentials
+        if: github.event_name == 'workflow_dispatch'
         run: |
           mkdir -p ~/.m2
           cat > ~/.m2/settings.xml <<'XML'
@@ -50,9 +54,15 @@ jobs:
       - name: Set version
         run: sed -i '0,/^  <version>.*<\/version>/s||  <version>${{ steps.v.outputs.version }}</version>|' pom.xml
       - run: ./mvnw -B -DskipTests package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jar
+          path: target/riktigrefactor-java-${{ steps.v.outputs.version }}.jar
       - name: Deploy to GitHub Packages
+        if: github.event_name == 'workflow_dispatch'
         run: ./mvnw -B -DskipTests deploy
       - name: GitHub prerelease
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
