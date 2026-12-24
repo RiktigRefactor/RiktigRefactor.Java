@@ -147,19 +147,33 @@ public enum BuildTool {
                 return IS_WINDOWS ? List.of(script.toString()) : List.of("sh", script.toString());
             }
         }
-        for (String entry : pathVariable().split(File.pathSeparator)) {
-            for (String name :
-                    IS_WINDOWS ? List.of(command + ".cmd", command + ".bat", command + ".exe") : List.of(command)) {
-                if (!entry.isEmpty() && Files.isRegularFile(Path.of(entry).resolve(name))) {
-                    return List.of(Path.of(entry).resolve(name).toString());
-                }
-            }
+        Path installed = onThePath(
+                IS_WINDOWS ? List.of(command + ".cmd", command + ".bat", command + ".exe") : List.of(command));
+        if (installed != null) {
+            return List.of(installed.toString());
         }
         throw new BuildProblem(
                 RefusalCodes.INPUT_HAS_ERRORS,
                 "The workspace has a " + displayName + " build, but no " + wrapper + ", and " + command
                         + " is not on the path, so the tool can't learn how the code is compiled.",
                 "Install " + displayName + ", or add its wrapper to the project.");
+    }
+
+    private static Path onThePath(List<String> names) {
+        for (String entry : pathVariable().split(File.pathSeparator)) {
+            for (String name : names) {
+                if (!entry.isEmpty() && Files.isRegularFile(Path.of(entry).resolve(name))) {
+                    return Path.of(entry).resolve(name);
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The program that build tools run on when JAVA_HOME is not set, without links, or null when there is none. */
+    static Path javaOnThePath() throws IOException {
+        Path java = onThePath(List.of(IS_WINDOWS ? "java.exe" : "java"));
+        return java == null ? null : java.toRealPath();
     }
 
     private static String pathVariable() {

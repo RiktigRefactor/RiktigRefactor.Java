@@ -17,6 +17,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,10 +27,14 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 import java.util.jar.Attributes;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 
 /**
@@ -37,13 +42,18 @@ import java.util.zip.ZipEntry;
  *
  * <p>A run is kept outside the workspace, and used again only when nothing that it depended on has changed.
  */
-final class ProjectBuild {
+final class ProjectBuild implements AutoCloseable {
     /** The variable that names another directory to keep builds in. */
     static final String CACHE_VARIABLE = "RIKTIG_CACHE_DIR";
 
     private static final String MANIFEST = "manifest.json";
     private static final int KEPT_BUILDS = 3;
-    private static final int MINUTES_FOR_A_BUILD = 60;
+    /** A file lock is for the whole process, so threads need another one. */
+    private static final Object ONE_AT_A_TIME = new Object();
+    /** The variable that names another number of minutes to wait for a build. */
+    static final String MINUTES_VARIABLE = "RIKTIG_BUILD_MINUTES";
+
+    private static final int MINUTES_FOR_A_BUILD = 20;
     private static final List<String> AGENT_CLASSES = List.of(
             "CompilerAgent", "CompilerAgent$Transformer", "MethodHook", "Recorder", "ArgumentFiles", "CompilerAgent$1");
 
@@ -72,7 +82,19 @@ final class ProjectBuild {
             "WT_PROFILE_ID",
             "SESSIONNAME",
             "PROMPT",
-            "PS1");
+            "PS1",
+            "GPG_TTY",
+            "KITTY_WINDOW_ID",
+            "DBUS_SESSION_BUS_ADDRESS",
+            "TRACEPARENT",
+            "TRACESTATE",
+            CACHE_VARIABLE,
+            MINUTES_VARIABLE);
+
+    /** Variables that programs that start others give a new value each time. */
+    private static final Pattern IDENTIFIES_A_CALL = Pattern.compile(
+            "(?:.*_)?(?:SESSION|INVOCATION|REQUEST|CONVERSATION|CORRELATION|TRACE|SPAN|PROCESS|TASK|THREAD|CALL|RUN)"
+                    + "_?U?ID|.*_P?PID|JOURNAL_STREAM");
 
     /** Maven's scripts take the project's directory from the first two, and npm sets the last. */
     private static final Set<String> VARIABLES_THAT_NAME_THE_PROJECT =
@@ -80,6 +102,7 @@ final class ProjectBuild {
 
     private final BuildTool tool;
     private final Path root;
+    private BuildInUse inUse;
     /** The directory that is copied: the workspace, or one around it that its build can use. */
     final Path top;
     /** Where this build and its results are. */
@@ -113,8 +136,25 @@ final class ProjectBuild {
         return tool;
     }
 
-    /** The build of a workspace, run now unless an earlier run is certainly still right. */
-    static ProjectBuild of(BuildTool tool, Path root) throws IOException, BuildProblem {
+    /** Lets the build be deleted when there are newer ones. */
+    @Override
+    public void close() throws IOException {
+        inUse.close();
+    }
+
+    /**
+     * The build of a workspace, run now unless an earlier run is certainly still right.
+     *
+     * @param progress is told when a build starts
+     */
+    static ProjectBuild of(BuildTool tool, Path root, Consumer<String> progress) throws IOException, BuildProblem {
+        synchronized (ONE_AT_A_TIME) {
+            return inTurn(tool, root, progress);
+        }
+    }
+
+    private static ProjectBuild inTurn(BuildTool tool, Path root, Consumer<String> progress)
+            throws IOException, BuildProblem {
         Path top = topOf(root);
         ProjectFiles files = ProjectFiles.in(top);
         OutsideFiles.checkThatNoneIsNamed(files);
@@ -129,13 +169,16 @@ final class ProjectBuild {
             for (Path entry : entries(places)) {
                 ProjectBuild build = read(tool, root, top, entry, key, files);
                 if (build != null) {
+                    build.inUse = BuildInUse.of(entry);
                     return build;
                 }
             }
-            ProjectBuild build = run(tool, root, top, places, key, files);
+            ProjectBuild build = run(tool, root, top, places, key, files, progress);
+            build.inUse = BuildInUse.of(build.entry);
             List<Path> entries = entries(places);
-            entries.subList(Math.min(KEPT_BUILDS, entries.size()), entries.size())
-                    .forEach(ProjectFiles::deleteRecursively);
+            for (Path old : entries.subList(Math.min(KEPT_BUILDS, entries.size()), entries.size())) {
+                BuildInUse.deleteUnlessInUse(old);
+            }
             return build;
         }
     }
@@ -192,12 +235,16 @@ final class ProjectBuild {
         parts.add(version == null ? "unknown" : version);
         parts.add(HexFormat.of().formatHex(ProjectFiles.digest().digest(agentJar())));
         parts.add(files.hashOfInputs());
-        new TreeMap<>(System.getenv()).forEach((name, value) -> {
-            if (!VOLATILE_VARIABLES.contains(name.toUpperCase(Locale.ROOT)) && !name.startsWith("CLAUDE")) {
-                parts.add(name + "=" + value);
+        for (var variable : new TreeMap<>(System.getenv()).entrySet()) {
+            String name = variable.getKey().toUpperCase(Locale.ROOT);
+            if (!VOLATILE_VARIABLES.contains(name)
+                    && !name.startsWith("CLAUDE")
+                    && !(IDENTIFIES_A_CALL.matcher(name).matches() && !files.areToldOf(variable.getKey()))) {
+                parts.add(variable.getKey() + "=" + variable.getValue());
             }
-        });
+        }
         parts.add(System.getProperty("java.home"));
+        parts.add(String.valueOf(BuildTool.javaOnThePath()));
         Path home = Path.of(System.getProperty("user.home"));
         List<Path> settings = new ArrayList<>(List.of(
                 home.resolve(".m2/settings.xml"),
@@ -282,7 +329,14 @@ final class ProjectBuild {
                 tool, root, top, entry, Recording.readAll(entry.resolve("recordings")), files.javaFiles());
     }
 
-    private static ProjectBuild run(BuildTool tool, Path root, Path top, Path places, String key, ProjectFiles files)
+    private static ProjectBuild run(
+            BuildTool tool,
+            Path root,
+            Path top,
+            Path places,
+            String key,
+            ProjectFiles files,
+            Consumer<String> progress)
             throws IOException, BuildProblem {
         Path entry = places.resolve(UUID.randomUUID().toString().substring(0, 8));
         Path copy = copyIn(entry, top);
@@ -311,6 +365,10 @@ final class ProjectBuild {
                     files.copyTo(copy);
                 }
                 Files.createDirectories(recordings);
+                List<String> words = commands.get(i).words();
+                progress.accept("Running the " + tool.displayName() + " build of " + root
+                        + " in a copy, to learn how its code is compiled (" + words.getLast()
+                        + (i > 0 ? ", because the one before failed" : "") + "). Its output goes to " + log + ".");
                 succeeded = execute(commands.get(i), entry, recordings, log);
                 if (succeeded) {
                     Files.writeString(lastSuccess, commands.get(i).words().getLast());
@@ -367,23 +425,79 @@ final class ProjectBuild {
         environment.merge("JAVA_TOOL_OPTIONS", agent, (old, added) -> old + " " + added);
         environment.put("GIT_OPTIONAL_LOCKS", "0");
         keepInTheCopy(environment, command.directory(), entry);
-        environment.putIfAbsent("JAVA_HOME", System.getProperty("java.home"));
+        if (environment.getOrDefault("JAVA_HOME", "").isEmpty() && BuildTool.javaOnThePath() == null) {
+            // Otherwise the build tool finds the Java that it runs on without this tool.
+            environment.put("JAVA_HOME", System.getProperty("java.home"));
+        }
         Process process = builder.start();
         process.getOutputStream().close();
+        Set<ProcessHandle> started = new HashSet<>();
+        long minutes = minutesForABuild();
+        long end = System.nanoTime() + TimeUnit.MINUTES.toNanos(minutes);
         try {
-            if (process.waitFor(MINUTES_FOR_A_BUILD, TimeUnit.MINUTES)) {
-                return process.exitValue() == 0;
+            while (System.nanoTime() < end) {
+                // A process that outlives the one that started it can't be found by it afterwards.
+                process.descendants().forEach(started::add);
+                if (process.waitFor(100, TimeUnit.MILLISECONDS)) {
+                    return process.exitValue() == 0;
+                }
             }
             throw new BuildProblem(
                     RefusalCodes.INPUT_HAS_ERRORS,
-                    "The build did not end within " + MINUTES_FOR_A_BUILD + " minutes.",
-                    null);
+                    "The build did not end within " + minutes + " minutes.",
+                    "Set the environment variable " + MINUTES_VARIABLE + " to a larger number of minutes.");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("Interrupted while the build ran", e);
         } finally {
-            process.descendants().forEach(ProcessHandle::destroyForcibly);
-            process.destroyForcibly();
+            started.add(process.toHandle());
+            stopAll(started, entry);
+        }
+    }
+
+    private static long minutesForABuild() throws BuildProblem {
+        String given = System.getenv(MINUTES_VARIABLE);
+        if (given == null || given.isBlank()) {
+            return MINUTES_FOR_A_BUILD;
+        }
+        if (!given.strip().matches("[1-9]\\d{0,5}")) {
+            throw new BuildProblem(
+                    RefusalCodes.INPUT_HAS_ERRORS,
+                    "The environment variable " + MINUTES_VARIABLE + " is not a number of minutes: " + given,
+                    null);
+        }
+        return Long.parseLong(given.strip());
+    }
+
+    /** Stops the processes and all that they started, so that nothing goes on writing into the copy. */
+    private static void stopAll(Set<ProcessHandle> started, Path entry) {
+        Set<ProcessHandle> all = new HashSet<>(started);
+        started.forEach(process -> process.descendants().forEach(all::add));
+        ProcessHandle.allProcesses()
+                .filter(process -> !process.equals(ProcessHandle.current()) && hasInItsEnvironment(process, entry))
+                .forEach(all::add);
+        all.forEach(ProcessHandle::destroyForcibly);
+        for (ProcessHandle process : all) {
+            try {
+                process.onExit().get(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (ExecutionException | TimeoutException e) {
+                // It is not this program's to stop.
+            }
+        }
+    }
+
+    /** Every process of a build has the path of the agent in its environment, which only Linux shows. */
+    private static boolean hasInItsEnvironment(ProcessHandle process, Path entry) {
+        Path environment = Path.of("/proc", Long.toString(process.pid()), "environ");
+        try {
+            return Files.isReadable(environment)
+                    && new String(Files.readAllBytes(environment), StandardCharsets.UTF_8)
+                            .contains(entry.resolve("agent.jar").toString());
+        } catch (IOException e) {
+            return false;
         }
     }
 

@@ -231,6 +231,20 @@ final class ProjectFiles {
         return false;
     }
 
+    /** Whether a file that can configure the build has the word. */
+    boolean areToldOf(String word) throws IOException {
+        for (Path file : files) {
+            Path path = directory.resolve(file);
+            if (!isJava(file)
+                    && Files.isRegularFile(path)
+                    && Files.size(path) < 1_000_000
+                    && new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1).contains(word)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean isJava(Path file) {
         return file.toString().endsWith(".java");
     }

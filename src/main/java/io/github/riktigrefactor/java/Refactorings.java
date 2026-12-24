@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * The entry point of the library: it carries out one request. The command line and the MCP server only write requests
@@ -106,13 +107,16 @@ public final class Refactorings {
 
     /** Carries out a request. Nothing is written until {@link Result#apply()}. */
     public static Result run(Request request) throws IOException, InputException {
-        return run(request, "\"experimental\": true in options");
+        return run(request, "\"experimental\": true in options", message -> {});
     }
 
     /**
      * Carries out a request for an interface that spells the opt-in in its own way, such as {@code --experimental}.
+     *
+     * @param progress is told what takes long, such as a build, when it starts
      */
-    public static Result run(Request request, String experimentalAsSpelled) throws IOException, InputException {
+    public static Result run(Request request, String experimentalAsSpelled, Consumer<String> progress)
+            throws IOException, InputException {
         Refactoring refactoring = Refactoring.named(request.refactoring());
         if (refactoring == null) {
             throw new InputException("Unknown refactoring: " + request.refactoring());
@@ -176,7 +180,8 @@ public final class Refactorings {
         }
 
         Places places = new Places(file, place, keepFile, keep.start(), additionalOccurrences, replayableOptions);
-        try (BuiltWorkspace built = BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources())) {
+        try (BuiltWorkspace built = BuiltWorkspace.open(
+                workspacePath, workspace.root(), workspace.sources(), progress)) {
             if (built == null) {
                 Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
                 return result(workspace, workspace, program, refactoring, places, request.options(), null);

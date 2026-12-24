@@ -117,6 +117,7 @@ class DoctorTests {
         }
         assertEquals(0, result.exitCode());
         assertTrue(result.out().contains("as its Maven build compiles it: target/classes (1)"), result.out());
+        assertTrue(result.err().startsWith("Running the Maven build of "), result.err());
     }
 
     @Test

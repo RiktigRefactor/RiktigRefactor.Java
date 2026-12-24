@@ -398,6 +398,20 @@ class BuiltWorkspaceTests {
         assertEquals(before, files());
     }
 
+    @Test
+    void stopsWhatABuildLeavesRunning() throws IOException, InputException {
+        assumeTrue(File.separatorChar == '/', "The fake build is a shell script");
+        copy("maven-single");
+        Path number = directory.resolve("process");
+        Files.writeString(
+                project.resolve("mvnw"), "(sleep 1000 & echo $! > '" + number + "')\nexit 1\n");
+
+        refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"));
+
+        long process = Long.parseLong(Files.readString(number).strip());
+        assertTrue(ProcessHandle.of(process).filter(ProcessHandle::isAlive).isEmpty());
+    }
+
     private static boolean gradleRunsOnThisJava() {
         return System.getenv("RIKTIG_TEST_GRADLE") != null
                 && Stream.of(System.getenv("PATH").split(File.pathSeparator))

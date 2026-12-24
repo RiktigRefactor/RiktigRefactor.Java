@@ -67,7 +67,8 @@ public final class Main {
             The workspace is the directory of a Maven or Gradle build, or a build file in it.
             Opening a workspace runs its build, and so the code of its build scripts and plugins, also for a preview
             and for doctor. Use the tool only on code that you would build. The build runs in a copy of the project,
-            outside the workspace, and its result is kept until something that it depends on changes.
+            outside the workspace, and its result is kept until something that it depends on changes. The tool says
+            on stderr when it starts one, and stops it after 20 minutes, or RIKTIG_BUILD_MINUTES.
             The .java files of a directory without a build file are compiled together against the JDK alone.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
             Every refactoring is experimental and needs --experimental.
@@ -210,10 +211,10 @@ public final class Main {
             }
         }
         if (refactoring == null) {
-            return Doctor.run(flags.get("--workspace"), flags.containsKey("--json"), surroundings, out);
+            return Doctor.run(flags.get("--workspace"), flags.containsKey("--json"), surroundings, out, err);
         }
         try {
-            return refactor(refactoring, flags, also, out);
+            return refactor(refactoring, flags, also, out, err);
         } catch (UsageException | InputException e) {
             err.println(e.getMessage());
             return ERROR;
@@ -258,12 +259,16 @@ public final class Main {
 
     /** Writes the request that the flags spell, has the library carry it out, and shows the result. */
     private static int refactor(
-            Refactoring refactoring, Map<String, String> flags, List<Map.Entry<String, String>> also, PrintStream out)
+            Refactoring refactoring,
+            Map<String, String> flags,
+            List<Map.Entry<String, String>> also,
+            PrintStream out,
+            PrintStream err)
             throws IOException, UsageException, InputException {
         Request request = request(refactoring, flags, also);
         Refactorings.Result result;
         try {
-            result = Refactorings.run(request, "--experimental");
+            result = Refactorings.run(request, "--experimental", err::println);
         } catch (InputException e) {
             if (e.missing() != null) {
                 throw new UsageException("Missing " + flagFor(refactoring, e.missing()) + "\n" + USAGE);

@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -71,20 +72,23 @@ public final class BuiltWorkspace implements AutoCloseable {
      *
      * @param workspace the workspace as it was named: its directory, or a build file in it
      * @param sources the .java files of the workspace
+     * @param progress is told when a build starts
      */
-    public static BuiltWorkspace open(Path workspace, Path root, Map<String, String> sources)
+    public static BuiltWorkspace open(
+            Path workspace, Path root, Map<String, String> sources, Consumer<String> progress)
             throws IOException, BuildProblem {
         BuildTool tool = BuildTool.of(workspace, root);
         if (tool == null) {
             return null;
         }
         Path directory = root.toRealPath();
-        ProjectBuild build = ProjectBuild.of(tool, directory);
+        ProjectBuild build = ProjectBuild.of(tool, directory, progress);
         Path scratch = Files.createTempDirectory("riktig-java").toRealPath();
         try {
             return new BuiltWorkspace(build, new Parts(build, directory), sources, scratch);
         } catch (IOException | BuildProblem | RuntimeException e) {
             ProjectFiles.deleteRecursively(scratch);
+            build.close();
             throw e;
         }
     }
@@ -200,7 +204,8 @@ public final class BuiltWorkspace implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public void close() throws IOException {
         ProjectFiles.deleteRecursively(scratch);
+        build.close();
     }
 }
