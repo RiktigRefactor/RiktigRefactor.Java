@@ -44,7 +44,6 @@ public final class Compilation {
                 compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8);
         try {
             fileManager.setLocation(StandardLocation.CLASS_PATH, List.of());
-            fileManager.setLocation(StandardLocation.SOURCE_PATH, List.of());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

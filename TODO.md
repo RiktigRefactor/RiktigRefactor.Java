@@ -4,7 +4,7 @@
 
 - Rename limits found while choosing the performance projects (`perf/config.json`):
   - `unicode-escape`: a single `\uXXXX` anywhere in the workspace refuses every rename (commons-lang, commons-codec, gson, jsoup, picocli, jackson-core, xalan, tomcat, and most others).
-  - A `module-info.java` in the workspace crashes the analysis with `IllegalArgumentException` (JavaFastPFOR, JGraphT, RoaringBitmap, jfreesvg, commons-jcs).
+  - `input-has-errors` for a workspace with several `module-info.java` files, because it is compiled as one module.
   - `would-rename-file`: a public top-level class cannot be renamed yet, so the performance projects rename a method.
   - `input-has-errors` for code that does not compile on JDK 25 alone: commons-collections 4 (`addLast` on a `List`), and anything that needs a library or generated sources (JCTools, HdrHistogram, commons-pool, commons-bcel, JUnit 4, Batik).
 - Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone)): bundle a `jlink` runtime that includes `jdk.compiler`.
