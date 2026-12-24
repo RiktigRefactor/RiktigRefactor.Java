@@ -1,4 +1,4 @@
-package io.github.riktigrefactor.java.cli;
+package io.github.riktigrefactor.java.commit;
 
 import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.ClassTree;

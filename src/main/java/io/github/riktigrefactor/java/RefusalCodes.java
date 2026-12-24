@@ -78,6 +78,10 @@ public final class RefusalCodes {
     public static final String SEPARATE_AT_EACH_PLACE = "separate-at-each-place";
     public static final String NAME_IN_STRING = "name-in-string";
     public static final String SERIAL_VERSION_WOULD_CHANGE = "serial-version-would-change";
+    public static final String SELECTION_PATTERN_MISMATCH = "selection-pattern-mismatch";
+    public static final String INVALID_SELECTION_PATTERN = "invalid-selection-pattern";
+    public static final String PATTERN_NOT_FOUND = "pattern-not-found";
+    public static final String PATTERN_AMBIGUOUS = "pattern-ambiguous";
     public static final String INTERNAL_VERIFICATION_FAILED = "internal-verification-failed";
 
     private RefusalCodes() {}

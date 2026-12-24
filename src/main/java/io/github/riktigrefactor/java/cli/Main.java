@@ -1,43 +1,28 @@
 package io.github.riktigrefactor.java.cli;
 
-import io.github.riktigrefactor.java.Experimental;
+import io.github.riktigrefactor.java.InputException;
 import io.github.riktigrefactor.java.Outcome;
+import io.github.riktigrefactor.java.Refactoring;
+import io.github.riktigrefactor.java.Refactorings;
 import io.github.riktigrefactor.java.Refusal;
+import io.github.riktigrefactor.java.Request;
 import io.github.riktigrefactor.java.Workspace;
-import io.github.riktigrefactor.java.analysis.TextEdit;
-import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
-import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
-import io.github.riktigrefactor.java.extractiife.ExtractIife;
-import io.github.riktigrefactor.java.extractmethod.ExtractMethod;
-import io.github.riktigrefactor.java.extractobject.ExtractObjectFromArguments;
-import io.github.riktigrefactor.java.extractvariable.ExtractVariable;
-import io.github.riktigrefactor.java.inlinefunction.InlineFunction;
-import io.github.riktigrefactor.java.inlinevariable.InlineVariable;
-import io.github.riktigrefactor.java.introduceguardclause.IntroduceGuardClause;
-import io.github.riktigrefactor.java.makestatic.MakeMethodStatic;
-import io.github.riktigrefactor.java.movestatic.MoveStaticMember;
 import io.github.riktigrefactor.java.protocol.Json;
-import io.github.riktigrefactor.java.protocol.ProtocolResult;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
-import io.github.riktigrefactor.java.protocol.SourceText;
 import io.github.riktigrefactor.java.protocol.UnifiedDiff;
-import io.github.riktigrefactor.java.removedeadassignment.RemoveDeadAssignment;
-import io.github.riktigrefactor.java.removeunusedimport.RemoveUnusedImport;
-import io.github.riktigrefactor.java.rename.Rename;
-import io.github.riktigrefactor.java.replaceduplicate.ReplaceDuplicateMethod;
-import io.github.riktigrefactor.java.replaceparameter.ReplaceParameterWithValue;
-import io.github.riktigrefactor.java.returnfromeachbranch.ReturnFromEachBranch;
-import io.github.riktigrefactor.java.unrollloop.UnrollLoop;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** The riktig-java command line: exit code 0 on success, 1 when the refactoring is refused, 2 on a usage or input error. */
 public final class Main {
@@ -76,6 +61,9 @@ public final class Main {
             The workspace is a directory (or a build file in it) whose .java files are compiled together.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
             Every refactoring is experimental and needs --experimental.
+            Every refactoring takes --selection-pattern REGEX, which checks the location, or gives it when --at or
+            --range is left out: then its one group is the thing to act on. replace-duplicate-method also takes
+            --keep-selection-pattern REGEX.
             replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
             report-issue prints a draft issue body to fill in and file; it sends nothing.
@@ -85,7 +73,7 @@ public final class Main {
             """;
     static final String TOOL_NAME = "riktig-java";
     private static final String REPOSITORY = "RiktigRefactor/RiktigRefactor.Java";
-    private static final Set<String> FLAGS = Set.of(
+    private static final Set<String> FLAGS_WITHOUT_VALUE = Set.of(
             "--apply",
             "--json",
             "--commit-message",
@@ -93,26 +81,7 @@ public final class Main {
             "--allow-dynamic-access",
             // Java has no caller information, so this option of the specification changes nothing.
             "--allow-caller-info-changes");
-
-    private static final Set<String> REFACTORINGS = Set.of(
-            "rename",
-            "extract-iife",
-            "extract-method",
-            "move-static-member",
-            "convert-to-instance-method",
-            "make-method-static",
-            "extract-constant",
-            "remove-unused-import",
-            "return-from-each-branch",
-            "extract-variable",
-            "inline-variable",
-            "remove-dead-assignment",
-            "introduce-guard-clause",
-            "unroll-loop",
-            "replace-parameter-with-value",
-            "replace-duplicate-method",
-            "inline-function",
-            "extract-object-from-arguments");
+    private static final Set<String> UNSUPPORTED_FLAGS = Set.of("--also", "--also-selection-pattern");
 
     private Main() {}
 
@@ -152,35 +121,55 @@ public final class Main {
     }
 
     private static int runCommand(String[] args, PrintStream out, PrintStream err, Doctor.Surroundings surroundings) {
-        Map<String, String> options = new HashMap<>();
+        Refactoring refactoring = Refactoring.named(args[0]);
+        if (refactoring == null && !"doctor".equals(args[0])) {
+            return usageError("Unknown command: " + args[0], err);
+        }
+        if ("doctor".equals(args[0]) && !Set.of("--workspace", "--json").containsAll(flagNames(args))) {
+            return usageError("doctor takes only --workspace and --json", err);
+        }
+        Set<String> allowed = refactoring == null ? Set.of("--workspace", "--json") : flagsOf(refactoring);
+        Map<String, String> flags = new HashMap<>();
         for (int i = 1; i < args.length; i++) {
-            if (FLAGS.contains(args[i])) {
-                options.put(args[i], "true");
-            } else if (args[i].startsWith("--") && i + 1 < args.length) {
-                options.put(args[i], args[++i]);
+            if (UNSUPPORTED_FLAGS.contains(args[i])) {
+                return usageError(args[i] + " is not supported yet", err);
+            }
+            if (!allowed.contains(args[i]) && !(args[i].startsWith("--") && i + 1 < args.length)) {
+                return usageError(
+                        (args[i].startsWith("--") ? "Unknown option of " + args[0] + ": " : "Unexpected argument: ")
+                                + args[i],
+                        err);
+            }
+            if (FLAGS_WITHOUT_VALUE.contains(args[i])) {
+                flags.put(args[i], "true");
+            } else if (i + 1 < args.length) {
+                flags.put(args[i], args[++i]);
             } else {
-                err.println("Unexpected argument: " + args[i]);
-                err.print(USAGE);
-                return ERROR;
+                return usageError("Missing the value of " + args[i], err);
             }
         }
-        if ("doctor".equals(args[0])) {
-            if (!Set.of("--workspace", "--json").containsAll(options.keySet())) {
-                err.println("doctor takes only --workspace and --json");
-                err.print(USAGE);
-                return ERROR;
-            }
-            return Doctor.run(options.get("--workspace"), options.containsKey("--json"), surroundings, out);
+        if (refactoring == null) {
+            return Doctor.run(flags.get("--workspace"), flags.containsKey("--json"), surroundings, out);
         }
         try {
-            return run(args[0], options, out);
-        } catch (UsageException e) {
+            return refactor(refactoring, flags, out);
+        } catch (UsageException | InputException e) {
             err.println(e.getMessage());
             return ERROR;
         } catch (IOException e) {
             err.println("Error: " + e.getMessage());
             return ERROR;
         }
+    }
+
+    private static List<String> flagNames(String[] args) {
+        return Stream.of(args).filter(arg -> arg.startsWith("--")).toList();
+    }
+
+    private static int usageError(String message, PrintStream err) {
+        err.println(message);
+        err.print(USAGE);
+        return ERROR;
     }
 
     private static String skillText() {
@@ -191,207 +180,201 @@ public final class Main {
         }
     }
 
-    private static int run(String command, Map<String, String> options, PrintStream out)
-            throws IOException, UsageException {
-        if (!REFACTORINGS.contains(command)) {
-            throw new UsageException("Unknown command: " + command + "\n" + USAGE);
-        }
-        Outcome notOptedIn =
-                Experimental.refusalUnlessOptedIn(command, options.containsKey("--experimental"), "--experimental");
-        if (notOptedIn instanceof Outcome.Refused refused) {
-            Path root = Workspace.rootOf(Path.of(required(options, "--workspace")));
-            if (options.containsKey("--json")) {
-                out.println(Json.write(ProtocolResult.refusedBeforeLoading(root, refused.reason())));
-            } else {
-                print(out, refused.reason());
-            }
-            return REFUSED;
-        }
-        acceptOtherSpellings(command, options);
-        Workspace workspace = Workspace.load(Path.of(required(options, "--workspace")));
-        String file = workspace.relativeFile(required(options, "--file"));
-        String text = workspace.sources().get(file);
-        if (text == null) {
-            throw new UsageException("The file " + file + " is not a .java file in the workspace " + workspace.root());
-        }
-        Outcome outcome;
-        switch (command) {
-            case "rename" -> {
-                int cursor = offset(text, required(options, "--at"));
-                String newName = required(options, "--new-name");
-                outcome = Rename.run(
-                        workspace.sources(), file, cursor, newName, options.containsKey("--allow-dynamic-access"));
-            }
-            case "extract-iife" -> {
-                String[] range = required(options, "--range").split("-", 2);
-                if (range.length != 2) {
-                    throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
-                }
-                int start = offset(text, range[0]);
-                int end = offset(text, range[1]);
-                outcome = ExtractIife.run(workspace.sources(), file, start, end);
-            }
-            case "extract-method" -> {
-                String[] range = required(options, "--range").split("-", 2);
-                if (range.length != 2) {
-                    throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
-                }
-                String newName = required(options, "--new-name");
-                outcome = ExtractMethod.run(
-                        workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), newName);
-            }
-            case "make-method-static" -> {
-                int cursor = offset(text, required(options, "--at"));
-                outcome = MakeMethodStatic.run(workspace.sources(), file, cursor, options.get("--receiver-name"));
-            }
-            case "move-static-member" -> {
-                int cursor = offset(text, required(options, "--at"));
-                String target = required(options, "--target");
-                outcome = MoveStaticMember.run(workspace.sources(), file, cursor, target);
-            }
-            case "convert-to-instance-method" -> {
-                int cursor = offset(text, required(options, "--at"));
-                String receiver = required(options, "--receiver");
-                outcome = ConvertToInstanceMethod.run(workspace.sources(), file, cursor, receiver);
-            }
-            case "extract-constant" -> {
-                String[] range = required(options, "--range").split("-", 2);
-                if (range.length != 2) {
-                    throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
-                }
-                String name = required(options, "--new-name");
-                outcome = ExtractConstant.run(
-                        workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
-            }
-            case "remove-unused-import" -> {
-                int cursor = offset(text, required(options, "--at"));
-                outcome = RemoveUnusedImport.run(workspace.sources(), file, cursor);
-            }
-            case "return-from-each-branch" -> {
-                int cursor = offset(text, required(options, "--at"));
-                outcome = ReturnFromEachBranch.run(workspace.sources(), file, cursor);
-            }
-            case "extract-variable" -> {
-                String[] range = required(options, "--range").split("-", 2);
-                if (range.length != 2) {
-                    throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
-                }
-                String name = required(options, "--new-name");
-                outcome = ExtractVariable.run(
-                        workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
-            }
-            case "inline-variable" -> {
-                outcome = InlineVariable.run(workspace.sources(), file, offset(text, required(options, "--at")));
-            }
-            case "remove-dead-assignment" -> {
-                outcome = RemoveDeadAssignment.run(workspace.sources(), file, offset(text, required(options, "--at")));
-            }
-            case "introduce-guard-clause" -> {
-                outcome = IntroduceGuardClause.run(workspace.sources(), file, offset(text, required(options, "--at")));
-            }
-            case "unroll-loop" -> {
-                outcome = UnrollLoop.run(workspace.sources(), file, offset(text, required(options, "--at")));
-            }
-            case "replace-parameter-with-value" -> {
-                outcome = ReplaceParameterWithValue.run(
-                        workspace.sources(), file, offset(text, required(options, "--at")));
-            }
-            case "replace-duplicate-method" -> {
-                String duplicateFile = options.containsKey("--duplicate-file")
-                        ? workspace.relativeFile(options.get("--duplicate-file"))
-                        : file;
-                String duplicateText = workspace.sources().get(duplicateFile);
-                if (duplicateText == null) {
-                    throw new UsageException("The file " + duplicateFile + " is not a .java file in the workspace");
-                }
-                outcome = ReplaceDuplicateMethod.run(
-                        workspace.sources(),
-                        file,
-                        offset(text, required(options, "--at")),
-                        duplicateFile,
-                        offset(duplicateText, required(options, "--duplicate-at")));
-            }
-            case "inline-function" -> {
-                outcome = InlineFunction.run(workspace.sources(), file, offset(text, required(options, "--at")));
-            }
-            case "extract-object-from-arguments" -> {
-                outcome = ExtractObjectFromArguments.run(
-                        workspace.sources(),
-                        file,
-                        offset(text, required(options, "--at")),
-                        List.of(required(options, "--parameters").split(",")),
-                        required(options, "--type-name"),
-                        required(options, "--parameter-name"));
-            }
-            default -> throw new UsageException("Unknown command: " + command + "\n" + USAGE);
-        }
+    private static final Map<String, String> OPTION_FLAGS = Map.ofEntries(
+            Map.entry("--new-name", "newName"),
+            Map.entry("--receiver-name", "receiverName"),
+            Map.entry("--receiver", "receiver"),
+            Map.entry("--target", "target"),
+            Map.entry("--parameters", "parameters"),
+            Map.entry("--type-name", "typeName"),
+            Map.entry("--parameter-name", "parameterName"),
+            Map.entry("--experimental", "experimental"),
+            Map.entry("--allow-dynamic-access", "allowDynamicAccess"),
+            Map.entry("--allow-caller-info-changes", "allowCallerInfoChanges"));
 
-        // Only a success has a message; naming the symbols of a refused request could fail.
-        boolean showsMessage = options.containsKey("--json") || options.containsKey("--commit-message");
-        CommitMessage commit = showsMessage && outcome instanceof Outcome.Success
-                ? CommitMessages.of(command, options, workspace, file)
-                : null;
-        if (options.containsKey("--json")) {
-            out.println(Json.write(ProtocolResult.of(workspace, outcome, commit)));
+    private static final Set<String> COMMON_FLAGS = Set.of(
+            "--workspace", "--file", "--selection-pattern", "--apply", "--json", "--commit-message", "--experimental");
+
+    /** Writes the request that the flags spell, has the library carry it out, and shows the result. */
+    private static int refactor(Refactoring refactoring, Map<String, String> flags, PrintStream out)
+            throws IOException, UsageException, InputException {
+        Request request = request(refactoring, flags);
+        Refactorings.Result result;
+        try {
+            result = Refactorings.run(request, "--experimental");
+        } catch (InputException e) {
+            if (e.missing() != null) {
+                throw new UsageException("Missing " + flagFor(refactoring, e.missing()) + "\n" + USAGE);
+            }
+            throw e;
         }
-        if (outcome instanceof Outcome.Refused refused) {
-            if (!options.containsKey("--json")) {
+        boolean json = flags.containsKey("--json");
+        if (json) {
+            out.println(Json.write(result.toProtocol()));
+        }
+        if (result.outcome() instanceof Outcome.Refused refused) {
+            if (!json) {
                 print(out, refused.reason());
             }
             return REFUSED;
         }
-        Outcome.Success success = (Outcome.Success) outcome;
-        if (!options.containsKey("--json")) {
-            out.print(UnifiedDiff.of(workspace.sources(), success.edits()));
+        Outcome.Success success = (Outcome.Success) result.outcome();
+        if (!json) {
+            out.print(UnifiedDiff.of(result.workspace().sources(), success.edits()));
             success.warnings().forEach(w -> out.println("Warning (" + w.code() + "): " + w.message()));
-        }
-        if (options.containsKey("--commit-message") && !options.containsKey("--json")) {
-            out.println(commit.subject() + "\n\n" + commit.body() + "\n\n" + commit.trailer());
-        }
-        if (options.containsKey("--apply")) {
-            for (var entry :
-                    TextEdit.apply(workspace.sources(), success.edits()).entrySet()) {
-                if (!entry.getValue().equals(workspace.sources().get(entry.getKey()))) {
-                    Files.writeString(
-                            workspace.root().resolve(entry.getKey()), entry.getValue(), StandardCharsets.UTF_8);
-                }
+            if (flags.containsKey("--commit-message")) {
+                CommitMessage commit = result.commitMessage();
+                out.println(commit.subject() + "\n\n" + commit.body() + "\n\n" + commit.trailer());
             }
+        }
+        if (flags.containsKey("--apply")) {
+            result.apply();
         }
         return SUCCESS;
+    }
+
+    private static Set<String> flagsOf(Refactoring refactoring) {
+        Set<String> flags = new HashSet<>(COMMON_FLAGS);
+        flags.add(refactoring.locationKind() == Refactoring.LocationKind.CURSOR ? "--at" : "--range");
+        OPTION_FLAGS.forEach((flag, option) -> {
+            if (refactoring.options().stream().anyMatch(o -> o.name().equals(option))) {
+                flags.add(flag);
+            }
+        });
+        if (refactoring == Refactoring.REPLACE_DUPLICATE_METHOD) {
+            flags.addAll(Set.of(
+                    "--keep-at", "--keep-file", "--keep-selection-pattern", "--duplicate-at", "--duplicate-file"));
+        }
+        if (refactoring == Refactoring.EXTRACT_VARIABLE) {
+            // The old spelling of --new-name.
+            flags.add("--name");
+        }
+        return flags;
+    }
+
+    private static String flagFor(Refactoring refactoring, String part) {
+        return switch (part) {
+            case "start" -> refactoring.locationKind() == Refactoring.LocationKind.CURSOR ? "--at" : "--range";
+            case "end" -> "--range";
+            case "workspace", "file" -> "--" + part;
+            case "keep" -> "--keep-at";
+            default ->
+                OPTION_FLAGS.entrySet().stream()
+                        .filter(entry -> entry.getValue().equals(part))
+                        .map(Map.Entry::getKey)
+                        .findFirst()
+                        .orElse(part);
+        };
+    }
+
+    private static Request request(Refactoring refactoring, Map<String, String> flags) throws UsageException {
+        Map<String, Object> options = new HashMap<>();
+        for (var entry : OPTION_FLAGS.entrySet()) {
+            String value = flags.get(entry.getKey());
+            if (value != null) {
+                options.put(
+                        entry.getValue(),
+                        switch (entry.getValue()) {
+                            case "experimental", "allowDynamicAccess", "allowCallerInfoChanges" -> true;
+                            case "parameters" -> List.of(value.split(","));
+                            default -> value;
+                        });
+            }
+        }
+        if (flags.containsKey("--name")) {
+            options.putIfAbsent("newName", flags.get("--name"));
+        }
+        String file = fromCurrentDirectory(flags.get("--workspace"), flags.get("--file"));
+        String at = flags.get(refactoring.locationKind() == Refactoring.LocationKind.CURSOR ? "--at" : "--range");
+        Request.Location location = location(refactoring, file, at, flags.get("--selection-pattern"));
+        if (refactoring == Refactoring.REPLACE_DUPLICATE_METHOD) {
+            return replaceDuplicateRequest(refactoring, flags, location, options);
+        }
+        return new Request(refactoring.commandName(), flags.get("--workspace"), location, options);
+    }
+
+    /**
+     * The location is the duplicate, which is deleted, and {@code keep} the method that stays. With the older
+     * {@code --duplicate-at}, {@code --at} is the method that stays.
+     */
+    private static Request replaceDuplicateRequest(
+            Refactoring refactoring, Map<String, String> flags, Request.Location location, Map<String, Object> options)
+            throws UsageException {
+        boolean oldForm = flags.containsKey("--duplicate-at") || flags.containsKey("--duplicate-file");
+        boolean givesKeep = flags.containsKey("--keep-at")
+                || flags.containsKey("--keep-file")
+                || flags.containsKey("--keep-selection-pattern");
+        if (oldForm && givesKeep) {
+            throw new UsageException(
+                    "Give the method to keep with --keep-at, or the duplicate with --duplicate-at, not both");
+        }
+        String workspace = flags.get("--workspace");
+        if (oldForm) {
+            String duplicateFile = flags.containsKey("--duplicate-file")
+                    ? fromCurrentDirectory(workspace, flags.get("--duplicate-file"))
+                    : location.file();
+            Request.Location duplicate = location(refactoring, duplicateFile, flags.get("--duplicate-at"), null);
+            options.put("keep", location);
+            return new Request(refactoring.commandName(), workspace, duplicate, options);
+        }
+        if (givesKeep) {
+            String keepFile = fromCurrentDirectory(workspace, flags.get("--keep-file"));
+            options.put(
+                    "keep",
+                    location(refactoring, keepFile, flags.get("--keep-at"), flags.get("--keep-selection-pattern")));
+        }
+        return new Request(refactoring.commandName(), workspace, location, options);
+    }
+
+    /** A file that is not in the workspace by its relative name may be named from the current directory. */
+    private static String fromCurrentDirectory(String workspace, String file) {
+        if (workspace == null || file == null) {
+            return file;
+        }
+        try {
+            Path path = Path.of(file);
+            if (!path.isAbsolute()
+                    && !Files.exists(Workspace.rootOf(Path.of(workspace)).resolve(path))
+                    && Files.exists(path)) {
+                return path.toAbsolutePath().normalize().toString();
+            }
+        } catch (InvalidPathException e) {
+            // The library reports it.
+        }
+        return file;
+    }
+
+    private static Request.Location location(Refactoring refactoring, String file, String at, String pattern)
+            throws UsageException {
+        if (at == null) {
+            return new Request.Location(file, null, null, pattern);
+        }
+        if (refactoring.locationKind() == Refactoring.LocationKind.CURSOR) {
+            return new Request.Location(file, position(at), null, pattern);
+        }
+        String[] range = at.split("-", 2);
+        if (range.length != 2) {
+            throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
+        }
+        return new Request.Location(file, position(range[0]), position(range[1]), pattern);
+    }
+
+    private static Request.Position position(String lineColumn) throws UsageException {
+        String[] parts = lineColumn.split(":");
+        try {
+            if (parts.length == 2) {
+                return new Request.Position(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+            }
+        } catch (NumberFormatException e) {
+            // reported below
+        }
+        throw new UsageException("Not a position in a file: " + lineColumn + " (expected LINE:COLUMN)");
     }
 
     private static void print(PrintStream out, Refusal reason) {
         out.println("Refused (" + reason.code() + "): " + reason.message());
         if (reason.suggestion() != null) {
             out.println("Suggestion: " + reason.suggestion());
-        }
-    }
-
-    /** Puts the spellings of options that the tool takes into the one that the rest of the code reads. */
-    private static void acceptOtherSpellings(String command, Map<String, String> options) throws UsageException {
-        for (String unsupported : List.of("--also", "--also-selection-pattern", "--keep-selection-pattern")) {
-            if (options.containsKey(unsupported)) {
-                throw new UsageException(unsupported + " is not supported yet");
-            }
-        }
-        if (options.containsKey("--allow-dynamic-access") && !"rename".equals(command)) {
-            throw new UsageException("Only rename takes --allow-dynamic-access");
-        }
-        if ("extract-variable".equals(command) && options.containsKey("--name")) {
-            options.putIfAbsent("--new-name", options.get("--name"));
-        }
-        boolean givesMethodToKeep = options.containsKey("--keep-at") || options.containsKey("--keep-file");
-        if ("replace-duplicate-method".equals(command) && givesMethodToKeep) {
-            if (options.containsKey("--duplicate-at") || options.containsKey("--duplicate-file")) {
-                throw new UsageException(
-                        "Give the method to keep with --keep-at, or the duplicate with " + "--duplicate-at, not both");
-            }
-            String keepAt = required(options, "--keep-at");
-            String duplicateFile = required(options, "--file");
-            options.put("--duplicate-at", required(options, "--at"));
-            options.put("--duplicate-file", duplicateFile);
-            options.put("--at", keepAt);
-            options.put("--file", options.getOrDefault("--keep-file", duplicateFile));
         }
     }
 
@@ -448,21 +431,6 @@ public final class Main {
             throw new UsageException("Missing " + name + "\n" + USAGE);
         }
         return value;
-    }
-
-    static int offset(String text, String lineColumn) throws UsageException {
-        String[] parts = lineColumn.split(":");
-        try {
-            if (parts.length == 2) {
-                int offset = SourceText.offset(text, Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
-                if (offset >= 0) {
-                    return offset;
-                }
-            }
-        } catch (NumberFormatException e) {
-            // reported below
-        }
-        throw new UsageException("Not a position in the file: " + lineColumn + " (expected LINE:COLUMN)");
     }
 
     static final class UsageException extends Exception {

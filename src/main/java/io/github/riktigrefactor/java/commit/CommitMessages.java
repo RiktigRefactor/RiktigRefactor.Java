@@ -1,0 +1,156 @@
+package io.github.riktigrefactor.java.commit;
+
+import io.github.riktigrefactor.java.Refactoring;
+import io.github.riktigrefactor.java.analysis.Lexer;
+import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
+import io.github.riktigrefactor.java.protocol.SourceText;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * The suggested commit message of a refactoring that succeeded (the specification's commit-message-generation.md).
+ * The names in the subject come from the sources as they were before the change.
+ */
+public final class CommitMessages {
+    private static final Set<String> SMALL_WORDS = Set.of("from", "with", "to", "into");
+
+    /** A request that has succeeded, with its location as offsets. */
+    public record Target(
+            Refactoring refactoring,
+            Map<String, String> sources,
+            String file,
+            int start,
+            int end,
+            Map<String, Object> options,
+            String keepFile,
+            int keepStart) {}
+
+    private final Target target;
+    private final String file;
+    private final String text;
+    private final SourceNames names;
+
+    private CommitMessages(Target target) {
+        this.target = target;
+        this.file = target.file();
+        this.text = target.sources().get(file);
+        this.names = new SourceNames(target.sources());
+    }
+
+    /** For a request that the refactoring has accepted. */
+    public static CommitMessage of(Target target) {
+        var messages = new CommitMessages(target);
+        String command = target.refactoring().commandName();
+        // The trailer of Replace Duplicate Method names the file of the method that stays.
+        String trailerFile = target.keepFile() == null ? messages.file : target.keepFile();
+        return new CommitMessage(
+                ". r " + messages.subject(command),
+                "Behavior-preserving " + titleCase(command) + ".",
+                "Refactor: " + command + " java " + trailerFile + ":" + messages.trailerDetails(command));
+    }
+
+    private String subject(String command) {
+        String newName = (String) target.options().get("newName");
+        int cursor = target.start();
+        // A declaration that holds the offset just before a selection holds the selection, and is not one that the
+        // selection starts with, such as a local class.
+        int beforeSelection = target.start() - 1;
+        return switch (command) {
+            case "rename" -> {
+                String oldName = names.renamedSymbol(file, cursor);
+                String qualifier = oldName.substring(0, oldName.lastIndexOf('.') + 1);
+                yield "Rename `" + oldName + "` -> `" + qualifier + newName + "`";
+            }
+            case "extract-constant" ->
+                "Extract Constant `" + names.enclosingType(file, beforeSelection) + "." + newName + "`";
+            case "extract-variable" ->
+                "Extract Variable `" + newName + "` in `" + names.enclosingMember(file, beforeSelection) + "`";
+            case "extract-iife" -> "Extract IIFE in `" + names.enclosingMember(file, beforeSelection) + "`";
+            case "extract-method" ->
+                "Extract Method `" + names.enclosingType(file, beforeSelection) + "." + newName + "` from `"
+                        + names.enclosingMember(file, beforeSelection) + "`";
+            case "extract-object-from-arguments" ->
+                "Extract Object `" + target.options().get("typeName") + "` from Arguments of `"
+                        + names.enclosingMember(file, cursor) + "`";
+            case "inline-function" -> "Inline Function `" + names.symbol(file, cursor) + "`";
+            case "make-method-static" -> "Make Static `" + names.symbol(file, cursor) + "`";
+            case "convert-to-instance-method" ->
+                "Make Instance `" + names.symbol(file, cursor) + "` on `"
+                        + names.parameterType(
+                                file, cursor, (String) target.options().get("receiver")) + "`";
+            case "move-static-member" ->
+                names.move(file, cursor, (String) target.options().get("target"));
+            case "replace-duplicate-method" ->
+                "Replace `" + names.method(file, cursor) + "` with `"
+                        + names.method(target.keepFile(), target.keepStart()) + "`";
+            case "replace-parameter-with-value" -> {
+                String parameter = names.parameter(file, cursor);
+                int dot = parameter.lastIndexOf('.');
+                yield "Replace Parameter `" + parameter.substring(dot + 1) + "` of `" + parameter.substring(0, dot)
+                        + "` with Value";
+            }
+            case "inline-variable" -> "Inline Variable " + localInMember(names.variable(file, cursor));
+            case "remove-dead-assignment" -> "Remove Dead Assignment " + localInMember(names.assigned(file, cursor));
+            case "remove-unused-import" -> "Remove Unused Import `" + names.imported(file, cursor) + "`";
+            case "return-from-each-branch", "introduce-guard-clause", "unroll-loop" ->
+                titleCase(command) + " in `" + names.enclosingMember(file, cursor) + "`";
+            default -> throw new IllegalArgumentException("No commit subject for " + command);
+        };
+    }
+
+    /** {@code Order.total.count} becomes {@code `count` in `Order.total`}. */
+    private static String localInMember(String qualifiedLocal) {
+        int dot = qualifiedLocal.lastIndexOf('.');
+        return "`" + qualifiedLocal.substring(dot + 1) + "` in `" + qualifiedLocal.substring(0, dot) + "`";
+    }
+
+    /** What follows the file name in the {@code Refactor:} trailer. */
+    private String trailerDetails(String command) {
+        String position = position(text, target.start());
+        String range = position + "-" + position(text, target.end());
+        String newName = (String) target.options().get("newName");
+        return switch (command) {
+            case "rename" -> position + " " + nameAtCursor() + " -> " + newName;
+            case "extract-method", "extract-constant", "extract-variable" -> range + " " + newName;
+            case "extract-iife" -> range;
+            case "move-static-member" -> position + " -> " + target.options().get("target");
+            case "convert-to-instance-method" ->
+                position + " " + target.options().get("receiver");
+            case "replace-duplicate-method" ->
+                position(target.sources().get(target.keepFile()), target.keepStart()) + " " + position;
+            default -> position;
+        };
+    }
+
+    private static String position(String text, int offset) {
+        SourceText.Position position = SourceText.position(text, offset);
+        return position.line() + ":" + position.column();
+    }
+
+    private String nameAtCursor() {
+        int cursor = target.start();
+        return Lexer.tokenize(text).stream()
+                .filter(token -> token.kind() == Token.Kind.IDENTIFIER)
+                .filter(token -> token.start() <= cursor && cursor <= token.end())
+                .map(Token::text)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    /** {@code replace-parameter-with-value} becomes {@code Replace Parameter with Value}. */
+    private static String titleCase(String command) {
+        return Stream.of(command.split("-"))
+                .map(word -> {
+                    if ("iife".equals(word)) {
+                        return "IIFE";
+                    }
+                    return SMALL_WORDS.contains(word)
+                            ? word
+                            : Character.toUpperCase(word.charAt(0)) + word.substring(1);
+                })
+                .collect(Collectors.joining(" "));
+    }
+}

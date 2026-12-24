@@ -1,0 +1,227 @@
+package io.github.riktigrefactor.java;
+
+import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.commit.CommitMessages;
+import io.github.riktigrefactor.java.protocol.ProtocolResult;
+import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
+import io.github.riktigrefactor.java.protocol.SourceText;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The entry point of the library: it carries out one request. The command line and the MCP server only write requests
+ * and show results, so what is checked here, such as the opt-in for an experimental refactoring, holds for both.
+ */
+public final class Refactorings {
+    private Refactorings() {}
+
+    /** What a request led to. */
+    public static final class Result {
+        private final Workspace workspace;
+        private final Outcome outcome;
+        private final CommitMessages.Target target;
+
+        private Result(Workspace workspace, Outcome outcome, CommitMessages.Target target) {
+            this.workspace = workspace;
+            this.outcome = outcome;
+            this.target = target;
+        }
+
+        /** The workspace as it was read, without any sources when the request was refused before reading it. */
+        public Workspace workspace() {
+            return workspace;
+        }
+
+        public Outcome outcome() {
+            return outcome;
+        }
+
+        /** The suggested commit message of a success. */
+        public CommitMessage commitMessage() {
+            return CommitMessages.of(target);
+        }
+
+        /** The protocol's result document. */
+        public Map<String, Object> toProtocol() {
+            CommitMessage commit = outcome instanceof Outcome.Success ? commitMessage() : null;
+            return ProtocolResult.of(workspace, outcome, commit);
+        }
+
+        /** Writes the files that a success changes; a refusal writes nothing. */
+        public void apply() throws IOException {
+            if (!(outcome instanceof Outcome.Success success)) {
+                return;
+            }
+            for (var entry :
+                    TextEdit.apply(workspace.sources(), success.edits()).entrySet()) {
+                if (!entry.getValue().equals(workspace.sources().get(entry.getKey()))) {
+                    Files.writeString(
+                            workspace.root().resolve(entry.getKey()), entry.getValue(), StandardCharsets.UTF_8);
+                }
+            }
+        }
+    }
+
+    /** Carries out a request. Nothing is written until {@link Result#apply()}. */
+    public static Result run(Request request) throws IOException, InputException {
+        return run(request, "\"experimental\": true in options");
+    }
+
+    /**
+     * Carries out a request for an interface that spells the opt-in in its own way, such as {@code --experimental}.
+     */
+    public static Result run(Request request, String experimentalAsSpelled) throws IOException, InputException {
+        Refactoring refactoring = Refactoring.named(request.refactoring());
+        if (refactoring == null) {
+            throw new InputException("Unknown refactoring: " + request.refactoring());
+        }
+        Path workspacePath = workspacePath(request.workspace());
+
+        // Before anything is read: without the opt-in, nothing about the workspace matters.
+        Outcome notOptedIn = Experimental.refusalUnlessOptedIn(
+                refactoring.commandName(),
+                Boolean.TRUE.equals(request.options().get(Refactoring.EXPERIMENTAL)),
+                experimentalAsSpelled);
+        if (notOptedIn != null) {
+            return new Result(new Workspace(Workspace.rootOf(workspacePath), Map.of()), notOptedIn, null);
+        }
+
+        checkOptions(refactoring, request.options());
+        if (!Files.exists(workspacePath)) {
+            throw new InputException("The workspace " + request.workspace() + " does not exist");
+        }
+        Workspace workspace = Workspace.load(workspacePath);
+
+        Request.Location location = request.location();
+        if (location == null || location.file() == null) {
+            throw InputException.missing("file");
+        }
+        String file = sourceFile(workspace, location.file());
+        boolean cursor = refactoring.locationKind() == Refactoring.LocationKind.CURSOR;
+        SelectionPatterns.Result place = resolve(workspace, file, location, cursor);
+        if (place.refused() != null) {
+            return new Result(workspace, place.refused(), null);
+        }
+
+        String keepFile = null;
+        SelectionPatterns.Result keep = new SelectionPatterns.Result(-1, -1, null);
+        if (request.options().get("keep") instanceof Request.Location kept) {
+            keepFile = kept.file() == null ? file : sourceFile(workspace, kept.file());
+            keep = resolve(workspace, keepFile, kept, true);
+            if (keep.refused() != null) {
+                return new Result(workspace, keep.refused(), null);
+            }
+        }
+
+        Outcome outcome = refactoring.run(
+                workspace.sources(), file, place.start(), place.end(), request.options(), keepFile, keep.start());
+        var target = new CommitMessages.Target(
+                refactoring,
+                workspace.sources(),
+                file,
+                place.start(),
+                place.end(),
+                request.options(),
+                keepFile,
+                keep.start());
+        return new Result(workspace, outcome, target);
+    }
+
+    private static Path workspacePath(String workspace) throws InputException {
+        if (workspace == null) {
+            throw InputException.missing("workspace");
+        }
+        try {
+            return Path.of(workspace);
+        } catch (InvalidPathException e) {
+            throw new InputException("Not a path: " + workspace);
+        }
+    }
+
+    private static void checkOptions(Refactoring refactoring, Map<String, Object> options) throws InputException {
+        for (String name : options.keySet()) {
+            if (refactoring.options().stream().noneMatch(option -> option.name().equals(name))) {
+                throw new InputException(refactoring.commandName() + " does not take the option " + name);
+            }
+        }
+        for (Refactoring.Option option : refactoring.options()) {
+            Object value = options.get(option.name());
+            if (value == null) {
+                if (option.required()) {
+                    throw InputException.missing(option.name());
+                }
+                continue;
+            }
+            boolean fits = switch (option.type()) {
+                case TEXT -> value instanceof String;
+                case FLAG -> value instanceof Boolean;
+                case NAMES -> value instanceof List<?> list && list.stream().allMatch(String.class::isInstance);
+                case LOCATION -> value instanceof Request.Location;
+            };
+            if (!fits) {
+                throw new InputException("The option " + option.name() + " has a value of the wrong type");
+            }
+        }
+    }
+
+    /** The workspace-relative name of a file that is given relative to the workspace's root, or absolutely. */
+    private static String sourceFile(Workspace workspace, String given) throws InputException {
+        String file = given.replace('\\', '/');
+        if (!workspace.sources().containsKey(file)) {
+            try {
+                Path path = workspace.root().resolve(given).normalize();
+                if (path.startsWith(workspace.root())) {
+                    file = workspace.root().relativize(path).toString().replace('\\', '/');
+                }
+            } catch (InvalidPathException e) {
+                throw new InputException("Not a path: " + given);
+            }
+        }
+        if (!workspace.sources().containsKey(file)) {
+            throw new InputException("The file " + given + " is not a .java file in the workspace " + workspace.root());
+        }
+        return file;
+    }
+
+    private static SelectionPatterns.Result resolve(
+            Workspace workspace, String file, Request.Location location, boolean cursor) throws InputException {
+        String text = workspace.sources().get(file);
+        if (location.start() == null) {
+            if (location.end() != null) {
+                throw InputException.missing("start");
+            }
+            if (location.selectionPattern() == null) {
+                throw InputException.missing("start");
+            }
+            return SelectionPatterns.locate(location.selectionPattern(), file, text, cursor);
+        }
+        int start = offset(text, location.start());
+        int end = location.end() == null ? start : offset(text, location.end());
+        if (cursor) {
+            if (end != start) {
+                throw new InputException("The location is a cursor, so its end is its start");
+            }
+        } else if (location.end() == null) {
+            throw InputException.missing("end");
+        }
+        if (location.selectionPattern() == null) {
+            return new SelectionPatterns.Result(start, end, null);
+        }
+        return SelectionPatterns.check(location.selectionPattern(), file, text, start, end, cursor);
+    }
+
+    private static int offset(String text, Request.Position position) throws InputException {
+        int offset = position.line() < 1 || position.column() < 1
+                ? -1
+                : SourceText.offset(text, position.line(), position.column());
+        if (offset < 0) {
+            throw new InputException("Not a position in the file: " + position.line() + ":" + position.column());
+        }
+        return offset;
+    }
+}

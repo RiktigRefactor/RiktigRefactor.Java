@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.cli;
 
+import io.github.riktigrefactor.java.Refactoring;
 import io.github.riktigrefactor.java.Workspace;
 import io.github.riktigrefactor.java.protocol.Json;
 import java.io.IOException;
@@ -39,26 +40,6 @@ final class Doctor {
     }
 
     static final int WORKSPACE_DOES_NOT_LOAD = 2;
-
-    static final List<String> REFACTORINGS = List.of(
-            "rename",
-            "extract-iife",
-            "extract-method",
-            "move-static-member",
-            "convert-to-instance-method",
-            "make-method-static",
-            "extract-constant",
-            "remove-unused-import",
-            "return-from-each-branch",
-            "extract-variable",
-            "inline-variable",
-            "remove-dead-assignment",
-            "introduce-guard-clause",
-            "unroll-loop",
-            "replace-parameter-with-value",
-            "replace-duplicate-method",
-            "inline-function",
-            "extract-object-from-arguments");
 
     private static final String SKILL_PATH = "skills/" + Main.TOOL_NAME + "/SKILL.md";
 
@@ -151,7 +132,8 @@ final class Doctor {
     private void reportRefactorings() {
         text.add("Refactorings:");
         List<Object> refactorings = new ArrayList<>();
-        for (String name : REFACTORINGS) {
+        for (Refactoring refactoring : Refactoring.values()) {
+            String name = refactoring.commandName();
             text.add("  " + name + " (experimental: needs --experimental)");
             refactorings.add(mapOf("name", name, "experimental", true));
         }

@@ -30,6 +30,9 @@ Usage:
 The workspace is a directory (or a build file in it) whose .java files are compiled together.
 Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
 Every refactoring is experimental and needs --experimental.
+Every refactoring takes --selection-pattern REGEX, which checks the location, or gives it when --at or
+--range is left out: then its one group is the thing to act on. replace-duplicate-method also takes
+--keep-selection-pattern REGEX.
 replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
 By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
 report-issue prints a draft issue body to fill in and file; it sends nothing.

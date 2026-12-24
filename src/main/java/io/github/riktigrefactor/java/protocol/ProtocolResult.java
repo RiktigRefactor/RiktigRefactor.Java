@@ -5,7 +5,6 @@ import io.github.riktigrefactor.java.Refusal;
 import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.Workspace;
 import io.github.riktigrefactor.java.analysis.TextEdit;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,11 +61,6 @@ public final class ProtocolResult {
             }
         }
         return result;
-    }
-
-    /** A refusal made without reading the workspace, so it has no location. */
-    public static Map<String, Object> refusedBeforeLoading(Path workspaceRoot, Refusal reason) {
-        return of(new Workspace(workspaceRoot, Map.of()), new Outcome.Refused(reason), null);
     }
 
     private static Map<String, Object> location(Workspace workspace, String file, int start, int end) {
