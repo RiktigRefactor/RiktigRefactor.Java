@@ -112,6 +112,15 @@ public final class InlineVariable {
                         file,
                         declarationStart);
             }
+            if (!Expressions.isConstant(compilation, initializer)
+                    && Support.unparenthesized(declaration.getInitializer()) instanceof BinaryTree
+                    && !compilation.trees.getTypeMirror(initializer).getKind().isPrimitive()) {
+                return refuse(
+                        RefusalCodes.EVALUATION_ORDER,
+                        "The initializer creates a string, so each use would get an object of its own.",
+                        file,
+                        declarationStart);
+            }
             if (!compilation.types.isSameType(variable.asType(), compilation.trees.getTypeMirror(initializer))) {
                 return refuse(
                         RefusalCodes.TARGET_TYPED_EXPRESSION,
