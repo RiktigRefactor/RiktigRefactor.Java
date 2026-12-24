@@ -402,6 +402,13 @@ public final class ExtractObjectFromArguments {
                 return refuse(RefusalCodes.INVALID_IDENTIFIER, "'" + name + "' is not a valid name.", file, at);
             }
         }
+        if (Names.mayClashWithGeneratedName(typeName)) {
+            return refuse(
+                    RefusalCodes.NAME_USED_BY_RUNTIME,
+                    "The compiler uses `$` in the names it generates, which '" + typeName + "' could clash with.",
+                    file,
+                    at);
+        }
         if (Names.writtenAnywhere(compilation, typeName)) {
             return refuse(
                     RefusalCodes.CONFLICTING_DECLARATION,

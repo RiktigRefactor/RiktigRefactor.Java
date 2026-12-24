@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "$assertionsDisabled"
+  },
+  "refuse": "name-used-by-runtime",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §13.1 The Form of a Binary",
+    "Java §14.10 The assert Statement"
+  ]
+}

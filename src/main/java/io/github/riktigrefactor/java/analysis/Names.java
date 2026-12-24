@@ -24,6 +24,14 @@ public final class Names {
     private Names() {}
 
     /**
+     * Whether a member or class with the name could clash with one that the compiler generates, such as
+     * {@code $assertionsDisabled}. The clash appears only when class files are written, after the tool's own check.
+     */
+    public static boolean mayClashWithGeneratedName(String name) {
+        return name.contains("$");
+    }
+
+    /**
      * The refusal to change the signature of a method that is found from outside by its name and signature: the change
      * could hide the method from the runtime, or make the runtime find it. Null when the name is an ordinary one.
      */

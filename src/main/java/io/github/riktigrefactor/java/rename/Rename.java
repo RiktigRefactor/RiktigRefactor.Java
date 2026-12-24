@@ -254,6 +254,19 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
+        boolean isLocal = switch (target.getKind()) {
+            case LOCAL_VARIABLE, PARAMETER, EXCEPTION_PARAMETER, RESOURCE_VARIABLE, BINDING_VARIABLE, TYPE_PARAMETER ->
+                true;
+            default -> false;
+        };
+        if (!isLocal && Names.mayClashWithGeneratedName(newName)) {
+            return Outcome.refuse(
+                    RefusalCodes.NAME_USED_BY_RUNTIME,
+                    "The compiler uses `$` in the names it generates, which '" + newName + "' could clash with.",
+                    file,
+                    at.start(),
+                    at.end());
+        }
         boolean isMember = target.getKind() == ElementKind.FIELD || target.getKind() == ElementKind.METHOD;
         if (isMember
                 && (Names.LOOKED_UP_BY_THE_RUNTIME.contains(oldName)
