@@ -51,7 +51,10 @@ final class ProjectFiles {
 
     private static final Pattern VERSION_THAT_CAN_MOVE = Pattern.compile(
             "latest\\.(release|integration|milestone)|:[\\w.-]*\\+['\"]|\\bchanging\\s*=\\s*true|isChanging\\s*=\\s*true"
-                    + "|<version>\\s*(LATEST|RELEASE|[\\[(])|['\":][\\[(][\\d.]+\\s*,|version(\\.ref)?\\s*=\\s*\"[\\d.]*\\+\"");
+                    // Not in the rules of an enforcer, which only check versions.
+                    + "|(?s:<(?:dependency|parent|plugin|extension|path)>(?:(?!</?(?:dependency|parent|plugin"
+                    + "|extension|path|configuration)>).){0,2000}?<version>\\s*(?:LATEST|RELEASE|[\\[(]))"
+                    + "|<[\\w.-]+[.-]version>\\s*(?:LATEST|RELEASE|[\\[(])|['\":][\\[(][\\d.]+\\s*,|version(\\.ref)?\\s*=\\s*\"[\\d.]*\\+\"");
 
     final Path directory;
     /** Relative to the directory. */

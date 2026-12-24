@@ -45,6 +45,10 @@ final class Compilations {
     /** What the annotation processors of each part generate from the sources as they are. */
     private final Map<Part, Map<String, String>> generated = new HashMap<>();
 
+    /** Where each part does not agree with the program, before the edits. */
+    private final Map<Part, Agreement.Differences> differencesBefore = new HashMap<>();
+
+    private Set<String> editedFiles = Set.of();
     private Program program;
 
     Compilations(ProjectBuild build, Parts all, List<Part> parts, Map<String, String> texts, Path scratch) {
@@ -109,12 +113,12 @@ final class Compilations {
         }
         Map<String, String> edited = TextEdit.apply(program, edits);
         Function<String, String> editedText = file -> edited.getOrDefault(file, texts.get(file));
-        Set<Part> affectedParts =
-                all.withThoseThatUse(all.compiling(TextEdit.byFile(edits).keySet()));
+        editedFiles = TextEdit.byFile(edits).keySet();
+        Set<Part> affectedParts = all.withThoseThatUse(all.compiling(editedFiles));
         List<Part> affected = parts.stream().filter(affectedParts::contains).toList();
         Classes before = new Classes("before", null);
         if (parts.size() > 1) {
-            compile(parts, before, texts::get, Compilation.analyze(program));
+            compile(all.withWhatTheyUse(affectedParts), before, texts::get, Compilation.analyze(program));
         }
         Classes after = new Classes("after", before);
         affected.forEach(part -> after.changedOutputs.add(part.output()));
@@ -163,19 +167,45 @@ final class Compilations {
             if (together != null) {
                 Set<String> files = new HashSet<>(sources.keySet());
                 files.removeIf(Compilations::isModuleDeclaration);
-                Agreement.Difference difference = Agreement.difference(together, alone, files);
-                if (difference != null) {
-                    throw new BuildProblem(
-                            RefusalCodes.SEPARATE_COMPILATIONS,
-                            "The build compiles " + part.name() + " apart from other code, and "
-                                    + (isEdited ? "after the change, " : "") + difference.description()
-                                    + ", so the tool can't tell what the change would do there.",
-                            difference.file(),
-                            null);
-                }
+                compare(part, Agreement.differences(together, alone, files), isEdited);
             }
             alone.writeClasses();
         }
+    }
+
+    /**
+     * Refuses when a part has another meaning alone than together with the others, in a way that the refactoring could
+     * have relied on: in a file that it edits, or that is not the same before and after.
+     */
+    private void compare(Part part, Agreement.Differences found, boolean isAfter) throws BuildProblem {
+        for (String file : editedFiles) {
+            if (found.in(file) != null) {
+                throw apart(part, file, found.in(file), isAfter);
+            }
+        }
+        if (!isAfter) {
+            differencesBefore.put(part, found);
+            return;
+        }
+        Agreement.Differences before = differencesBefore.getOrDefault(part, Agreement.Differences.NONE);
+        String file = found.firstFileThatDiffersFrom(before, editedFiles);
+        if (file != null) {
+            throw apart(part, file, found.in(file) == null ? before.in(file) : found.in(file), true);
+        }
+        if (!found.overriding().equals(before.overriding())) {
+            Set<String> all = new TreeSet<>(found.overriding());
+            all.addAll(before.overriding());
+            throw apart(part, null, all.iterator().next(), true);
+        }
+    }
+
+    private static BuildProblem apart(Part part, String file, String difference, boolean isAfter) {
+        return new BuildProblem(
+                RefusalCodes.SEPARATE_COMPILATIONS,
+                "The build compiles " + part.name() + " apart from other code, so the tool can't tell what the change"
+                        + " would do there: " + (isAfter ? "after the change, " : "") + difference + ".",
+                file,
+                null);
     }
 
     // Annotation processors

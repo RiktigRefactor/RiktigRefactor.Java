@@ -263,6 +263,13 @@ final class ProjectBuild {
             Files.writeString(entry.resolve(BuildTool.INIT_SCRIPT), BuildTool.INIT_SCRIPT_TEXT);
             files.copyTo(copy);
             List<BuildTool.Command> commands = tool.commands(directory, copy, entry);
+            // The one that succeeded last time comes first, so that a build that needs it does not run twice.
+            Path lastSuccess = places.resolve("last-success");
+            if (Files.isRegularFile(lastSuccess)) {
+                String phase = Files.readString(lastSuccess);
+                commands.sort(Comparator.comparing(
+                        command -> !command.words().getLast().equals(phase)));
+            }
             for (int i = 0; i < commands.size() && !succeeded; i++) {
                 if (i > 0) {
                     // What a failed build leaves would make the next one compile only a part.
@@ -272,6 +279,9 @@ final class ProjectBuild {
                 }
                 Files.createDirectories(recordings);
                 succeeded = execute(commands.get(i), entry, recordings, log);
+                if (succeeded) {
+                    Files.writeString(lastSuccess, commands.get(i).words().getLast());
+                }
             }
             if (!succeeded) {
                 Path kept = places.resolve("failed-build.log");
