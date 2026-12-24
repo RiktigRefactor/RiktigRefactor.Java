@@ -1,0 +1,11 @@
+{
+  "spec": [
+    "Java §15.26.2 Compound Assignment Operators",
+    "Java §5.1.11 String Conversion"
+  ],
+  "options": {
+    "newName": "value"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true
+}

@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Java §15.9.4 Run-Time Evaluation of Class Instance Creation Expressions",
+    "Java §12.4.1 When Initialization Occurs"
+  ],
+  "options": {
+    "newName": "argument"
+  }
+}

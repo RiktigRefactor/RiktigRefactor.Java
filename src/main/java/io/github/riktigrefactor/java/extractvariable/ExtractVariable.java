@@ -109,12 +109,7 @@ public final class ExtractVariable {
             }
             EvaluationOrder.Result order = EvaluationOrder.check(compilation, expression);
             if (order.problem() != null) {
-                String code = order.problem().contains("block")
-                                || order.problem().contains("first statement")
-                                || order.problem().contains("declarator")
-                        ? RefusalCodes.NO_STATEMENT_CONTEXT
-                        : RefusalCodes.EVALUATION_ORDER;
-                return refuse(code, order.problem(), file, selectionStart, selectionEnd);
+                return refuse(order.code(), order.problem(), file, selectionStart, selectionEnd);
             }
             statement = order.statement();
             bareName = expression.getLeaf() instanceof IdentifierTree;

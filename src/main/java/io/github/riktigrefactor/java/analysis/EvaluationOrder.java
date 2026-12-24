@@ -5,6 +5,7 @@ import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CaseTree;
+import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompoundAssignmentTree;
 import com.sun.source.tree.ConditionalExpressionTree;
 import com.sun.source.tree.EnhancedForLoopTree;
@@ -27,10 +28,15 @@ import com.sun.source.tree.TypeCastTree;
 import com.sun.source.tree.UnaryTree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
+import io.github.riktigrefactor.java.RefusalCodes;
 import java.util.ArrayList;
 import java.util.List;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
 
 /**
  * Decides whether an expression can be evaluated in a new statement placed just before the statement that contains it
@@ -38,8 +44,19 @@ import javax.lang.model.element.ElementKind;
  * statement evaluates before it must be unable to see the difference.
  */
 public final class EvaluationOrder {
-    /** {@code problem} is null when hoisting is safe; {@code statement} is the statement to insert before. */
-    public record Result(String problem, TreePath statement) {}
+    /**
+     * {@code problem} is null when hoisting is safe, and otherwise has the refusal code {@code code};
+     * {@code statement} is the statement to insert before.
+     */
+    public record Result(String code, String problem, TreePath statement) {
+        private static Result noPlace(String problem) {
+            return new Result(RefusalCodes.NO_STATEMENT_CONTEXT, problem, null);
+        }
+
+        private static Result observable(String problem) {
+            return new Result(RefusalCodes.EVALUATION_ORDER, problem, null);
+        }
+    }
 
     private EvaluationOrder() {}
 
@@ -51,7 +68,7 @@ public final class EvaluationOrder {
         while (!(parent.getLeaf() instanceof StatementTree)) {
             String problem = beforeOf(parent, child, before);
             if (problem != null) {
-                return new Result(problem, null);
+                return Result.observable(problem);
             }
             child = parent;
             parent = parent.getParentPath();
@@ -59,7 +76,7 @@ public final class EvaluationOrder {
         TreePath statement = parent;
         String problem = statementProblem(statement, child.getLeaf());
         if (problem != null) {
-            return new Result(problem, null);
+            return Result.observable(problem);
         }
         Tree container = statement.getParentPath().getLeaf();
         List<? extends StatementTree> siblings = switch (container) {
@@ -68,19 +85,19 @@ public final class EvaluationOrder {
             default -> null;
         };
         if (siblings == null) {
-            return new Result("The statement is not directly in a block, so no statement can go before it.", null);
+            return Result.noPlace("The statement is not directly in a block, so no statement can go before it.");
         }
         if (statement.getLeaf() instanceof ExpressionStatementTree call
                 && call.getExpression() instanceof MethodInvocationTree invocation
                 && invocation.getMethodSelect() instanceof IdentifierTree name
                 && (name.getName().contentEquals("this") || name.getName().contentEquals("super"))) {
-            return new Result("A constructor call must be the first statement.", null);
+            return Result.noPlace("A constructor call must be the first statement.");
         }
         if (statement.getLeaf() instanceof VariableTree) {
             int index = siblings.indexOf(statement.getLeaf());
             if (index >= 0 && sharesDeclaration(compilation, statement, siblings, index)) {
-                return new Result(
-                        "The statement is one declarator of a declaration that declares several variables.", null);
+                return Result.noPlace(
+                        "The statement is one declarator of a declaration that declares several variables.");
             }
         }
         boolean selectionStable = support.isSideEffectFree(expression)
@@ -88,19 +105,104 @@ public final class EvaluationOrder {
                         && isWrittenIn(compilation, support, statement, e))
                 && isLocalOrLiteral(compilation, expression);
         if (!selectionStable) {
+            String work = workBefore(compilation, support, expression, statement);
+            if (work != null) {
+                return Result.observable(work);
+            }
             for (TreePath earlier : before) {
                 if (!support.isSideEffectFree(earlier) || support.isBoxed(earlier)) {
-                    return new Result(
-                            "Something evaluated before the expression in its statement may have an effect, or may depend on it.",
-                            null);
+                    return Result.observable(
+                            "Something evaluated before the expression in its statement may have an effect, or may depend on it.");
                 }
                 Element element = compilation.trees.getElement(earlier);
                 if (element != null && isWrittenIn(compilation, support, statement, element)) {
-                    return new Result("A variable read before the expression is assigned in the same statement.", null);
+                    return Result.observable(
+                            "A variable read before the expression is assigned in the same statement.");
                 }
             }
         }
-        return new Result(null, statement);
+        return new Result(null, null, statement);
+    }
+
+    /** What runs before the expression without being an expression of its own, and may have an effect; or null. */
+    private static String workBefore(
+            Compilation compilation, Support support, TreePath expression, TreePath statement) {
+        for (TreePath child = expression; child.getLeaf() != statement.getLeaf(); child = child.getParentPath()) {
+            TreePath parent = child.getParentPath();
+            if (parent.getLeaf() instanceof NewClassTree creation
+                    && creation.getEnclosingExpression() != child.getLeaf()) {
+                String initialization = initializationBefore(compilation, parent);
+                if (initialization != null) {
+                    return initialization;
+                }
+                if (creation.getEnclosingExpression() != null
+                        && !support.isProvablyNonNull(new TreePath(parent, creation.getEnclosingExpression()))) {
+                    return "The object before `new` is checked for null before the arguments are evaluated.";
+                }
+            }
+            ExpressionTree left = leftOfConcatenation(compilation, parent, child);
+            if (left != null && mayRunToString(compilation, support, new TreePath(parent, left))) {
+                return "The object on the left is converted to a string, which calls its toString, before the expression is evaluated.";
+            }
+        }
+        return null;
+    }
+
+    /** {@code new K(argument)} initializes K before it evaluates the argument. */
+    private static String initializationBefore(Compilation compilation, TreePath creation) {
+        if (!(compilation.trees.getElement(creation) instanceof ExecutableElement constructor)
+                || !(constructor.getEnclosingElement() instanceof TypeElement created)) {
+            return "What is created before the expression is evaluated is unknown.";
+        }
+        SourceTypes sourceTypes = new SourceTypes(compilation);
+        TypeElement enclosing = enclosingClass(compilation, creation);
+        boolean isAlreadyInitialized = enclosing != null
+                && (enclosing.equals(created)
+                        || sourceTypes.supertypes(enclosing).contains(created));
+        if (isAlreadyInitialized || !sourceTypes.isInSource(created)) {
+            return null;
+        }
+        String problem = new StaticInitialization(compilation).problem(created);
+        return problem == null
+                ? null
+                : "`new` initializes " + created.getSimpleName()
+                        + " before the arguments are evaluated, and its static initialization " + problem + ".";
+    }
+
+    private static TypeElement enclosingClass(Compilation compilation, TreePath path) {
+        for (TreePath p = path.getParentPath(); p != null; p = p.getParentPath()) {
+            if (p.getLeaf() instanceof ClassTree) {
+                return compilation.trees.getElement(p) instanceof TypeElement type ? type : null;
+            }
+        }
+        return null;
+    }
+
+    /** What {@code parent} has converted to a string when it evaluates {@code child}, or null. */
+    private static ExpressionTree leftOfConcatenation(Compilation compilation, TreePath parent, TreePath child) {
+        return switch (parent.getLeaf()) {
+            case BinaryTree binary ->
+                binary.getRightOperand() == child.getLeaf() && isString(compilation.trees.getTypeMirror(parent))
+                        ? binary.getLeftOperand()
+                        : null;
+            case CompoundAssignmentTree assignment ->
+                assignment.getKind() == Tree.Kind.PLUS_ASSIGNMENT ? assignment.getVariable() : null;
+            default -> null;
+        };
+    }
+
+    private static boolean isString(TypeMirror type) {
+        return type != null && "java.lang.String".equals(type.toString());
+    }
+
+    /** Whether converting the operand to a string may run code: it is an object other than a string or a box. */
+    private static boolean mayRunToString(Compilation compilation, Support support, TreePath operand) {
+        TypeMirror type = compilation.trees.getTypeMirror(operand);
+        return type != null
+                && !type.getKind().isPrimitive()
+                && type.getKind() != TypeKind.NULL
+                && !support.isBoxed(operand)
+                && !isString(type);
     }
 
     private static boolean isLocalOrLiteral(Compilation compilation, TreePath path) {

@@ -165,13 +165,7 @@ public final class InlineFunction {
         } else {
             EvaluationOrder.Result order = EvaluationOrder.check(compilation, callPath);
             if (order.problem() != null && !naive) {
-                return refuse(
-                        order.problem().contains("block")
-                                ? RefusalCodes.NO_STATEMENT_CONTEXT
-                                : RefusalCodes.EVALUATION_ORDER,
-                        order.problem(),
-                        file,
-                        callStart);
+                return refuse(order.code(), order.problem(), file, callStart);
             }
             statement = order.statement();
             if (statement == null && naive) {

@@ -1,0 +1,10 @@
+{
+  "spec": [
+    "Java §15.9.4 Run-Time Evaluation of Class Instance Creation Expressions"
+  ],
+  "options": {
+    "newName": "value"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true
+}

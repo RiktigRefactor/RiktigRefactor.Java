@@ -1,0 +1,11 @@
+{
+  "spec": [
+    "Java §15.18.1 String Concatenation Operator +",
+    "Java §5.1.11 String Conversion"
+  ],
+  "options": {
+    "newName": "value"
+  },
+  "refuse": "evaluation-order",
+  "naiveShouldFail": true
+}
