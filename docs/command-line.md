@@ -186,7 +186,7 @@ These files are not read:
 
 - Files below a directory whose name starts with a dot.
 - Files below `node_modules`, and below `build`, `out` or `target`, where builds write.
-  Such a directory is read when it is a package that its files declare, is below `src` (not for `node_modules`), or holds a `pom.xml`, `build.gradle` or `build.gradle.kts`.
+  Such a directory is read when it is a package that its files declare, is below `src` and not next to a build file (not for `node_modules`), or holds a `pom.xml`, `build.gradle` or `build.gradle.kts`.
 
 A linked directory is not followed: when it leads to `.java` files that the workspace does not hold, the tool stops with an error.
 So it does for a `.java` file that is not UTF-8.

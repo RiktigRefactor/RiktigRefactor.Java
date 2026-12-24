@@ -45,6 +45,15 @@ class WorkspaceTests {
     }
 
     @Test
+    void theOutputOfAModuleBelowSrcIsNotRead() throws IOException, InputException {
+        write("src/shop/pom.xml", "<project/>");
+        write("src/shop/src/main/java/Shop.java", "class Shop {}");
+        write("src/shop/target/generated-sources/Step.java", "class Step {}");
+
+        assertSources("src/shop/src/main/java/Shop.java");
+    }
+
+    @Test
     void aModuleMayBeNamedLikeAnOutputDirectory() throws IOException, InputException {
         write("build/pom.xml", "<project/>");
         write("build/src/main/java/app/Step.java", "package app; class Step {}");

@@ -159,14 +159,16 @@ public record Workspace(Path root, Map<String, String> sources, List<String> oth
 
     /**
      * Whether the file is below a directory for build output or for packages of Node.js. Such a name can also be that
-     * of a package, of a directory of sources below {@code src}, or of a module with a build file of its own.
+     * of a package, of a directory of sources below {@code src} (unless it is next to a build file), or of a module with
+     * a build file of its own.
      */
     private static boolean isOutsideTheProgram(Path directory, Path relative, Path file) throws IOException {
         int directories = relative.getNameCount() - 1;
         boolean isBelowSrc = false;
         for (int i = 0; i < directories; i++) {
             String name = relative.getName(i).toString();
-            boolean mayBeOutput = BUILD_OUTPUT_DIRECTORIES.contains(name) && !isBelowSrc;
+            Path parent = i == 0 ? directory : directory.resolve(relative.subpath(0, i));
+            boolean mayBeOutput = BUILD_OUTPUT_DIRECTORIES.contains(name) && (!isBelowSrc || holdsABuildFile(parent));
             if ((mayBeOutput || PACKAGES_OF_NODE.equals(name))
                     && !holdsABuildFile(directory.resolve(relative.subpath(0, i + 1)))
                     && !isInItsPackage(relative, i, file)) {
