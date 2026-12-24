@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "refuse": "target-typed-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §14.14.2 The enhanced for statement",
+    "Java §14.4.1 Local Variable Declarators and Types"
+  ]
+}

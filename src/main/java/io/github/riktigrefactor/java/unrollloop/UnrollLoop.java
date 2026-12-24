@@ -28,6 +28,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Support;
@@ -37,6 +38,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.type.ArrayType;
+import javax.lang.model.type.TypeMirror;
 
 /**
  * Replaces a counting {@code for} loop over int literals, or an enhanced {@code for} over an array creation of
@@ -128,6 +132,13 @@ public final class UnrollLoop {
                     + " = ";
         } else {
             return refuse(RefusalCodes.UNSUPPORTED_LOOP, "Only for and enhanced for loops are supported.", file, start);
+        }
+        if (!naive && !counting) {
+            Outcome refusal = checkVariableGetsTheSameValues(
+                    compilation, loop, (EnhancedForLoopTree) loop.getLeaf(), variable, file, start);
+            if (refusal != null) {
+                return refusal;
+            }
         }
         if (values.isEmpty()) {
             return refuse(RefusalCodes.UNSUPPORTED_LOOP, "The loop never runs.", file, start);
@@ -224,6 +235,46 @@ public final class UnrollLoop {
             return new Outcome.Refused(verification.refusal);
         }
         return new Outcome.Success(edits, List.of());
+    }
+
+    /**
+     * Each copy assigns a literal to the variable directly, without the array between them: the array must not convert
+     * the literal in another way, and the variable must not become a constant.
+     */
+    private static Outcome checkVariableGetsTheSameValues(
+            Compilation compilation,
+            TreePath loop,
+            EnhancedForLoopTree each,
+            Element variable,
+            String file,
+            int start) {
+        if (variable.getModifiers().contains(Modifier.FINAL) && Expressions.canBeConstant(variable.asType())) {
+            return refuse(
+                    RefusalCodes.CONSTANT_EXPRESSION,
+                    "The loop variable is final, so a copy with a literal value would be a compile-time constant, which can change conversions and the identity of strings.",
+                    file,
+                    start);
+        }
+        TreePath array = new TreePath(loop, each.getExpression());
+        TypeMirror elementType = ((ArrayType) compilation.trees.getTypeMirror(array)).getComponentType();
+        boolean isVar = compilation.tokensByFile.get(file).stream()
+                .anyMatch(token -> token.text().equals("var")
+                        && compilation.start(loop.getCompilationUnit(), each.getVariable()) <= token.start()
+                        && token.end() <= compilation.end(loop.getCompilationUnit(), each.getVariable()));
+        boolean convertsLikeTheArray = !isVar && compilation.types.isSameType(variable.asType(), elementType);
+        for (var element : ((NewArrayTree) each.getExpression()).getInitializers()) {
+            TypeMirror literalType = compilation.trees.getTypeMirror(new TreePath(array, element));
+            boolean isNull = element.getKind() == Tree.Kind.NULL_LITERAL && !isVar;
+            if (!convertsLikeTheArray && !isNull && !compilation.types.isSameType(literalType, elementType)) {
+                return refuse(
+                        RefusalCodes.TARGET_TYPED_EXPRESSION,
+                        "The array converts an element to " + elementType
+                                + ", so assigning the literal directly to the loop variable could give another value.",
+                        file,
+                        start);
+            }
+        }
+        return null;
     }
 
     /** Fills {@code values} for {@code for (int i = A; i < B; i++)} and its variants; returns why not, or null. */

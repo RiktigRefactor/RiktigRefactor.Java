@@ -42,6 +42,8 @@ It also refuses when:
 - the loop has a label (`loop-exit`), or its body has a `break` or `continue` that targets it (`loop-exit`);
 - the body assigns the counter (`loop-variable-assigned`);
 - the body has a lambda, a method reference, or a local or anonymous class, because each copy would be a different one (`separate-at-each-place`);
+- the variable of an enhanced `for` is `final` and of a primitive type or `String`, because each copy's variable would be a compile-time constant (`constant-expression`);
+- the array converts its elements to a type other than the loop variable's, as in `for (Object x : new long[] {1})` (`target-typed-expression`);
 - a comment in the loop header would be deleted (`comment-would-be-lost`);
 - the loop is not directly in a block or `case` group, or shares its line with other code (`no-statement-context`);
 - the cursor is not on a loop (`not-a-loop`).
