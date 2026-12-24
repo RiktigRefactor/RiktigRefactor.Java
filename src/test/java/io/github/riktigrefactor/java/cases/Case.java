@@ -1,7 +1,5 @@
 package io.github.riktigrefactor.java.cases;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -12,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** A test case directory: case.json, input/ (with selection markers) and, unless a refusal is expected, expected/. */
 record Case(
@@ -37,9 +37,9 @@ record Case(
                     new ObjectMapper().readTree(directory.resolve("case.json").toFile());
             String refactoring = casesRoot.relativize(directory).getName(0).toString();
             List<String> warnings = new ArrayList<>();
-            json.path("warnings").forEach(w -> warnings.add(w.asText()));
+            json.path("warnings").forEach(w -> warnings.add(w.asString()));
             List<String> spec = new ArrayList<>();
-            json.path("spec").forEach(s -> spec.add(s.asText()));
+            json.path("spec").forEach(s -> spec.add(s.asString()));
             Map<String, String> input = readFiles(directory.resolve("input"));
             String markedFile = null;
             int start = -1;
@@ -72,7 +72,7 @@ record Case(
                     refactoring,
                     json.path("options"),
                     spec,
-                    json.path("refuse").asText(null),
+                    json.path("refuse").asString(null),
                     json.path("naiveShouldFail").asBoolean(false),
                     warnings,
                     input,

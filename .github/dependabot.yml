@@ -13,3 +13,18 @@ updates:
       interval: weekly
     commit-message:
       prefix: ". e "
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: ". e "
+
+  # The .NET tools in .config/dotnet-tools.json.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: ". e "

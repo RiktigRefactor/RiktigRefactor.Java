@@ -70,7 +70,7 @@ class CaseTests {
     private static Outcome refactor(Case testCase, boolean naive) {
         return switch (testCase.refactoring()) {
             case "rename" -> {
-                String newName = testCase.options().path("newName").asText();
+                String newName = testCase.options().path("newName").asString();
                 yield naive
                         ? Rename.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart(), newName)
                         : Rename.run(testCase.input(), testCase.markedFile(), testCase.selectionStart(), newName);
@@ -88,7 +88,7 @@ class CaseTests {
                                 testCase.selectionStart(),
                                 testCase.selectionEnd());
             case "extract-method" -> {
-                String newName = testCase.options().path("newName").asText();
+                String newName = testCase.options().path("newName").asString();
                 yield naive
                         ? ExtractMethod.runNaive(
                                 testCase.input(),
@@ -104,7 +104,7 @@ class CaseTests {
                                 newName);
             }
             case "make-method-static" -> {
-                String receiverName = testCase.options().path("receiverName").asText(null);
+                String receiverName = testCase.options().path("receiverName").asString(null);
                 yield naive
                         ? MakeMethodStatic.runNaive(
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart(), receiverName)
@@ -112,7 +112,7 @@ class CaseTests {
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart(), receiverName);
             }
             case "move-static-member" -> {
-                String target = testCase.options().path("target").asText();
+                String target = testCase.options().path("target").asString();
                 yield naive
                         ? MoveStaticMember.runNaive(
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart(), target)
@@ -120,7 +120,7 @@ class CaseTests {
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart(), target);
             }
             case "convert-to-instance-method" -> {
-                String receiver = testCase.options().path("receiver").asText();
+                String receiver = testCase.options().path("receiver").asString();
                 yield naive
                         ? ConvertToInstanceMethod.runNaive(
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart(), receiver)
@@ -128,7 +128,7 @@ class CaseTests {
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart(), receiver);
             }
             case "extract-constant" -> {
-                String name = testCase.options().path("name").asText();
+                String name = testCase.options().path("name").asString();
                 yield naive
                         ? ExtractConstant.runNaive(
                                 testCase.input(),
@@ -154,7 +154,7 @@ class CaseTests {
                                 testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : ReturnFromEachBranch.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "extract-variable" -> {
-                String name = testCase.options().path("name").asText();
+                String name = testCase.options().path("name").asString();
                 yield naive
                         ? ExtractVariable.runNaive(
                                 testCase.input(),
@@ -198,9 +198,9 @@ class CaseTests {
                         ? InlineFunction.runNaive(testCase.input(), testCase.markedFile(), testCase.selectionStart())
                         : InlineFunction.run(testCase.input(), testCase.markedFile(), testCase.selectionStart());
             case "replace-duplicate-method" -> {
-                String duplicateFile = testCase.options().path("duplicateFile").asText(testCase.markedFile());
+                String duplicateFile = testCase.options().path("duplicateFile").asString(testCase.markedFile());
                 String[] position =
-                        testCase.options().path("duplicateAt").asText().split(":");
+                        testCase.options().path("duplicateAt").asString().split(":");
                 int duplicateAt = SourceText.offset(
                         testCase.input().get(duplicateFile),
                         Integer.parseInt(position[0]),
@@ -221,9 +221,9 @@ class CaseTests {
             }
             case "extract-object-from-arguments" -> {
                 List<String> grouped = new java.util.ArrayList<>();
-                testCase.options().path("parameters").forEach(p -> grouped.add(p.asText()));
-                String typeName = testCase.options().path("typeName").asText();
-                String parameterName = testCase.options().path("parameterName").asText();
+                testCase.options().path("parameters").forEach(p -> grouped.add(p.asString()));
+                String typeName = testCase.options().path("typeName").asString();
+                String parameterName = testCase.options().path("parameterName").asString();
                 yield naive
                         ? ExtractObjectFromArguments.runNaive(
                                 testCase.input(),
