@@ -150,4 +150,5 @@ The specification's workspace for Java is a Maven or Gradle build, whose depende
 A workspace that does not compile is refused, because the meaning of its names can't be known.
 
 See [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md) for what is out of scope, such as reflection, serialization by name, and updating comments and strings.
-Files that contain Unicode escapes (`\uXXXX`) are refused for now.
+Unicode escapes (`\uXXXX`) are supported in literals and comments.
+A workspace with an escape anywhere else, or with one for a quote, a backslash, `*`, `/` or a line break, is refused.

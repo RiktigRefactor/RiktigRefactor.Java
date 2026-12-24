@@ -22,8 +22,7 @@ public final class TypeAnnotations {
             case DeclaredType declared ->
                 declared.getTypeArguments().stream().anyMatch(TypeAnnotations::isIn)
                         || isIn(declared.getEnclosingType());
-            case WildcardType wildcard ->
-                isIn(wildcard.getExtendsBound()) || isIn(wildcard.getSuperBound());
+            case WildcardType wildcard -> isIn(wildcard.getExtendsBound()) || isIn(wildcard.getSuperBound());
             case IntersectionType intersection ->
                 intersection.getBounds().stream().anyMatch(TypeAnnotations::isIn);
             default -> false;

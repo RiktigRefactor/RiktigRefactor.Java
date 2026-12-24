@@ -8,13 +8,13 @@ import java.util.Map;
 public record Prepared(Compilation compilation, Outcome refusal) {
     public static Prepared analyze(Map<String, String> sources) {
         for (var entry : sources.entrySet()) {
-            int escape = Lexer.firstUnicodeEscape(entry.getValue());
+            int escape = Lexer.firstUnsupportedUnicodeEscape(entry.getValue());
             if (escape >= 0) {
                 return new Prepared(
                         null,
                         Outcome.refuse(
                                 RefusalCodes.UNICODE_ESCAPE,
-                                "The file contains a Unicode escape, which the tool does not support yet.",
+                                "The file contains a Unicode escape outside a literal or comment, or one for a quote, backslash, `*`, `/` or line break, which the tool does not support.",
                                 entry.getKey(),
                                 escape,
                                 escape));

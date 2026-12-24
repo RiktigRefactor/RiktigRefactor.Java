@@ -8,7 +8,7 @@ A new code is listed in the release notes.
 | Code | Meaning |
 | --- | --- |
 | `input-has-errors` | The workspace does not compile, so the meaning of its names can't be known. |
-| `unicode-escape` | A file contains a Unicode escape (`\uXXXX`), which the tool does not support yet. |
+| `unicode-escape` | A file contains a Unicode escape (`\uXXXX`) outside a literal or comment, or one for a quote, a backslash, `*`, `/` or a line break, which the tool does not support. |
 | `no-symbol` | There is no renameable symbol (or, for the method refactorings, no method) at the cursor. Remove Dead Assignment: the assigned name is not a local variable. Replace Parameter with Value: the cursor is not on a parameter of a method. Inline Variable: the cursor is not on a local variable. Inline Function: the cursor is not on the name of a call. Replace Duplicate Method: a position is not on a method. Extract Object from Arguments: the cursor is not on a method declaration. |
 | `not-renameable` | The symbol can't be renamed: it is a package, it is not declared in the workspace, or it is declared implicitly (such as an enum's `values()`). Replace Parameter with Value: the method has no body in the workspace. Inline Function: the called method has no body in the workspace. Replace Duplicate Method: a method is not declared in the workspace. |
 | `invalid-identifier` | The new name is not a valid identifier, or is a keyword or a restricted identifier such as `var` or `record`. Extract Variable too. Extract Object from Arguments: the type name or parameter name is not valid. Extract Method: the new method name is not valid. |
