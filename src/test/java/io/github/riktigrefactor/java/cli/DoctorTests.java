@@ -250,7 +250,7 @@ class DoctorTests {
         assertEquals("riktig-java", json.at("/tool/name").asString());
         assertEquals("loaded", json.at("/workspace/status").asString());
         assertEquals("rename", json.at("/refactorings/0/name").asString());
-        assertEquals(false, json.at("/refactorings/0/experimental").asBoolean());
+        assertEquals(true, json.at("/refactorings/0/experimental").asBoolean());
         assertEquals("ok", json.at("/git/status").asString());
         assertEquals("skipped", json.at("/skill/status").asString());
     }

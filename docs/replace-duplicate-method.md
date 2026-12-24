@@ -1,8 +1,8 @@
 # Replace Duplicate Method
 
 Replace Duplicate Method points every reference to a duplicate method at an identical method of the same class, and deletes the duplicate.
-The cursor is on the method to keep, and `duplicateAt` (`--duplicate-at`) is a position inside the method to delete.
-The duplicate is in the same file unless `duplicateFile` (`--duplicate-file`) says otherwise; both methods must be in the same class.
+The cursor (`--at`) is on the duplicate to delete, and `--keep-at` is a position inside the method to keep.
+The method to keep is in the same file unless `--keep-file` says otherwise; both methods must be in the same class.
 
 ```java
 // Before
@@ -25,8 +25,10 @@ It refuses, for example, when:
 - a method is `main`, `abstract` or `native`, or overrides or is overridden by another method;
 - the signatures, modifiers or `synchronized` differ, or the bodies differ, including when the same text binds to a different field or local;
 - a body declares a class (local or anonymous), which is not compared;
-- a comment, including a documentation comment, inside the duplicate or on the line before it would be deleted with it;
+- a method has an annotation or another [role](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#members-with-a-role);
 - a retargeted call would select a different overload, or would no longer have access to the kept method.
+
+Comments inside the duplicate, and right above it, are deleted with it, with the warning `comment-lost`.
 
 Not supported: duplicates in different classes, methods with different signatures or modifiers, and overridable methods.
 After the change, the tool compiles the result and checks that every name binds as before, with the duplicate's references bound to the kept method.

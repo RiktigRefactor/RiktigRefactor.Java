@@ -43,6 +43,7 @@ final class Doctor {
     static final List<String> REFACTORINGS = List.of(
             "rename",
             "extract-iife",
+            "extract-method",
             "move-static-member",
             "convert-to-instance-method",
             "make-method-static",
@@ -151,8 +152,8 @@ final class Doctor {
         text.add("Refactorings:");
         List<Object> refactorings = new ArrayList<>();
         for (String name : REFACTORINGS) {
-            text.add("  " + name);
-            refactorings.add(mapOf("name", name, "experimental", false));
+            text.add("  " + name + " (experimental: needs --experimental)");
+            refactorings.add(mapOf("name", name, "experimental", true));
         }
         json.put("refactorings", refactorings);
     }

@@ -7,52 +7,57 @@ Download the jar from the [releases page](https://github.com/RiktigRefactor/Rikt
 Run it with `java -jar riktigrefactor-java-VERSION.jar`; the examples below call that `riktig-java`.
 To build it from source instead, run `./mvnw package -DskipTests`, which puts the jar in `target/`.
 
+Every refactoring is experimental, so each command needs `--experimental`; without it the tool refuses with `experimental-refactoring`, before reading the workspace.
+`rename` refuses when a string may be used to look the old or new name up by reflection, unless you pass `--allow-dynamic-access`.
+A refactoring that drops a comment succeeds with the warning `comment-lost`.
+One that renames, removes, moves or re-signs what code outside the workspace could be using succeeds with the warning `visible-outside-workspace`.
+
 Preview a rename as a diff:
 
 ```shell
-riktig-java rename --workspace . --file src/main/java/shop/Order.java --at 12:17 --new-name total
+riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17 --new-name total
 ```
 
 Preview an Extract Non-capturing Lambda / IIFE of the text from line 12, column 19 up to (not including) column 30:
 
 ```shell
-riktig-java extract-iife --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30
+riktig-java extract-iife --experimental --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30
 ```
 
 Preview an Extract Method of the same text, as a method named `subtotal`:
 
 ```shell
-riktig-java extract-method --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30 --new-name subtotal
+riktig-java extract-method --experimental --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30 --new-name subtotal
 ```
 
 Preview an Extract Constant of the literal at line 12, columns 19 to 21, as a field named `PRICE`:
 
 ```shell
-riktig-java extract-constant --workspace . --file src/main/java/shop/Order.java --range 12:19-12:21 --name PRICE
+riktig-java extract-constant --experimental --workspace . --file src/main/java/shop/Order.java --range 12:19-12:21 --new-name PRICE
 ```
 
 Preview a Replace Parameter with Value for the parameter at line 12, column 30:
 
 ```shell
-riktig-java replace-parameter-with-value --workspace . --file src/main/java/shop/Order.java --at 12:30
+riktig-java replace-parameter-with-value --experimental --workspace . --file src/main/java/shop/Order.java --at 12:30
 ```
 
 Preview a Remove Dead Assignment of the statement at line 12, column 9:
 
 ```shell
-riktig-java remove-dead-assignment --workspace . --file src/main/java/shop/Order.java --at 12:9
+riktig-java remove-dead-assignment --experimental --workspace . --file src/main/java/shop/Order.java --at 12:9
 ```
 
 Preview an Extract Variable of the expression at line 12, columns 19 to 30, as a variable named `subtotal`:
 
 ```shell
-riktig-java extract-variable --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30 --name subtotal
+riktig-java extract-variable --experimental --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30 --new-name subtotal
 ```
 
 Group the parameters `width` and `height` of the method named at line 12, column 16 into a record `Size`, passed as `size`:
 
 ```shell
-riktig-java extract-object-from-arguments --workspace . --file src/main/java/shop/Order.java --at 12:16 --parameters width,height --type-name Size --parameter-name size
+riktig-java extract-object-from-arguments --experimental --workspace . --file src/main/java/shop/Order.java --at 12:16 --parameters width,height --type-name Size --parameter-name size
 ```
 
 Positions are 1-based, and columns count Unicode scalar values.
@@ -64,61 +69,61 @@ Positions are 1-based, and columns count Unicode scalar values.
 Make a method static, with the cursor on its name or a call:
 
 ```shell
-riktig-java make-method-static --workspace . --file src/main/java/shop/Order.java --at 12:17
+riktig-java make-method-static --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17
 ```
 
 Inline a local variable, with the cursor on its name or a use:
 
 ```shell
-riktig-java inline-variable --workspace . --file src/main/java/shop/Order.java --at 12:17
+riktig-java inline-variable --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17
 ```
 
 Move a static member:
 
 ```shell
-riktig-java move-static-member --workspace . --file src/main/java/shop/Order.java --at 12:17 --target shop.Pricing
+riktig-java move-static-member --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17 --target shop.Pricing
 ```
 
 Remove an unused import, with the cursor on its line:
 
 ```shell
-riktig-java remove-unused-import --workspace . --file src/main/java/shop/Order.java --at 3:1
+riktig-java remove-unused-import --experimental --workspace . --file src/main/java/shop/Order.java --at 3:1
 ```
 
 Move a static method to an instance method of its `order` parameter's class:
 
 ```shell
-riktig-java convert-to-instance-method --workspace . --file src/main/java/shop/Pricing.java --at 12:17 --receiver order
+riktig-java convert-to-instance-method --experimental --workspace . --file src/main/java/shop/Pricing.java --at 12:17 --receiver order
 ```
 
 Replace the assignments at the end of each branch of an `if` with returns, with the cursor on the `if`:
 
 ```shell
-riktig-java return-from-each-branch --workspace . --file src/main/java/shop/Order.java --at 12:9
+riktig-java return-from-each-branch --experimental --workspace . --file src/main/java/shop/Order.java --at 12:9
 ```
 
 Turn the `if` at line 12, column 9 into a guard clause:
 
 ```shell
-riktig-java introduce-guard-clause --workspace . --file src/main/java/shop/Order.java --at 12:9
+riktig-java introduce-guard-clause --experimental --workspace . --file src/main/java/shop/Order.java --at 12:9
 ```
 
 Unroll a loop, with the cursor on it:
 
 ```shell
-riktig-java unroll-loop --workspace . --file src/main/java/shop/Order.java --at 12:9
+riktig-java unroll-loop --experimental --workspace . --file src/main/java/shop/Order.java --at 12:9
 ```
 
 Inline a call of a static method, with the cursor on the call's name:
 
 ```shell
-riktig-java inline-function --workspace . --file src/main/java/shop/Order.java --at 12:17
+riktig-java inline-function --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17
 ```
 
 Replace a duplicate method (cursor on the method to keep, then a position inside the duplicate):
 
 ```shell
-riktig-java replace-duplicate-method --workspace . --file src/main/java/shop/Order.java --at 12:17 --duplicate-at 20:17
+riktig-java replace-duplicate-method --experimental --workspace . --file src/main/java/shop/Order.java --at 20:17 --keep-at 12:17
 ```
 
 Print a draft issue body, with the version and environment filled in, for you or an AI agent to complete and file (it sends nothing):

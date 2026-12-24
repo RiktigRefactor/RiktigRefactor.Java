@@ -3,6 +3,7 @@
   "toolName": "riktig-java",
   "repository": "RiktigRefactor/RiktigRefactor.Java",
   "extensions": [".java"],
+  "experimental": true,
   "runs": 5,
   "projects": [
     {

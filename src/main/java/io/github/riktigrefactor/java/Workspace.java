@@ -15,9 +15,7 @@ public record Workspace(Path root, Map<String, String> sources) {
 
     /** Loads a directory, or the directory of a build file such as pom.xml. */
     public static Workspace load(Path path) throws IOException {
-        Path root = (Files.isDirectory(path) ? path : path.toAbsolutePath().getParent())
-                .toAbsolutePath()
-                .normalize();
+        Path root = rootOf(path);
         Map<String, String> sources = new TreeMap<>();
         try (Stream<Path> files = Files.walk(root)) {
             for (Path file : files.filter(f -> f.toString().endsWith(".java") && Files.isRegularFile(f))
@@ -30,6 +28,13 @@ public record Workspace(Path root, Map<String, String> sources) {
             }
         }
         return new Workspace(root, sources);
+    }
+
+    /** The absolute directory of the workspace that {@code path} names. */
+    public static Path rootOf(Path path) {
+        return (Files.isDirectory(path) ? path : path.toAbsolutePath().getParent())
+                .toAbsolutePath()
+                .normalize();
     }
 
     private static boolean isSkipped(Path relative) {

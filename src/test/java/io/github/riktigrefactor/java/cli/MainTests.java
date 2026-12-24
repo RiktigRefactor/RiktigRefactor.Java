@@ -1,5 +1,7 @@
 package io.github.riktigrefactor.java.cli;
 
+import java.util.List;
+import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,6 +84,7 @@ class MainTests {
     void renamePrintsADiff() throws IOException {
         Result result = run(
                 "rename",
+                "--experimental",
                 "--workspace",
                 workspace.toString(),
                 "--file",
@@ -106,6 +109,7 @@ class MainTests {
     void renameApplyWritesTheFile() throws IOException {
         Result result = run(
                 "rename",
+                "--experimental",
                 "--workspace",
                 workspace.toString(),
                 "--file",
@@ -123,6 +127,7 @@ class MainTests {
     void extractIifeJsonFollowsTheProtocol() throws IOException {
         Result result = run(
                 "extract-iife",
+                "--experimental",
                 "--workspace",
                 workspace.toString(),
                 "--file",
@@ -146,6 +151,7 @@ class MainTests {
     void extractMethodPrintsADiff() throws IOException {
         Result result = run(
                 "extract-method",
+                "--experimental",
                 "--workspace",
                 workspace.toString(),
                 "--file",
@@ -175,6 +181,7 @@ class MainTests {
     void refusalExitsWithOneAndExplains() throws IOException {
         Result result = run(
                 "rename",
+                "--experimental",
                 "--workspace",
                 workspace.toString(),
                 "--file",
@@ -194,6 +201,7 @@ class MainTests {
     void unknownFileIsAnError() throws IOException {
         Result result = run(
                 "rename",
+                "--experimental",
                 "--workspace",
                 workspace.toString(),
                 "--file",
@@ -204,6 +212,83 @@ class MainTests {
                 "x");
         assertEquals(2, result.exitCode());
         assertTrue(result.err().contains("Missing.java"));
+    }
+
+    @Test
+    void aRefactoringWithoutExperimentalIsRefusedBeforeTheWorkspaceIsRead() throws IOException {
+        Result result = run(
+                "rename",
+                "--workspace",
+                workspace.resolve("nowhere").toString(),
+                "--file",
+                "Program.java",
+                "--json");
+        assertEquals(1, result.exitCode(), result.err());
+        JsonNode json = new ObjectMapper().readTree(result.out());
+        assertEquals("experimental-refactoring", json.at("/reasons/0/code").asString());
+        assertTrue(json.at("/reasons/0/suggestion").asString().contains("--experimental"));
+    }
+
+    @Test
+    void replaceDuplicateMethodDeletesTheMethodAtTheCursor() throws IOException {
+        assertDeletesTwin("--at", "6:16", "--keep-at", "2:16");
+    }
+
+    @Test
+    void replaceDuplicateMethodStillTakesDuplicateAt() throws IOException {
+        assertDeletesTwin("--at", "2:16", "--duplicate-at", "6:16");
+    }
+
+    private void assertDeletesTwin(String... positions) throws IOException {
+        Files.writeString(workspace.resolve("Twins.java"), """
+                class Twins {
+                    static int kept() {
+                        return 1;
+                    }
+
+                    static int twin() {
+                        return 1;
+                    }
+                }
+                """);
+        List<String> args = new ArrayList<>(List.of(
+                "replace-duplicate-method",
+                "--experimental",
+                "--workspace",
+                workspace.toString(),
+                "--file",
+                "Twins.java"));
+        args.addAll(List.of(positions));
+        Result result = run(args.toArray(String[]::new));
+        assertEquals(0, result.exitCode(), result.out() + result.err());
+        assertTrue(result.out().contains("-    static int twin() {"), result.out());
+    }
+
+    @Test
+    void renameWithAllowDynamicAccessWarnsInsteadOfRefusing() throws IOException {
+        Files.writeString(workspace.resolve("Reflective.java"), """
+                class Reflective {
+                    static void twice() {}
+
+                    static Object find() throws Exception {
+                        return Reflective.class.getDeclaredMethod("twice");
+                    }
+                }
+                """);
+        Result result = run(
+                "rename",
+                "--experimental",
+                "--workspace",
+                workspace.toString(),
+                "--file",
+                "Reflective.java",
+                "--at",
+                "2:17",
+                "--new-name",
+                "doubled",
+                "--allow-dynamic-access");
+        assertEquals(0, result.exitCode(), result.out() + result.err());
+        assertTrue(result.out().contains("Warning (dynamic-access)"), result.out());
     }
 
     @Test

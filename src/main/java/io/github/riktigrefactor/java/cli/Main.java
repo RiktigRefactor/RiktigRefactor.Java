@@ -1,6 +1,8 @@
 package io.github.riktigrefactor.java.cli;
 
+import io.github.riktigrefactor.java.Experimental;
 import io.github.riktigrefactor.java.Outcome;
+import io.github.riktigrefactor.java.Refusal;
 import io.github.riktigrefactor.java.Workspace;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
@@ -45,26 +47,26 @@ public final class Main {
 
     private static final String USAGE = """
             Usage:
-              riktig-java rename --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
-              riktig-java extract-iife --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java extract-method --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
-              riktig-java move-static-member --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--json] [--commit-message]
-              riktig-java convert-to-instance-method --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--json] [--commit-message]
-              riktig-java make-method-static --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--json] [--commit-message]
+              riktig-java rename --experimental --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--allow-dynamic-access] [--apply] [--json] [--commit-message]
+              riktig-java extract-iife --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java extract-method --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
+              riktig-java move-static-member --experimental --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--json] [--commit-message]
+              riktig-java convert-to-instance-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--json] [--commit-message]
+              riktig-java make-method-static --experimental --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--json] [--commit-message]
 
-              riktig-java extract-constant --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --name NAME [--apply] [--json] [--commit-message]
-              riktig-java remove-unused-import --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java return-from-each-branch --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java extract-constant --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
+              riktig-java remove-unused-import --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java return-from-each-branch --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
 
-              riktig-java extract-variable --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --name NAME [--apply] [--json] [--commit-message]
-              riktig-java inline-variable --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java remove-dead-assignment --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java introduce-guard-clause --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java unroll-loop --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java replace-parameter-with-value --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java replace-duplicate-method --workspace DIR --file FILE --at LINE:COLUMN --duplicate-at LINE:COLUMN [--duplicate-file FILE] [--apply] [--json] [--commit-message]
-              riktig-java inline-function --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java extract-object-from-arguments --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
+              riktig-java extract-variable --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
+              riktig-java inline-variable --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java remove-dead-assignment --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java introduce-guard-clause --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java unroll-loop --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java replace-parameter-with-value --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java replace-duplicate-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --keep-at LINE:COLUMN [--keep-file FILE] [--apply] [--json] [--commit-message]
+              riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
 
               riktig-java skill
               riktig-java install
@@ -73,6 +75,8 @@ public final class Main {
 
             The workspace is a directory (or a build file in it) whose .java files are compiled together.
             Lines and columns are 1-based; columns count Unicode scalar values. A range's end is exclusive.
+            Every refactoring is experimental and needs --experimental.
+            replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
             report-issue prints a draft issue body to fill in and file; it sends nothing.
             doctor reports whether the tool can refactor in the workspace, and what is missing; it changes nothing.
@@ -81,7 +85,34 @@ public final class Main {
             """;
     static final String TOOL_NAME = "riktig-java";
     private static final String REPOSITORY = "RiktigRefactor/RiktigRefactor.Java";
-    private static final Set<String> FLAGS = Set.of("--apply", "--json", "--commit-message");
+    private static final Set<String> FLAGS = Set.of(
+            "--apply",
+            "--json",
+            "--commit-message",
+            "--experimental",
+            "--allow-dynamic-access",
+            // Java has no caller information, so this option of the specification changes nothing.
+            "--allow-caller-info-changes");
+
+    private static final Set<String> REFACTORINGS = Set.of(
+            "rename",
+            "extract-iife",
+            "extract-method",
+            "move-static-member",
+            "convert-to-instance-method",
+            "make-method-static",
+            "extract-constant",
+            "remove-unused-import",
+            "return-from-each-branch",
+            "extract-variable",
+            "inline-variable",
+            "remove-dead-assignment",
+            "introduce-guard-clause",
+            "unroll-loop",
+            "replace-parameter-with-value",
+            "replace-duplicate-method",
+            "inline-function",
+            "extract-object-from-arguments");
 
     private Main() {}
 
@@ -162,6 +193,21 @@ public final class Main {
 
     private static int run(String command, Map<String, String> options, PrintStream out)
             throws IOException, UsageException {
+        if (!REFACTORINGS.contains(command)) {
+            throw new UsageException("Unknown command: " + command + "\n" + USAGE);
+        }
+        Outcome notOptedIn =
+                Experimental.refusalUnlessOptedIn(command, options.containsKey("--experimental"), "--experimental");
+        if (notOptedIn instanceof Outcome.Refused refused) {
+            Path root = Workspace.rootOf(Path.of(required(options, "--workspace")));
+            if (options.containsKey("--json")) {
+                out.println(Json.write(ProtocolResult.refusedBeforeLoading(root, refused.reason())));
+            } else {
+                print(out, refused.reason());
+            }
+            return REFUSED;
+        }
+        acceptOtherSpellings(command, options);
         Workspace workspace = Workspace.load(Path.of(required(options, "--workspace")));
         String file = workspace.relativeFile(required(options, "--file"));
         String text = workspace.sources().get(file);
@@ -173,7 +219,8 @@ public final class Main {
             case "rename" -> {
                 int cursor = offset(text, required(options, "--at"));
                 String newName = required(options, "--new-name");
-                outcome = Rename.run(workspace.sources(), file, cursor, newName);
+                outcome = Rename.run(
+                        workspace.sources(), file, cursor, newName, options.containsKey("--allow-dynamic-access"));
             }
             case "extract-iife" -> {
                 String[] range = required(options, "--range").split("-", 2);
@@ -212,7 +259,7 @@ public final class Main {
                 if (range.length != 2) {
                     throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
                 }
-                String name = required(options, "--name");
+                String name = required(options, "--new-name");
                 outcome = ExtractConstant.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
             }
@@ -229,7 +276,7 @@ public final class Main {
                 if (range.length != 2) {
                     throw new UsageException("--range must be LINE:COLUMN-LINE:COLUMN");
                 }
-                String name = required(options, "--name");
+                String name = required(options, "--new-name");
                 outcome = ExtractVariable.run(
                         workspace.sources(), file, offset(text, range[0]), offset(text, range[1]), name);
             }
@@ -289,11 +336,7 @@ public final class Main {
         }
         if (outcome instanceof Outcome.Refused refused) {
             if (!options.containsKey("--json")) {
-                out.println("Refused (" + refused.reason().code() + "): "
-                        + refused.reason().message());
-                if (refused.reason().suggestion() != null) {
-                    out.println("Suggestion: " + refused.reason().suggestion());
-                }
+                print(out, refused.reason());
             }
             return REFUSED;
         }
@@ -315,6 +358,41 @@ public final class Main {
             }
         }
         return SUCCESS;
+    }
+
+    private static void print(PrintStream out, Refusal reason) {
+        out.println("Refused (" + reason.code() + "): " + reason.message());
+        if (reason.suggestion() != null) {
+            out.println("Suggestion: " + reason.suggestion());
+        }
+    }
+
+    /** Puts the spellings of options that the tool takes into the one that the rest of the code reads. */
+    private static void acceptOtherSpellings(String command, Map<String, String> options) throws UsageException {
+        for (String unsupported : List.of("--also", "--also-selection-pattern", "--keep-selection-pattern")) {
+            if (options.containsKey(unsupported)) {
+                throw new UsageException(unsupported + " is not supported yet");
+            }
+        }
+        if (options.containsKey("--allow-dynamic-access") && !"rename".equals(command)) {
+            throw new UsageException("Only rename takes --allow-dynamic-access");
+        }
+        if ("extract-variable".equals(command) && options.containsKey("--name")) {
+            options.putIfAbsent("--new-name", options.get("--name"));
+        }
+        boolean givesMethodToKeep = options.containsKey("--keep-at") || options.containsKey("--keep-file");
+        if ("replace-duplicate-method".equals(command) && givesMethodToKeep) {
+            if (options.containsKey("--duplicate-at") || options.containsKey("--duplicate-file")) {
+                throw new UsageException("Give the method to keep with --keep-at, or the duplicate with "
+                        + "--duplicate-at, not both");
+            }
+            String keepAt = required(options, "--keep-at");
+            String duplicateFile = required(options, "--file");
+            options.put("--duplicate-at", required(options, "--at"));
+            options.put("--duplicate-file", duplicateFile);
+            options.put("--at", keepAt);
+            options.put("--file", options.getOrDefault("--keep-file", duplicateFile));
+        }
     }
 
     static String issueDraft(String version, String operatingSystem, String runtime) {

@@ -70,7 +70,9 @@ The tool has these refactorings:
 | Move to Module | N/A: Java has no modules of functions; use Move Static Member |
 | Extract Generator | N/A: Java has no generator functions |
 
-✅ available · 🚧 in development · 🟡 prototype: may change behavior of your program · ❌ not yet · N/A does not apply to Java
+✅ available · 🚧 in development · 🟡 experimental: may change behavior of your program · ❌ not yet · N/A does not apply to Java
+
+Every refactoring is experimental, so each command needs `--experimental`.
 
 ### Rename
 
@@ -562,7 +564,7 @@ Download the jar from the [releases page](https://github.com/RiktigRefactor/Rikt
 It does not read Maven or Gradle builds yet, so code that depends on libraries is refused.
 
 ```shell
-riktig-java rename --workspace . --file src/main/java/shop/Order.java --at 12:17 --new-name total
+riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17 --new-name total
 ```
 
 `riktig-java install` prints instructions for your AI agent to install a `riktig-java` skill, so it knows to use the tool; give them to your agent.

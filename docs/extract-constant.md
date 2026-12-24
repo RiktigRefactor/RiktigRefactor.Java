@@ -12,7 +12,7 @@ static final int PRICE = 25;
 int total = qty * PRICE;
 ```
 
-Select exactly one literal, and pass the new name with `--name`.
+Select exactly one literal, and pass the new name with `--new-name`.
 A negative number written as `-5` is one literal, so select it with the minus sign.
 Only the selected literal is replaced; the same value written elsewhere is left alone, because additional occurrences are not supported yet.
 A string constant is declared with the type `java.lang.String`.

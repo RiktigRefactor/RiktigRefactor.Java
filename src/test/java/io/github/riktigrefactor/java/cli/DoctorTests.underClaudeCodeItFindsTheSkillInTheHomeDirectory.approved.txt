@@ -6,23 +6,24 @@ Tool: riktig-java 0.0.0
 Newer version: skipped - not checked, because this is a build from source
 Workspace: skipped - no --workspace given
 Refactorings:
-  rename
-  extract-iife
-  move-static-member
-  convert-to-instance-method
-  make-method-static
-  extract-constant
-  remove-unused-import
-  return-from-each-branch
-  extract-variable
-  inline-variable
-  remove-dead-assignment
-  introduce-guard-clause
-  unroll-loop
-  replace-parameter-with-value
-  replace-duplicate-method
-  inline-function
-  extract-object-from-arguments
+  rename (experimental: needs --experimental)
+  extract-iife (experimental: needs --experimental)
+  extract-method (experimental: needs --experimental)
+  move-static-member (experimental: needs --experimental)
+  convert-to-instance-method (experimental: needs --experimental)
+  make-method-static (experimental: needs --experimental)
+  extract-constant (experimental: needs --experimental)
+  remove-unused-import (experimental: needs --experimental)
+  return-from-each-branch (experimental: needs --experimental)
+  extract-variable (experimental: needs --experimental)
+  inline-variable (experimental: needs --experimental)
+  remove-dead-assignment (experimental: needs --experimental)
+  introduce-guard-clause (experimental: needs --experimental)
+  unroll-loop (experimental: needs --experimental)
+  replace-parameter-with-value (experimental: needs --experimental)
+  replace-duplicate-method (experimental: needs --experimental)
+  inline-function (experimental: needs --experimental)
+  extract-object-from-arguments (experimental: needs --experimental)
 Git: skipped - no --workspace given
 Skill: found
   ROOT/home/.claude/skills/riktig-java/SKILL.md

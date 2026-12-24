@@ -51,9 +51,9 @@ final class CommitMessages {
                 yield "Rename `" + oldName + "` -> `" + qualifier + options.get("--new-name") + "`";
             }
             case "extract-constant" ->
-                "Extract Constant `" + names.enclosingType(file, beforeSelection()) + "." + options.get("--name") + "`";
+                "Extract Constant `" + names.enclosingType(file, beforeSelection()) + "." + options.get("--new-name") + "`";
             case "extract-variable" ->
-                "Extract Variable `" + options.get("--name") + "` in `" + names.enclosingMember(file, beforeSelection())
+                "Extract Variable `" + options.get("--new-name") + "` in `" + names.enclosingMember(file, beforeSelection())
                         + "`";
             case "extract-iife" -> "Extract IIFE in `" + names.enclosingMember(file, beforeSelection()) + "`";
             case "extract-method" ->
@@ -99,7 +99,7 @@ final class CommitMessages {
         return switch (command) {
             case "rename" -> position() + " " + nameAtCursor() + " -> " + options.get("--new-name");
             case "extract-method" -> options.get("--range") + " " + options.get("--new-name");
-            case "extract-constant", "extract-variable" -> options.get("--range") + " " + options.get("--name");
+            case "extract-constant", "extract-variable" -> options.get("--range") + " " + options.get("--new-name");
             case "extract-iife" -> options.get("--range");
             case "make-method-static" -> position();
             case "move-static-member" -> position() + " -> " + options.get("--target");

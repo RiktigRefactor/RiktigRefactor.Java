@@ -22,7 +22,8 @@ It refuses, for example, when:
 - the statement is a declaration and the variable is assigned elsewhere;
 - the value is a method call, object creation, increment, a boxed value that is unboxed (which throws when it is `null`), or anything else that may have an effect or throw;
 - the statement is not directly in a block or `case` group, such as the body of an `if` without braces;
-- the statement contains a comment, which would be deleted.
 
 It does not remove assignments that are dead only because a later assignment overwrites them, and it does not remove the variable's other assignments; run it once per statement.
 After deleting, the tool compiles the result and checks that every name binds as before.
+
+A comment that the change would delete is dropped, with the warning `comment-lost`.

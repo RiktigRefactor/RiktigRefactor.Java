@@ -176,7 +176,7 @@ class CommitMessageTests {
                 "extract-constant",
                 "--range",
                 range("Order.java", "price * |4|;"),
-                "--name",
+                "--new-name",
                 "FACTOR");
     }
 
@@ -190,7 +190,7 @@ class CommitMessageTests {
                 "extract-variable",
                 "--range",
                 range("Order.java", "= |price * 4|;"),
-                "--name",
+                "--new-name",
                 "x");
     }
 
@@ -584,7 +584,7 @@ class CommitMessageTests {
     }
 
     private Result run(String file, String command, String... options) {
-        List<String> args = new ArrayList<>(List.of(command, "--workspace", workspace.toString(), "--file", file));
+        List<String> args = new ArrayList<>(List.of(command, "--experimental", "--workspace", workspace.toString(), "--file", file));
         args.addAll(List.of(options));
         var out = new ByteArrayOutputStream();
         var printed = new PrintStream(out, true, StandardCharsets.UTF_8);

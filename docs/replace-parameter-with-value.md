@@ -34,8 +34,9 @@ It refuses, for example, when:
 - the calls pass different literals, or the same text with different types;
 - the new signature would collide with an existing method, or the new local with an existing name;
 - the new signature would override, or be overridden by, another method, such as `toString(int)` becoming `toString()`;
-- a comment next to the parameter or an argument would be deleted.
 
 Not supported: constants, `static final` fields or other constant expressions as arguments, parameters of constructors, lambdas, and interface or abstract methods.
 
 After editing, the tool compiles the result and checks that every name binds as before.
+
+A comment that the change would delete is dropped, with the warning `comment-lost`.
