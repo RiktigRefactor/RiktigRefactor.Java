@@ -1,6 +1,6 @@
-# Extract variable
+# Extract Variable
 
-Extract variable assigns a selected expression to a new local variable, declared in a statement inserted immediately before the statement that contains the expression, and uses the variable in the expression's place:
+Extract Variable assigns a selected expression to a new local variable, declared in a statement inserted immediately before the statement that contains the expression, and uses the variable in the expression's place:
 
 ```java
 // Before

@@ -39,7 +39,7 @@ public final class RemoveDeadAssignment {
         return run(sources, file, cursor, false);
     }
 
-    /** The deliberately naive Remove dead assignment: deletes the statement with no checks. */
+    /** The deliberately naive Remove Dead Assignment: deletes the statement with no checks. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor) {
         return run(sources, file, cursor, true);
     }
@@ -53,23 +53,8 @@ public final class RemoveDeadAssignment {
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
         String text = sources.get(file);
         Support support = new Support(compilation);
-        TreePath[] found = new TreePath[1];
-        new TreePathScanner<Void, Void>() {
-            @Override
-            public Void scan(Tree tree, Void unused) {
-                if (tree == null) {
-                    return null;
-                }
-                if (tree instanceof StatementTree
-                        && (tree instanceof ExpressionStatementTree || tree instanceof VariableTree)
-                        && compilation.start(unit, tree) <= cursor
-                        && cursor <= compilation.end(unit, tree)) {
-                    found[0] = new TreePath(getCurrentPath(), tree);
-                }
-                return super.scan(tree, unused);
-            }
-        }.scan(new TreePath(unit), null);
-        if (found[0] == null) {
+        TreePath statement = statementAt(compilation, unit, cursor);
+        if (statement == null) {
             return Outcome.refuse(
                     RefusalCodes.INVALID_SELECTION,
                     "The cursor is not on an assignment statement.",
@@ -77,7 +62,6 @@ public final class RemoveDeadAssignment {
                     cursor,
                     cursor);
         }
-        TreePath statement = found[0];
         VariableElement variable;
         TreePath value;
         boolean isDeclaration = statement.getLeaf() instanceof VariableTree;
@@ -217,5 +201,26 @@ public final class RemoveDeadAssignment {
     private static boolean primitiveOrString(Compilation compilation, TreePath path) {
         var type = compilation.trees.getTypeMirror(path);
         return type != null && (type.getKind().isPrimitive() || "java.lang.String".equals(type.toString()));
+    }
+
+    /** The innermost expression statement or variable declaration that holds the cursor, or null. */
+    public static TreePath statementAt(Compilation compilation, CompilationUnitTree unit, int cursor) {
+        TreePath[] found = new TreePath[1];
+        new TreePathScanner<Void, Void>() {
+            @Override
+            public Void scan(Tree tree, Void unused) {
+                if (tree == null) {
+                    return null;
+                }
+                if (tree instanceof StatementTree
+                        && (tree instanceof ExpressionStatementTree || tree instanceof VariableTree)
+                        && compilation.start(unit, tree) <= cursor
+                        && cursor <= compilation.end(unit, tree)) {
+                    found[0] = new TreePath(getCurrentPath(), tree);
+                }
+                return super.scan(tree, unused);
+            }
+        }.scan(new TreePath(unit), null);
+        return found[0];
     }
 }

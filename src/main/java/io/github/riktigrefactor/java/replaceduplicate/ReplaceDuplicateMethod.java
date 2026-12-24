@@ -341,7 +341,7 @@ public final class ReplaceDuplicateMethod {
         return unsupported[0] ? null : out.toString();
     }
 
-    private static ExecutableElement methodAt(Compilation compilation, String file, int cursor) {
+    public static ExecutableElement methodAt(Compilation compilation, String file, int cursor) {
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
         if (unit == null) {
             return null;

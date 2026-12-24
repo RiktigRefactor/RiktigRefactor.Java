@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §14.20.2 Execution of try-finally and try-catch-finally"
+  ],
+  "notes": "The finally block moves with its try statement, so it still runs after the returned value is taken.",
+  "naiveShouldFail": true
+}

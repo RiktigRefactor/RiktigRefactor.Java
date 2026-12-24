@@ -118,7 +118,7 @@ public final class ConvertToInstanceMethod {
                     file,
                     at,
                     at,
-                    "Use Make method static first.");
+                    "Use Make Method Static first.");
         }
         receiverIndex = -1;
         for (int i = 0; i < method.getParameters().size(); i++) {

@@ -105,7 +105,7 @@ public final class MoveStaticMember {
                     cursorFile,
                     cursor,
                     cursor,
-                    "Use Make method static first.");
+                    "Use Make Method Static first.");
         }
         source = (TypeElement) member.getEnclosingElement();
         target = compilation.elements.getTypeElement(targetName);

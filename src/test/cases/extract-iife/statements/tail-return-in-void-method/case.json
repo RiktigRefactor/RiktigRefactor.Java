@@ -1,0 +1,7 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.17 The return Statement"
+  ],
+  "notes": "A bare return in a void method leaves the new function, and nothing follows its call."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §11.2 Compile-Time Checking of Exceptions"
+  ],
+  "notes": "Every path returns or throws.",
+  "naiveShouldFail": true
+}

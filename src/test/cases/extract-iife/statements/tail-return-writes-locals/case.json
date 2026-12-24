@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "spec": [
+    "Java §14.17 The return Statement"
+  ],
+  "notes": "The tail writes two locals that nothing reads after it, so they are not passed back.",
+  "naiveShouldFail": true
+}

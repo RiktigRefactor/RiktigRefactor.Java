@@ -18,6 +18,31 @@ It is [Extract Non-capturing Lambda / IIFE](extract-iife.md) with a name and a n
 Every local the selection uses is passed in as a parameter with the local's own name, in the order the selection first uses them.
 A local the statements assign is returned and assigned back; several are returned in a `private record` named after the method (`SubtotalResult`), declared after it.
 
+A selection that is the tail of its method, constructor or lambda may contain `return`, as [in Extract IIFE](extract-iife.md#a-selection-that-returns).
+The call is then `return total(price, qty);`, or `total(price, qty);` where the function returns no value, and the new method returns what the function returns:
+
+```java
+// Before
+static int sign(int x) {
+    if (x > 0) {
+        return 1;
+    }
+    return -1;
+}
+
+// After
+static int sign(int x) {
+    return signOf(x);
+}
+
+private static int signOf(int x) {
+    if (x > 0) {
+        return 1;
+    }
+    return -1;
+}
+```
+
 The method is declared after the enclosing method, in the innermost class that contains the selection.
 It is `private static`, or a `private` instance method when the selection uses `this`, `super`, an instance member (also one of an enclosing instance), or creates an inner class.
 A selection in an instance method that declares an anonymous or local class becomes an instance method too, so the class keeps its enclosing instance.
@@ -35,9 +60,9 @@ It refuses, for example, when:
 - a type of the new method's signature has a type annotation (`List<@NonNull String>`), because an annotation processor could act on it there;
 - the selection assigns a `final` field, uses a class declared in the enclosing method, or uses `Outer.this`;
 - the selection uses a local that is a constant variable (`final String s = "a";`), which a parameter would not be;
-- anything Extract Non-capturing Lambda / IIFE refuses for the selection itself: `return`, a `break` or `continue` that leaves it, a declaration used after it, an assignment inside a `try` that is read afterwards, a constant expression, a type that can't be written.
+- anything Extract Non-capturing Lambda / IIFE refuses for the selection itself: a `return` that does not end the function, a `break` or `continue` that leaves it, a declaration used after it, an assignment inside a `try` that is read afterwards, a constant expression, a type that can't be written.
 
 It warns (`name-in-string`) when a string literal in the workspace spells the new name, because reflection could look the method up by it.
 
-After the change, the tool compiles the result and checks that every name binds as before, that the call reaches the new method, that the new name is written nowhere else, and that the types in the new method's signature are the types the selection had.
+After the change, the tool compiles the result and checks that every name binds as before, that the call reaches the new method, that the new name is written nowhere else, and that the types in the new method's signature are the types the selection had, or, for its return type after a `return`, the function's.
 See [hazards.md](hazards.md) for its answer to each hazard of the specification.

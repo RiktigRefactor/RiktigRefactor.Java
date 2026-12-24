@@ -29,6 +29,7 @@ import io.github.riktigrefactor.java.analysis.Verification;
 import io.github.riktigrefactor.java.extraction.Captures;
 import io.github.riktigrefactor.java.extraction.Selection;
 import io.github.riktigrefactor.java.extraction.SelectionPreconditions;
+import io.github.riktigrefactor.java.extraction.TailReturn;
 import io.github.riktigrefactor.java.extraction.TypeVariables;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -606,7 +607,9 @@ public final class ExtractMethod {
     /** A {@link Written}, or the {@link Outcome} that refuses. */
     private Object write(boolean instanceMethod, boolean naive, Function<TypeMirror, String> typeText) {
         List<VariableElement> inputs = new ArrayList<>(captures.outerLocals.keySet());
-        List<VariableElement> writtenLocals = new ArrayList<>(captures.written);
+        TailReturn tailReturn = naive ? null : TailReturn.of(compilation, selection);
+        // Nothing runs after a tail that returns, so no local it writes has to come back.
+        List<VariableElement> writtenLocals = tailReturn == null ? new ArrayList<>(captures.written) : List.of();
         Bindings originalKeys = Bindings.of(compilation, Map.of());
         Map<String, String> expectedElementByOriginalKey = new LinkedHashMap<>();
         List<TypeMirror> signatureTypes = new ArrayList<>();
@@ -636,6 +639,14 @@ public final class ExtractMethod {
                 return refuse(
                         RefusalCodes.TYPE_NOT_NAMEABLE,
                         "The expression's type (" + returnType
+                                + ") can't be written as the return type of a method of the class.");
+            }
+        } else if (tailReturn != null) {
+            returnType = tailReturn.returnType();
+            if (tailReturn.returnsAValue() && !isWritableInAMemberSignature(returnType)) {
+                return refuse(
+                        RefusalCodes.TYPE_NOT_NAMEABLE,
+                        "The enclosing function's return type (" + returnType
                                 + ") can't be written as the return type of a method of the class.");
             }
         } else if (writtenLocals.isEmpty()) {
@@ -799,7 +810,10 @@ public final class ExtractMethod {
             callOffsetInReplacement = 0;
             replacement.append(call);
         } else if (writtenLocals.isEmpty()) {
-            callOffsetInReplacement = 0;
+            if (tailReturn != null && tailReturn.returnsAValue()) {
+                replacement.append("return ");
+            }
+            callOffsetInReplacement = replacement.length();
             replacement.append(call).append(';');
         } else if (writtenLocals.size() == 1) {
             replacement.append(writtenLocals.getFirst().getSimpleName()).append(" = ");
@@ -846,7 +860,7 @@ public final class ExtractMethod {
                 insertAt + shiftOfTheReplacement + prefix.length(),
                 declaration.coreLength(),
                 new ResultCheck.Intended(
-                        inputs, exceptions, ownTypeVariables, resultRecord == null ? null : writtenLocals));
+                        inputs, returnType, exceptions, ownTypeVariables, resultRecord == null ? null : writtenLocals));
     }
 
     private String freshVariableName(String base) {

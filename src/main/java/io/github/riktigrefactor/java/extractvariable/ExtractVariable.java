@@ -39,7 +39,7 @@ public final class ExtractVariable {
         return run(sources, file, start, end, name, false);
     }
 
-    /** The deliberately naive Extract variable: no precondition checks and no verification. */
+    /** The deliberately naive Extract Variable: no precondition checks and no verification. */
     public static Outcome runNaive(Map<String, String> sources, String file, int start, int end, String name) {
         return run(sources, file, start, end, name, true);
     }

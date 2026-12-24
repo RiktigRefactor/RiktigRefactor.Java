@@ -1,6 +1,6 @@
-# Extract object from arguments
+# Extract Object from Arguments
 
-Extract object from arguments groups some parameters of a method into a new nested record.
+Extract Object from Arguments groups some parameters of a method into a new nested record.
 The cursor is on the method's name, and the options name the parameters to group, the record type, and the new parameter.
 
 ```java

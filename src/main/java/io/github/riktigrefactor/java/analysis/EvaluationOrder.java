@@ -34,7 +34,7 @@ import javax.lang.model.element.ElementKind;
 
 /**
  * Decides whether an expression can be evaluated in a new statement placed just before the statement that contains it
- * (principles.md, Evaluation order): it must be evaluated exactly once whenever that statement runs, and everything the
+ * (correctness-and-refusal-principles.md, Evaluation order): it must be evaluated exactly once whenever that statement runs, and everything the
  * statement evaluates before it must be unable to see the difference.
  */
 public final class EvaluationOrder {

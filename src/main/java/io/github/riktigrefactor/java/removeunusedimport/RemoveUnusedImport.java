@@ -26,7 +26,7 @@ public final class RemoveUnusedImport {
         return run(sources, file, cursor, false);
     }
 
-    /** The deliberately naive Remove unused import: deletes the declaration with no checks. */
+    /** The deliberately naive Remove Unused Import: deletes the declaration with no checks. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor) {
         return run(sources, file, cursor, true);
     }

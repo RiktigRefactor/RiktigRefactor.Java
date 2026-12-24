@@ -52,7 +52,7 @@ public final class InlineFunction {
         return run(sources, file, cursor, false);
     }
 
-    /** The deliberately naive Inline function: no checks of names, evaluation order or types. */
+    /** The deliberately naive Inline Function: no checks of names, evaluation order or types. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor) {
         return run(sources, file, cursor, true);
     }

@@ -49,7 +49,7 @@ public final class UnrollLoop {
         return run(sources, file, cursor, false);
     }
 
-    /** The deliberately naive Unroll loop: copies the body without a block, so declarations are repeated. */
+    /** The deliberately naive Unroll Loop: copies the body without a block, so declarations are repeated. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor) {
         return run(sources, file, cursor, true);
     }

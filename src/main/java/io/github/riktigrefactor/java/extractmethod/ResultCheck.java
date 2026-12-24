@@ -59,9 +59,13 @@ final class ResultCheck {
         this.resultUnit = result.unitsByFile.get(file);
     }
 
-    /** What the new declarations were written to be; {@code resultRecordComponents} is null when there is no record. */
+    /**
+     * What the new declarations were written to be; {@code returnType} is null when the method returns the new record,
+     * and {@code resultRecordComponents} is null when there is no record.
+     */
     record Intended(
             List<VariableElement> inputs,
+            TypeMirror returnType,
             List<TypeMirror> exceptions,
             List<TypeVariable> ownTypeVariables,
             List<VariableElement> resultRecordComponents) {
@@ -121,6 +125,10 @@ final class ResultCheck {
                 return "The parameter '" + inputs.get(i).getSimpleName() + "' has the type " + after + " instead of "
                         + before + ".";
             }
+        }
+        if (intended.returnType() != null
+                && !identity(original, intended.returnType()).equals(identity(result, method.getReturnType()))) {
+            return "The new method returns " + method.getReturnType() + " instead of " + intended.returnType() + ".";
         }
         String problem = problemWithOtherTypes(method, intended);
         if (problem != null) {

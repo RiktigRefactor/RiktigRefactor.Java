@@ -74,15 +74,22 @@ public final class SelectionPreconditions {
 
     /** The refusal for the first precondition that does not hold, or null when all hold. */
     public Outcome refusal(Captures captures) {
+        TailReturn tailReturn = TailReturn.of(compilation, selection);
         Outcome refusal = selection.isExpression() ? checkExpression() : null;
         if (refusal == null) {
-            refusal = checkControlFlow();
+            refusal = checkControlFlow(tailReturn != null);
         }
         if (refusal == null) {
             refusal = checkDeclarationsEscape();
         }
         if (refusal != null) {
             return refusal;
+        }
+        if (tailReturn != null && tailReturn.returnType() == null) {
+            return refuse(
+                    RefusalCodes.TYPE_NOT_NAMEABLE,
+                    "What the enclosing lambda returns can't be written as the return type of " + wording.theFunction()
+                            + ".");
         }
         if (captures.refusalCode != null) {
             return refuse(captures.refusalCode, captures.refusalMessage);
@@ -254,8 +261,11 @@ public final class SelectionPreconditions {
         };
     }
 
-    /** Refuses return, and break, continue or yield whose target is outside the selection. */
-    private Outcome checkControlFlow() {
+    /**
+     * Refuses break, continue or yield whose target is outside the selection, and return unless the selection ends the
+     * function's body.
+     */
+    private Outcome checkControlFlow(boolean endsTheFunction) {
         for (TreePath root : selection.roots()) {
             if (root.getLeaf() instanceof ClassTree) {
                 // A local class declaration: jumps in its methods stay in them.
@@ -321,11 +331,14 @@ public final class SelectionPreconditions {
 
                 @Override
                 public Void visitReturn(ReturnTree tree, Void unused) {
+                    if (endsTheFunction) {
+                        return super.visitReturn(tree, unused);
+                    }
                     refusal[0] = refuse(
                             RefusalCodes.NON_LOCAL_CONTROL_FLOW,
                             "The selection contains `return`, which would return from " + wording.theFunction()
-                                    + " instead of the method.",
-                            "Shrink the selection to exclude the return statement.");
+                                    + " instead of the enclosing function, and the selection does not end that function's body.",
+                            "Extend the selection to the last statement of the function, or exclude the return statement.");
                     return null;
                 }
 

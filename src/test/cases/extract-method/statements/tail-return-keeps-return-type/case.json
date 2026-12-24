@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §15.25 Conditional Operator ? :"
+  ],
+  "notes": "The new function returns Object, as the method does; a type taken from the returned expressions would turn the char into an int.",
+  "naiveShouldFail": true
+}

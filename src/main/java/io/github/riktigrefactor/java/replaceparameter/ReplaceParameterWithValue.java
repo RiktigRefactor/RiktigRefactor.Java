@@ -230,7 +230,7 @@ public final class ReplaceParameterWithValue {
                 .substring((int) compilation.start(unit, argument), (int) compilation.end(unit, argument));
     }
 
-    private static VariableElement parameterAt(Compilation compilation, CompilationUnitTree unit, int cursor) {
+    public static VariableElement parameterAt(Compilation compilation, CompilationUnitTree unit, int cursor) {
         VariableElement[] found = new VariableElement[1];
         String text = compilation.sources.get(compilation.fileOfUnit.get(unit));
         new TreePathScanner<Void, Void>() {

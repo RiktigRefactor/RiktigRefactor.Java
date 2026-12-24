@@ -1,6 +1,6 @@
-# Replace duplicate method
+# Replace Duplicate Method
 
-Replace duplicate method points every reference to a duplicate method at an identical method of the same class, and deletes the duplicate.
+Replace Duplicate Method points every reference to a duplicate method at an identical method of the same class, and deletes the duplicate.
 The cursor is on the method to keep, and `duplicateAt` (`--duplicate-at`) is a position inside the method to delete.
 The duplicate is in the same file unless `duplicateFile` (`--duplicate-file`) says otherwise; both methods must be in the same class.
 

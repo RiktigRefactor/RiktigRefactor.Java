@@ -1,0 +1,10 @@
+{
+  "options": {},
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "Java §14.17 The return Statement",
+    "Java §15.12.2.5 Choosing the Most Specific Method"
+  ],
+  "notes": "The returned lambda ruled out one overload; a call of the new function does not.",
+  "naiveShouldFail": true
+}
