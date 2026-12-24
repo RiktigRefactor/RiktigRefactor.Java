@@ -182,6 +182,17 @@ A workspace is, for now, a directory whose `.java` files are compiled together a
 The specification's workspace for Java is a Maven or Gradle build, whose dependencies would be on the class path; reading those builds is not implemented yet.
 A workspace that does not compile is refused, because the meaning of its names can't be known.
 
+These files are not read:
+
+- Files below a directory whose name starts with a dot.
+- Files below `node_modules`, and below `build`, `out` or `target`, where builds write.
+  Such a directory is read when it is a package that its files declare, is below `src` (not for `node_modules`), or holds a `pom.xml`, `build.gradle` or `build.gradle.kts`.
+
+A linked directory is not followed: when it leads to `.java` files that the workspace does not hold, the tool stops with an error.
+So it does for a `.java` file that is not UTF-8.
+
+A move that would make main code use test code, or code of one source directory use another that it does not use yet, is refused (`inaccessible`), because a build compiles these apart.
+
 See [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md) for what is out of scope, such as reflection, serialization by name, and updating comments and strings.
 Unicode escapes (`\uXXXX`) are supported in literals and comments.
 A workspace with an escape anywhere else, or with one for a quote, a backslash, `*`, `/` or a line break, is refused.

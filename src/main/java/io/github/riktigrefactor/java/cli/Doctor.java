@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.cli;
 
+import io.github.riktigrefactor.java.InputException;
 import io.github.riktigrefactor.java.Refactoring;
 import io.github.riktigrefactor.java.Workspace;
 import io.github.riktigrefactor.java.protocol.Json;
@@ -105,14 +106,18 @@ final class Doctor {
             message = "this Java runtime has no compiler (jdk.compiler); run the tool on a JDK, not a JRE";
         } else {
             Path root = path;
+            String problem;
             try {
                 Workspace workspace = Workspace.load(path);
                 javaFiles = workspace.sources().size();
                 root = workspace.root();
+                problem = javaFiles == 0 ? "no .java files in " + path : null;
             } catch (IOException e) {
-                javaFiles = -1;
+                problem = "could not read " + path;
+            } catch (InputException e) {
+                problem = e.getMessage().replaceFirst("\\.$", "");
             }
-            if (javaFiles > 0) {
+            if (problem == null) {
                 status = "loaded";
                 message = "loaded " + javaFiles + " .java file" + (javaFiles == 1 ? "" : "s") + " from "
                         + root
@@ -120,8 +125,7 @@ final class Doctor {
                         + "; no Maven or Gradle build is read";
             } else {
                 status = "does-not-load";
-                message = (javaFiles < 0 ? "could not read " : "no .java files in ") + path
-                        + ". A refactoring would exit with an error (2); it has no refusal code.";
+                message = problem + ". A refactoring would exit with an error (2); it has no refusal code.";
             }
         }
         text.add("Workspace: " + status + " - " + message);
