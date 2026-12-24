@@ -1,0 +1,448 @@
+package io.github.riktigrefactor.java.build;
+
+import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.agent.CompilerAgent;
+import io.github.riktigrefactor.java.protocol.Json;
+import io.github.riktigrefactor.java.protocol.JsonReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.jar.Attributes;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
+import java.util.zip.ZipEntry;
+
+/**
+ * A run of the project's own Maven or Gradle build, in a copy of the project, with every use of the compiler recorded.
+ *
+ * <p>A run is kept outside the workspace, and used again only when nothing that it depended on has changed.
+ */
+final class ProjectBuild {
+    /** The variable that names another directory to keep builds in. */
+    static final String CACHE_VARIABLE = "RIKTIG_CACHE_DIR";
+
+    private static final String MANIFEST = "manifest.json";
+    private static final int KEPT_BUILDS = 3;
+    private static final int MINUTES_FOR_A_BUILD = 60;
+    private static final List<String> AGENT_CLASSES = List.of(
+            "CompilerAgent", "CompilerAgent$Transformer", "MethodHook", "Recorder", "ArgumentFiles", "CompilerAgent$1");
+
+    /** Variables that differ between terminals, and that no build should read. */
+    private static final Set<String> VOLATILE_VARIABLES = Set.of(
+            "PWD",
+            "OLDPWD",
+            "SHLVL",
+            "_",
+            "COLUMNS",
+            "LINES",
+            "WINDOWID",
+            "TERM",
+            "COLORTERM",
+            "TERM_PROGRAM",
+            "TERM_PROGRAM_VERSION",
+            "TERM_SESSION_ID",
+            "TMUX",
+            "TMUX_PANE",
+            "STY",
+            "SSH_CLIENT",
+            "SSH_CONNECTION",
+            "SSH_TTY",
+            "SSH_AUTH_SOCK",
+            "WT_SESSION",
+            "WT_PROFILE_ID",
+            "SESSIONNAME",
+            "PROMPT",
+            "PS1");
+
+    private final BuildTool tool;
+    private final Path root;
+    /** The directory that is copied: the workspace, or one around it that its build can use. */
+    final Path top;
+    /** Where this build and its results are. */
+    final Path entry;
+
+    final List<Recording> recordings;
+    /** The .java files that the build started with, relative to the top; it wrote any others. */
+    final Set<Path> givenFiles;
+
+    private ProjectBuild(
+            BuildTool tool, Path root, Path top, Path entry, List<Recording> recordings, Set<Path> givenFiles) {
+        this.tool = tool;
+        this.root = root;
+        this.top = top;
+        this.entry = entry;
+        this.recordings = recordings;
+        this.givenFiles = givenFiles;
+    }
+
+    /** The copy of the top directory. It has the same name, which Gradle gives to a project without one. */
+    Path copy() {
+        return copyIn(entry, top);
+    }
+
+    private static Path copyIn(Path entry, Path top) {
+        Path name = top.getFileName();
+        return entry.resolve("copy").resolve(name == null ? "root" : name.toString());
+    }
+
+    BuildTool tool() {
+        return tool;
+    }
+
+    /** The build of a workspace, run now unless an earlier run is certainly still right. */
+    static ProjectBuild of(BuildTool tool, Path root) throws IOException, BuildProblem {
+        Path top = topOf(root);
+        ProjectFiles files = ProjectFiles.in(top);
+        Path places = cacheDirectory().resolve("builds").resolve(hash(List.of(root.toString(), tool.name())));
+        Files.createDirectories(places);
+        // Build tools can resolve links and the short names of Windows, and their paths have to start the same.
+        places = places.toRealPath();
+        String key = key(files);
+        try (FileChannel lockFile =
+                        FileChannel.open(places.resolve("lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                var _ = lockFile.lock()) {
+            for (Path entry : entries(places)) {
+                ProjectBuild build = read(tool, root, top, entry, key, files);
+                if (build != null) {
+                    return build;
+                }
+            }
+            ProjectBuild build = run(tool, root, top, places, key, files);
+            List<Path> entries = entries(places);
+            entries.subList(Math.min(KEPT_BUILDS, entries.size()), entries.size())
+                    .forEach(ProjectFiles::deleteRecursively);
+            return build;
+        }
+    }
+
+    /** The latest first. */
+    private static List<Path> entries(Path places) throws IOException {
+        try (var files = Files.list(places)) {
+            return new ArrayList<>(files.filter(Files::isDirectory)
+                    .sorted(Comparator.comparing((Path entry) -> entry.toFile().lastModified())
+                            .reversed())
+                    .toList());
+        }
+    }
+
+    /** A build can use files of its repository that are outside the workspace, such as a parent pom.xml. */
+    private static Path topOf(Path root) {
+        for (Path directory = root; directory != null; directory = directory.getParent()) {
+            if (Files.exists(directory.resolve(".git"))) {
+                return directory;
+            }
+        }
+        Path top = root;
+        while (BuildTool.hasABuildFile(top.getParent())) {
+            top = top.getParent();
+        }
+        return top;
+    }
+
+    private static Path cacheDirectory() {
+        Map<String, String> environment = System.getenv();
+        String chosen = System.getProperty("riktig.cache", environment.get(CACHE_VARIABLE));
+        if (chosen != null && !chosen.isEmpty()) {
+            return Path.of(chosen).toAbsolutePath();
+        }
+        Path home = Path.of(System.getProperty("user.home"));
+        String system = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        Path caches;
+        if (system.startsWith("windows")) {
+            String local = environment.get("LOCALAPPDATA");
+            caches = local == null ? home.resolve("AppData").resolve("Local") : Path.of(local);
+        } else if (system.startsWith("mac")) {
+            caches = home.resolve("Library").resolve("Caches");
+        } else {
+            String cache = environment.get("XDG_CACHE_HOME");
+            caches = cache == null || cache.isEmpty() ? home.resolve(".cache") : Path.of(cache);
+        }
+        return caches.resolve("riktig-java");
+    }
+
+    /** Everything that decides how the build compiles, but for the libraries, whose files {@link #read} checks. */
+    private static String key(ProjectFiles files) throws IOException {
+        List<String> parts = new ArrayList<>();
+        String version = ProjectBuild.class.getPackage().getImplementationVersion();
+        parts.add(version == null ? "unknown" : version);
+        parts.add(HexFormat.of().formatHex(ProjectFiles.digest().digest(agentJar())));
+        parts.add(files.hashOfInputs());
+        new TreeMap<>(System.getenv()).forEach((name, value) -> {
+            if (!VOLATILE_VARIABLES.contains(name.toUpperCase(Locale.ROOT)) && !name.startsWith("CLAUDE")) {
+                parts.add(name + "=" + value);
+            }
+        });
+        parts.add(System.getProperty("java.home"));
+        Path home = Path.of(System.getProperty("user.home"));
+        List<Path> settings = new ArrayList<>(List.of(
+                home.resolve(".m2/settings.xml"),
+                home.resolve(".m2/settings-security.xml"),
+                home.resolve(".m2/toolchains.xml"),
+                home.resolve(".mavenrc"),
+                home.resolve(".gradle/gradle.properties"),
+                home.resolve(".gradle/init.gradle"),
+                home.resolve(".gradle/init.gradle.kts")));
+        String gradleHome = System.getenv("GRADLE_USER_HOME");
+        Path gradle = gradleHome == null ? home.resolve(".gradle") : Path.of(gradleHome);
+        settings.add(gradle.resolve("gradle.properties"));
+        settings.add(gradle.resolve("init.gradle"));
+        settings.add(gradle.resolve("init.gradle.kts"));
+        if (Files.isDirectory(gradle.resolve("init.d"))) {
+            try (var scripts = Files.list(gradle.resolve("init.d"))) {
+                settings.addAll(scripts.sorted().toList());
+            }
+        }
+        for (Path file : settings) {
+            if (Files.isRegularFile(file)) {
+                parts.add(file + "="
+                        + HexFormat.of().formatHex(ProjectFiles.digest().digest(Files.readAllBytes(file))));
+            }
+        }
+        return hash(parts);
+    }
+
+    private static String hash(List<String> parts) {
+        MessageDigest digest = ProjectFiles.digest();
+        parts.forEach(part -> ProjectFiles.add(digest, part.getBytes(StandardCharsets.UTF_8)));
+        return HexFormat.of().formatHex(digest.digest()).substring(0, 24);
+    }
+
+    /** An earlier run, or null when it can't be shown to be still right. */
+    private static ProjectBuild read(BuildTool tool, Path root, Path top, Path entry, String key, ProjectFiles files)
+            throws IOException {
+        Path manifest = entry.resolve(MANIFEST);
+        if (!Files.isRegularFile(manifest)) {
+            return null;
+        }
+        Map<?, ?> written = (Map<?, ?>) JsonReader.read(Files.readString(manifest));
+        if (!key.equals(written.get("key"))) {
+            return null;
+        }
+        Object javaFiles = written.get("javaFiles");
+        if (javaFiles != null && !javaFiles.equals(files.hashOfJavaFiles())) {
+            return null;
+        }
+        for (var library : ((Map<?, ?>) written.get("libraries")).entrySet()) {
+            if (!library.getValue().equals(stamp(Path.of((String) library.getKey())))) {
+                return null;
+            }
+        }
+        return new ProjectBuild(
+                tool, root, top, entry, Recording.readAll(entry.resolve("recordings")), files.javaFiles());
+    }
+
+    private static ProjectBuild run(BuildTool tool, Path root, Path top, Path places, String key, ProjectFiles files)
+            throws IOException, BuildProblem {
+        Path entry = places.resolve(UUID.randomUUID().toString().substring(0, 8));
+        Path copy = copyIn(entry, top);
+        Path directory = copy.resolve(top.relativize(root));
+        Path recordings = entry.resolve("recordings");
+        Path log = entry.resolve("build.log");
+        boolean succeeded = false;
+        Files.createDirectories(entry);
+        try {
+            Files.write(entry.resolve("agent.jar"), agentJar());
+            Files.writeString(entry.resolve(BuildTool.INIT_SCRIPT), BuildTool.INIT_SCRIPT_TEXT);
+            files.copyTo(copy);
+            List<BuildTool.Command> commands = tool.commands(directory, copy, entry);
+            // The one that succeeded last time comes first, so that a build that needs it does not run twice.
+            Path lastSuccess = places.resolve("last-success");
+            if (Files.isRegularFile(lastSuccess)) {
+                String phase = Files.readString(lastSuccess);
+                commands.sort(Comparator.comparing(
+                        command -> !command.words().getLast().equals(phase)));
+            }
+            for (int i = 0; i < commands.size() && !succeeded; i++) {
+                if (i > 0) {
+                    // What a failed build leaves would make the next one compile only a part.
+                    ProjectFiles.deleteRecursively(copy);
+                    ProjectFiles.deleteRecursively(recordings);
+                    files.copyTo(copy);
+                }
+                Files.createDirectories(recordings);
+                succeeded = execute(commands.get(i), entry, recordings, log);
+                if (succeeded) {
+                    Files.writeString(lastSuccess, commands.get(i).words().getLast());
+                }
+            }
+            if (!succeeded) {
+                Path kept = places.resolve("failed-build.log");
+                Files.copy(log, kept, StandardCopyOption.REPLACE_EXISTING);
+                throw new BuildProblem(
+                        RefusalCodes.INPUT_HAS_ERRORS,
+                        "The " + tool.displayName() + " build failed, so the tool can't learn how the code is compiled."
+                                + " It said:\n" + tool.whatWentWrong(linesOf(log)),
+                        "Make the build pass first. Its whole output is in " + kept + ".");
+            }
+            String failure = Recording.failure(recordings);
+            if (failure != null) {
+                throw new BuildProblem(
+                        RefusalCodes.INPUT_HAS_ERRORS,
+                        "The tool could not see what the " + tool.displayName() + " build compiles: " + failure,
+                        null);
+            }
+            ProjectBuild build =
+                    new ProjectBuild(tool, root, top, entry, Recording.readAll(recordings), files.javaFiles());
+            if (build.recordings.isEmpty()) {
+                throw new BuildProblem(
+                        RefusalCodes.INPUT_HAS_ERRORS,
+                        "The " + tool.displayName() + " build compiled no Java code with the JDK's compiler.",
+                        null);
+            }
+            build.checkThatItLeftTheSources(files);
+            build.keep(key, files);
+            return build;
+        } catch (IOException | BuildProblem | RuntimeException e) {
+            ProjectFiles.deleteRecursively(entry);
+            throw e;
+        }
+    }
+
+    private static List<String> linesOf(Path log) throws IOException {
+        return new String(Files.readAllBytes(log), StandardCharsets.UTF_8)
+                .lines()
+                .toList();
+    }
+
+    /** Its input is empty, and its output goes to a file: those of this process can be a protocol's. */
+    private static boolean execute(BuildTool.Command command, Path entry, Path recordings, Path log)
+            throws IOException, BuildProblem {
+        ProcessBuilder builder = new ProcessBuilder(command.words())
+                .directory(command.directory().toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(log.toFile());
+        Map<String, String> environment = builder.environment();
+        String agent = "\"-javaagent:" + entry.resolve("agent.jar") + "=" + recordings + "\"";
+        environment.merge("JAVA_TOOL_OPTIONS", agent, (old, added) -> old + " " + added);
+        environment.put("GIT_OPTIONAL_LOCKS", "0");
+        environment.putIfAbsent("JAVA_HOME", System.getProperty("java.home"));
+        Process process = builder.start();
+        process.getOutputStream().close();
+        try {
+            if (process.waitFor(MINUTES_FOR_A_BUILD, TimeUnit.MINUTES)) {
+                return process.exitValue() == 0;
+            }
+            throw new BuildProblem(
+                    RefusalCodes.INPUT_HAS_ERRORS,
+                    "The build did not end within " + MINUTES_FOR_A_BUILD + " minutes.",
+                    null);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while the build ran", e);
+        } finally {
+            process.descendants().forEach(ProcessHandle::destroyForcibly);
+            process.destroyForcibly();
+        }
+    }
+
+    /** A build can format or complete its own sources; then what it compiles is not what the workspace holds. */
+    private void checkThatItLeftTheSources(ProjectFiles files) throws IOException, BuildProblem {
+        for (Path file : files.javaFiles()) {
+            if (Files.mismatch(top.resolve(file), copy().resolve(file)) >= 0) {
+                throw new BuildProblem(
+                        RefusalCodes.INPUT_HAS_ERRORS,
+                        "The build changes the source file " + file
+                                + " before it compiles it, such as to format it, so what it compiles is not what the"
+                                + " workspace holds.",
+                        "Run the build in the project, and try again.");
+            }
+        }
+    }
+
+    private void keep(String key, ProjectFiles files) throws IOException {
+        Map<String, Object> libraries = new LinkedHashMap<>();
+        boolean dependsOnJavaFiles = false;
+        boolean canMove = files.namesAVersionThatCanMove();
+        try {
+            for (Recording recording : recordings) {
+                CompilerArguments arguments = new CompilerArguments(recording);
+                List<Path> paths = new ArrayList<>(arguments.classPath);
+                paths.addAll(arguments.modulePath);
+                if (arguments.processorPath != null) {
+                    paths.addAll(arguments.processorPath);
+                }
+                paths.add(arguments.javaHome().resolve("release"));
+                for (Path path : new TreeSet<>(paths)) {
+                    if (!path.startsWith(entry)) {
+                        libraries.put(path.toString(), stamp(path));
+                        canMove |= path.toString().contains("SNAPSHOT");
+                    }
+                }
+                // Whatever writes sources or classes may have read the workspace's own code.
+                dependsOnJavaFiles |= Processors.areUsedBy(arguments)
+                        || arguments.files().stream()
+                                .anyMatch(file ->
+                                        !file.startsWith(copy()) || !givenFiles.contains(copy().relativize(file)))
+                        || paths.stream()
+                                .anyMatch(path -> path.startsWith(entry) && ForeignClasses.isAmong(path, this));
+            }
+        } catch (BuildProblem unsupported) {
+            // It is reported when the recordings are used.
+            canMove = true;
+        }
+        if (canMove) {
+            // The next build may choose another version of a library.
+            return;
+        }
+        Map<String, Object> manifest = new LinkedHashMap<>();
+        manifest.put("key", key);
+        manifest.put("javaFiles", dependsOnJavaFiles ? files.hashOfJavaFiles() : null);
+        manifest.put("libraries", libraries);
+        Files.writeString(entry.resolve(MANIFEST), Json.write(manifest));
+    }
+
+    private static String stamp(Path file) {
+        java.io.File path = file.toFile();
+        if (path.isDirectory()) {
+            // The time of a directory tells nothing about the files below it.
+            return "directory " + UUID.randomUUID();
+        }
+        return path.isFile() ? path.length() + " " + path.lastModified() : "missing";
+    }
+
+    /** A jar of the agent alone, which every virtual machine of the build has on its class path. */
+    private static byte[] agentJar() throws IOException {
+        var bytes = new java.io.ByteArrayOutputStream();
+        Manifest manifest = new Manifest();
+        manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        manifest.getMainAttributes().put(new Attributes.Name("Premain-Class"), CompilerAgent.class.getName());
+        // A build can load a compiler apart from its own classes; every class sees those of the boot class path.
+        manifest.getMainAttributes().put(new Attributes.Name("Boot-Class-Path"), "agent.jar");
+        try (var jar = new JarOutputStream(bytes)) {
+            ZipEntry first = new ZipEntry("META-INF/MANIFEST.MF");
+            first.setTime(0);
+            jar.putNextEntry(first);
+            manifest.write(jar);
+            for (String name : AGENT_CLASSES) {
+                try (InputStream in = CompilerAgent.class.getResourceAsStream(name + ".class")) {
+                    if (in != null) {
+                        ZipEntry entry = new ZipEntry(
+                                CompilerAgent.class.getPackageName().replace('.', '/') + "/" + name + ".class");
+                        entry.setTime(0);
+                        jar.putNextEntry(entry);
+                        in.transferTo(jar);
+                    }
+                }
+            }
+        }
+        return bytes.toByteArray();
+    }
+}

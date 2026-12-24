@@ -4,7 +4,7 @@ Tool: riktig-java 0.0.0
   OS: OS
   Runtime: RUNTIME
 Newer version: skipped - not checked, because this is a build from source
-Workspace: loaded - loaded 1 .java file from ROOT/workspace, compiled together by the JDK compiler of RUNTIME; no Maven or Gradle build is read
+Workspace: loaded - loaded 1 .java file from ROOT/workspace, compiled together by the JDK compiler of RUNTIME; it has no Maven or Gradle build
 Refactorings:
   rename (experimental: needs --experimental)
   extract-iife (experimental: needs --experimental)

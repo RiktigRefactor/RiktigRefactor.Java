@@ -197,7 +197,7 @@ public final class ConvertToInstanceMethod {
 
     private Outcome check(
             MethodTree declaration, CompilationUnitTree unit, String file, int at, SourceTypes sourceTypes) {
-        Outcome signatureRefusal = Roles.refusalToChange(method, file, at);
+        Outcome signatureRefusal = Roles.refusalToChange(compilation, method, file, at);
         if (signatureRefusal != null) {
             return signatureRefusal;
         }

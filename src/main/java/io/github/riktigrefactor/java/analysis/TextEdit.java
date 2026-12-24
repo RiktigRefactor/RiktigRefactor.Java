@@ -93,7 +93,8 @@ public record TextEdit(
             String text = sources.get(entry.getKey());
             result.put(entry.getKey(), applyWithin(text, 0, text.length(), entry.getValue()));
         }
-        return result;
+        // The edited program is compiled like the original.
+        return sources instanceof Program program ? program.with(result) : result;
     }
 
     public static Map<String, List<TextEdit>> byFile(List<TextEdit> edits) {

@@ -29,7 +29,7 @@ public record Prepared(Compilation compilation, Outcome refusal) {
                     Outcome.refuse(
                             RefusalCodes.INPUT_HAS_ERRORS,
                             "The code does not compile, so its meaning can't be known: " + error.getMessage(null),
-                            Compilation.fileOf(error),
+                            compilation.fileOf(error),
                             offset,
                             offset));
         }

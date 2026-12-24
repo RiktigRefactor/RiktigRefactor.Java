@@ -21,8 +21,11 @@ import java.util.TreeMap;
 /**
  * The .java files under a directory, by path relative to it with '/' separators, and the paths of the other files that
  * can name what they declare.
+ *
+ * @param built the texts of the .java files that the build compiles too and that no refactoring edits, such as those
+ *     that it generates
  */
-public record Workspace(Path root, Map<String, String> sources, List<String> otherFiles) {
+public record Workspace(Path root, Map<String, String> sources, List<String> otherFiles, Map<String, String> built) {
     private static final String PACKAGES_OF_NODE = "node_modules";
     private static final Set<String> BUILD_OUTPUT_DIRECTORIES = Set.of("target", "build", "out");
     private static final List<String> BUILD_FILES = List.of("pom.xml", "build.gradle", "build.gradle.kts");
@@ -49,12 +52,22 @@ public record Workspace(Path root, Map<String, String> sources, List<String> oth
         for (Path link : linkedDirectories) {
             checkThatItsSourcesAreRead(link, directory, sources.keySet());
         }
-        return new Workspace(root, sources, otherFiles);
+        return new Workspace(root, sources, otherFiles, Map.of());
+    }
+
+    Workspace withBuilt(Map<String, String> texts) {
+        return new Workspace(root, sources, otherFiles, texts);
+    }
+
+    Workspace withOtherFiles(List<String> added) {
+        List<String> files = new ArrayList<>(otherFiles);
+        files.addAll(added);
+        return new Workspace(root, sources, files, built);
     }
 
     /** The text of a file of the workspace. In a file that is not Java, bytes that are not UTF-8 are replaced. */
     public String textOf(String file) {
-        String source = sources.get(file);
+        String source = sources.getOrDefault(file, built.get(file));
         if (source != null) {
             return source;
         }

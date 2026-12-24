@@ -104,10 +104,19 @@ class DoctorTests {
 
     @Test
     void aBuildFileNamesItsDirectoryAsTheWorkspace() throws IOException {
-        Files.writeString(workspace.resolve("pom.xml"), "<project/>");
-        Result result = doctor("--workspace", workspace.resolve("pom.xml").toString());
+        Path sample = Path.of("src/test/builds/maven-processor");
+        Files.copy(sample.resolve("pom.xml"), workspace.resolve("pom.xml"));
+        Path source = Files.createDirectories(workspace.resolve("src/main/java/zoo"));
+        Files.copy(sample.resolve("src/main/java/zoo/Animal.java"), source.resolve("Animal.java"));
+        System.setProperty("riktig.cache", root.resolve("cache").toString());
+        Result result;
+        try {
+            result = doctor("--workspace", workspace.resolve("pom.xml").toString());
+        } finally {
+            System.clearProperty("riktig.cache");
+        }
         assertEquals(0, result.exitCode());
-        assertTrue(result.out().contains("Workspace: loaded - loaded 1 .java file from"), result.out());
+        assertTrue(result.out().contains("as its Maven build compiles it: target/classes (1)"), result.out());
     }
 
     @Test

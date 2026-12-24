@@ -14,7 +14,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 
 /**
- * The parts of the workspace that a build compiles apart, told by where the files are: a build compiles
+ * The parts that a build would compile apart, in a workspace without a build file, told by where the files are: a build compiles
  * {@code src/main/java} without {@code src/test/java}, and one module without those that depend on it, though the tool
  * compiles them all together.
  */
@@ -34,6 +34,10 @@ final class SourceSets {
 
     /** What the edits make a source set use that none of its code used before, or null. */
     static String newUse(Compilation original, Compilation edited, Collection<String> editedFiles) {
+        if (!CompilerSettings.JDK_ALONE.equals(original.program.settings())) {
+            // The build has told how it compiles, and the edits are checked in each of its parts.
+            return null;
+        }
         long sets = original.unitsByFile.values().stream()
                 .map(unit -> of(original, unit))
                 .distinct()
@@ -67,7 +71,7 @@ final class SourceSets {
                     Element element =
                             tree == null ? null : compilation.trees.getElement(new TreePath(getCurrentPath(), tree));
                     if (element != null && element.getKind() != ElementKind.PACKAGE) {
-                        TreePath declaration = compilation.trees.getPath(element);
+                        TreePath declaration = compilation.pathTo(element);
                         String to = declaration == null ? null : of(compilation, declaration.getCompilationUnit());
                         if (to != null) {
                             uses.add(new Use(from, to));

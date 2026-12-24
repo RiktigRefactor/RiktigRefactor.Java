@@ -3,6 +3,7 @@ package io.github.riktigrefactor.java.analysis;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
+import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -10,9 +11,12 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import javax.lang.model.element.Element;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
@@ -21,7 +25,6 @@ import javax.tools.JavaCompiler;
 import javax.tools.JavaFileObject;
 import javax.tools.SimpleJavaFileObject;
 import javax.tools.StandardJavaFileManager;
-import javax.tools.StandardLocation;
 import javax.tools.ToolProvider;
 
 /** One parse and full attribution (including flow analysis) of a set of in-memory source files. */
@@ -36,23 +39,27 @@ public final class Compilation {
     public final Types types;
     public final SourcePositions positions;
 
-    private Compilation(Map<String, String> sources) {
-        this.sources = sources;
+    /** The program that was compiled. */
+    public final Program program;
+
+    private final Map<URI, String> nameOfFile = new HashMap<>();
+    private final JavacTask task;
+    private final Map<Element, Optional<TreePath>> declarations = new HashMap<>();
+
+    Compilation(Program program) {
+        this.program = program;
+        this.sources = program;
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
         StandardJavaFileManager fileManager =
                 compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8);
-        try {
-            fileManager.setLocation(StandardLocation.CLASS_PATH, List.of());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        List<JavaFileObject> files = new ArrayList<>();
-        for (var entry : sources.entrySet()) {
-            files.add(new InMemorySource(entry.getKey(), entry.getValue()));
-        }
-        JavacTask task = (JavacTask) compiler.getTask(
-                null, fileManager, diagnostics, List.of("-proc:none", "-implicit:none", "-Xlint:none"), null, files);
+        Program.clearClassPath(fileManager);
+        Map<JavaFileObject, String> files = program.files(fileManager);
+        files.forEach((file, name) -> nameOfFile.put(file.toUri(), name));
+        List<String> options = new ArrayList<>(List.of("-implicit:none", "-Xlint:none"));
+        options.addAll(program.settings().options());
+        options.add("-proc:none");
+        task = (JavacTask) compiler.getTask(null, fileManager, diagnostics, options, null, files.keySet());
         Iterable<? extends CompilationUnitTree> units;
         try {
             units = task.parse();
@@ -64,7 +71,7 @@ public final class Compilation {
             throw new UncheckedIOException(e);
         }
         for (CompilationUnitTree unit : units) {
-            String file = pathOf(unit.getSourceFile());
+            String file = nameOf(unit.getSourceFile());
             unitsByFile.put(file, unit);
             fileOfUnit.put(unit, file);
             tokensByFile.put(file, Lexer.tokenize(sources.get(file)));
@@ -81,7 +88,7 @@ public final class Compilation {
     }
 
     public static Compilation analyze(Map<String, String> sources) {
-        return new Compilation(sources);
+        return Program.of(sources).compilation();
     }
 
     /** The syntax trees of the files alone, which nothing is known about beyond what is written. */
@@ -100,12 +107,29 @@ public final class Compilation {
         }
     }
 
-    public static String fileOf(Diagnostic<? extends JavaFileObject> diagnostic) {
-        return diagnostic.getSource() == null ? null : pathOf(diagnostic.getSource());
+    /** The file of the workspace that the diagnostic is in, or null. */
+    public String fileOf(Diagnostic<? extends JavaFileObject> diagnostic) {
+        return diagnostic.getSource() == null ? null : nameOf(diagnostic.getSource());
     }
 
-    private static String pathOf(JavaFileObject file) {
-        return file.toUri().getPath().substring(1);
+    private String nameOf(JavaFileObject file) {
+        return nameOfFile.get(file.toUri());
+    }
+
+    /** Writes the class files to the directory that the options name. Nothing else can be asked afterwards. */
+    public void writeClasses() {
+        try {
+            task.generate();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** The declaration of the element, or null when no source has it. Searching for it reads its whole file. */
+    TreePath pathTo(Element element) {
+        return declarations
+                .computeIfAbsent(element, searched -> Optional.ofNullable(trees.getPath(searched)))
+                .orElse(null);
     }
 
     public long start(CompilationUnitTree unit, com.sun.source.tree.Tree tree) {

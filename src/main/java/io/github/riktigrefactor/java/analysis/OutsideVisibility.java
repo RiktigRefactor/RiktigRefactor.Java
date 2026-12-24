@@ -29,7 +29,7 @@ public final class OutsideVisibility {
             Compilation compilation, Collection<? extends Element> declarations, String whatOutsideCodeSees) {
         List<Warning> warnings = new ArrayList<>();
         for (Element declaration : declarations) {
-            var path = compilation.trees.getPath(declaration);
+            var path = compilation.pathTo(declaration);
             if (path == null || !isVisible(compilation, declaration)) {
                 continue;
             }

@@ -34,6 +34,10 @@ A successful call always has a suggested commit message in `commit`.
 Every refactoring is experimental, so each call needs `"experimental": true` in `options`.
 Every location needs a `selectionPattern`.
 
+Opening a workspace runs its Maven or Gradle build, also for a preview.
+A build runs code that the project and its plugins choose, with your permissions, so use the tool only on code that you would build.
+The build's output goes to a file and it gets no input, so it does not disturb the protocol; the first call on a workspace takes as long as its build (see [the workspace](command-line.md#the-workspace)).
+
 ```json
 {
   "workspace": "/home/ana/shop",

@@ -22,6 +22,7 @@ import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.analysis.Libraries;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Support;
@@ -91,6 +92,9 @@ public final class ExtractMethod {
     /** Annotations of the enclosing method that are known not to change how its body is compiled or run. */
     private static final Set<String> ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY =
             Set.of("java.lang.Override", "java.lang.Deprecated", "java.lang.SuppressWarnings", "java.lang.SafeVarargs");
+
+    /** These say when a method runs, and not how its body does. */
+    private static final String ANNOTATIONS_OF_JUNIT = "org.junit.";
 
     /** Not a refusal code users see: the static form did not compile because the selection needs an instance. */
     private static final String NEEDS_INSTANCE = "needs-instance (internal)";
@@ -289,7 +293,9 @@ public final class ExtractMethod {
             String name = type instanceof TypeElement typeElement
                     ? typeElement.getQualifiedName().toString()
                     : annotation.getAnnotationType().toString();
-            if (!ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY.contains(name)) {
+            if (!ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY.contains(name)
+                    && !name.startsWith(ANNOTATIONS_OF_JUNIT)
+                    && !Libraries.isReadByCheckingToolsAlone(name)) {
                 return refuse(
                         RefusalCodes.UNKNOWN_ANNOTATION,
                         "The enclosing method has the annotation @" + name

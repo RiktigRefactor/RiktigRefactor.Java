@@ -1,0 +1,353 @@
+package io.github.riktigrefactor.java.build;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import io.github.riktigrefactor.java.InputException;
+import io.github.riktigrefactor.java.Outcome;
+import io.github.riktigrefactor.java.Refactorings;
+import io.github.riktigrefactor.java.Refusal;
+import io.github.riktigrefactor.java.Request;
+import io.github.riktigrefactor.java.Warning;
+import io.github.riktigrefactor.java.analysis.TextEdit;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Runs the real builds of the small projects in src/test/builds. */
+class BuiltWorkspaceTests {
+    private static final Path SAMPLES = Path.of("src/test/builds");
+
+    @TempDir
+    Path directory;
+
+    private Path project;
+
+    @BeforeEach
+    void keepBuildsApart() {
+        System.setProperty("riktig.cache", directory.resolve("cache").toString());
+    }
+
+    @AfterEach
+    void useTheOwnCacheAgain() {
+        System.clearProperty("riktig.cache");
+    }
+
+    @Test
+    void renamesInMainAndTestCodeThatUsesALibrary() throws IOException, InputException {
+        copy("maven-single");
+
+        assertEquals(
+                Map.of(
+                        "src/main/java/shop/Order.java", "    public int sum(int count) {",
+                        "src/test/java/shop/OrderTest.java", "        assertEquals(expected(), new Order(3).sum(2));"),
+                changedLines(rename("src/main/java/shop/Order.java", "int (total)", "sum")));
+    }
+
+    @Test
+    void buildsAgainOnlyWhenItMust() throws IOException, InputException {
+        copy("maven-single");
+        rename("src/main/java/shop/Order.java", "int (total)", "sum").apply();
+        assertEquals(1, builds());
+
+        rename("src/main/java/shop/Order.java", "int (sum)", "total");
+        assertEquals(1, builds(), "after a change of Java code");
+
+        replace("pom.xml", "<maven.compiler.release>17<", "<maven.compiler.release>21<");
+        rename("src/main/java/shop/Order.java", "int (sum)", "total");
+        assertEquals(2, builds(), "after a change of the build");
+    }
+
+    @Test
+    void writesNothingIntoTheProject() throws IOException, InputException {
+        copy("maven-single");
+        var before = files();
+
+        rename("src/main/java/shop/Order.java", "int (total)", "sum");
+
+        assertEquals(before, files());
+    }
+
+    @Test
+    void saysWhatAFailedBuildSaid() throws IOException, InputException {
+        copy("maven-single");
+        replace("src/main/java/shop/Order.java", "return price", "return prise");
+
+        Refusal refusal = refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"));
+
+        assertEquals("input-has-errors", refusal.code());
+        assertTrue(refusal.message().contains("cannot find symbol"), refusal.message());
+    }
+
+    @Test
+    void aFileThatTheBuildDoesNotCompileIsRefused() throws IOException, InputException {
+        copy("maven-single");
+
+        Refusal refusal = refusal(rename("src/test/resources/samples/NotCompiled.java", "void (broken)", "whole"));
+
+        assertEquals("input-has-errors", refusal.code());
+        assertTrue(refusal.message().contains("does not compile this file"), refusal.message());
+    }
+
+    @Test
+    void aFileThatIsNotCompiledCanNameWhatIsRenamed() throws IOException, InputException {
+        copy("maven-single");
+        Files.writeString(
+                project.resolve("src/test/resources/samples/NotCompiled.java"),
+                "class NotCompiled { int total = new Order(1).total(2); }");
+
+        assertEquals(
+                "dynamic-access",
+                refusal(rename("src/main/java/shop/Order.java", "int (total)", "sum"))
+                        .code());
+    }
+
+    @Test
+    void findsReferencesAndOverridesInEveryModule() throws IOException, InputException {
+        copy("maven-multi");
+
+        assertEquals(
+                Map.of(
+                        "app/src/main/java/app/Cart.java", "        return item.mass() * 2;",
+                        "app/src/test/java/app/CartTest.java", "            public int mass() {",
+                        "model/src/main/java/model/Item.java", "    public int mass() {"),
+                changedLines(rename("model/src/main/java/model/Item.java", "int (weight)", "mass")));
+    }
+
+    @Test
+    void readsGeneratedCodeButDoesNotEditIt() throws IOException, InputException {
+        copy("maven-multi");
+
+        assertEquals(
+                "generated-code",
+                refusal(rename("model/src/main/java/model/Limits.java", "int (LARGEST)", "BIGGEST"))
+                        .code());
+        assertEquals(
+                Map.of(
+                        "model/src/main/java/model/Item.java", "        return Limits.LOWEST + 2;",
+                        "model/src/main/java/model/Limits.java", "    static final int LOWEST = 0;"),
+                changedLines(rename("model/src/main/java/model/Limits.java", "int (SMALLEST)", "LOWEST")));
+    }
+
+    @Test
+    void theModulesAroundTheWorkspaceAreReadButNotEdited() throws IOException, InputException {
+        copy("maven-multi");
+        project = project.resolve("app");
+
+        assertEquals(
+                "generated-code",
+                refusal(rename("src/main/java/app/Cart.java", "item\\.(weight)", "mass"))
+                        .code());
+        assertEquals(
+                Map.of(
+                        "src/main/java/app/Cart.java", "    public int mass(Item item) {",
+                        "src/test/java/app/CartTest.java", "        assertEquals(10, new Cart().mass(heavy));"),
+                changedLines(rename("src/main/java/app/Cart.java", "int (weight)", "mass")));
+    }
+
+    @Test
+    void renamesInAModuleAndTheTestsThatPatchIt() throws IOException, InputException {
+        copy("maven-module");
+
+        assertEquals(
+                Map.of(
+                        "src/main/java/shop/Price.java", "    static int twice(int amount) {",
+                        "src/test/java/shop/PriceTest.java", "        assertEquals(4, Price.twice(2));"),
+                changedLines(rename("src/main/java/shop/Price.java", "int (doubled)", "twice")));
+    }
+
+    @Test
+    void refusesAChangeOfWhatAnAnnotationProcessorGenerates() throws IOException, InputException {
+        copy("maven-processor");
+
+        assertEquals(
+                "generated-code",
+                refusal(rename("src/main/java/zoo/Animal.java", "int (legs)", "feet"))
+                        .code());
+        assertEquals(
+                Map.of("src/main/java/zoo/Animal.java", "    int couples() {"),
+                changedLines(rename("src/main/java/zoo/Animal.java", "int (pairs)", "couples")));
+    }
+
+    @Test
+    void refusesWhereTheChangeIsWrongInOnePart() throws IOException, InputException {
+        copy("maven-multi");
+        // The class is in the same package, but in a module that this one does not depend on.
+        Path target = project.resolve("app/src/main/java/model/Extra.java");
+        Files.createDirectories(target.getParent());
+        Files.writeString(target, "package model;\n\nclass Extra {\n    static final int COUNT = 1;\n}\n");
+        Refactorings.Result result = Refactorings.run(new Request(
+                "move-static-member",
+                project.toString(),
+                new Request.Location("model/src/main/java/model/Limits.java", null, null, "int (SMALLEST)"),
+                Map.of("target", "model.Extra", "experimental", true)));
+
+        assertEquals("would-introduce-errors", refusal(result).code());
+    }
+
+    @Test
+    void refusesToWriteWhatIsTooNewForThePartThatItIsIn() throws IOException, InputException {
+        copy("maven-java8");
+
+        assertEquals("would-introduce-errors", refusal(extractIife()).code());
+
+        // Now the only part, so that nothing else asks for a newer Java.
+        Files.delete(project.resolve("src/test/java/ParserSample.java"));
+        assertEquals("would-introduce-errors", refusal(extractIife()).code());
+    }
+
+    /** The code can throw a checked exception, so it needs a local interface, which came with Java 16. */
+    private Refactorings.Result extractIife() throws IOException, InputException {
+        return Refactorings.run(new Request(
+                "extract-iife",
+                project.toString(),
+                new Request.Location(
+                        "src/main/java/Parser.java", new Request.Position(3, 9), new Request.Position(3, 23), null),
+                Map.of("experimental", true)));
+    }
+
+    @Test
+    void aFrameworkMayFindAnAnnotatedMethodByItsName() throws IOException, InputException {
+        copy("maven-single");
+
+        assertEquals(
+                "dynamic-access",
+                refusal(rename("src/test/java/shop/OrderTest.java", "void (multiplies)", "works"))
+                        .code());
+    }
+
+    @Test
+    void aLibraryMapsFieldsByTheirNames() throws IOException, InputException {
+        copy("maven-module");
+        replace(
+                "src/main/java/shop/Price.java",
+                "    static int doubled",
+                "    private int cents;\n\n    int cents() {\n        return cents;\n    }\n\n    static int doubled");
+
+        assertEquals(
+                "dynamic-access",
+                refusal(rename("src/main/java/shop/Price.java", "int (cents);", "pennies"))
+                        .code());
+    }
+
+    @Test
+    void theBuildDoesNotReadTheInputOfTheTool() throws IOException, InputException {
+        copy("maven-single");
+        InputStream standardInput = System.in;
+        InputStream request = new ByteArrayInputStream("next request".getBytes());
+        System.setIn(request);
+        try {
+            rename("src/main/java/shop/Order.java", "int (total)", "sum");
+        } finally {
+            System.setIn(standardInput);
+        }
+
+        assertEquals("next request", new String(request.readAllBytes()));
+    }
+
+    @Test
+    void renamesInEverySourceSetOfAGradleBuild() throws IOException, InputException {
+        assumeTrue(System.getenv("CI") != null || gradleRunsOnThisJava(), "Gradle is not installed for this Java");
+        copy("gradle");
+        var before = files();
+
+        assertEquals(
+                Map.of(
+                        "app/src/main/java/app/Cart.java", "        return item.mass() * 2;",
+                        "model/src/example/java/example/Use.java", "        return new Item().mass() * 2;",
+                        "model/src/main/java/model/Item.java", "    public int mass() {"),
+                changedLines(rename("model/src/main/java/model/Item.java", "int (weight)", "mass")));
+        assertEquals(before, files());
+    }
+
+    private static boolean gradleRunsOnThisJava() {
+        return System.getenv("RIKTIG_TEST_GRADLE") != null
+                && Stream.of(System.getenv("PATH").split(File.pathSeparator))
+                        .anyMatch(place -> Files.exists(Path.of(place, "gradle")));
+    }
+
+    private void copy(String sample) throws IOException {
+        project = directory.resolve("my projects").resolve(sample);
+        try (var files = Files.walk(SAMPLES.resolve(sample))) {
+            for (Path file : files.toList()) {
+                Path copy =
+                        project.resolve(SAMPLES.resolve(sample).relativize(file).toString());
+                if (Files.isDirectory(file)) {
+                    Files.createDirectories(copy);
+                } else {
+                    Files.copy(file, copy);
+                }
+            }
+        }
+    }
+
+    private Refactorings.Result rename(String file, String pattern, String newName) throws IOException, InputException {
+        return Refactorings.run(new Request(
+                "rename",
+                project.toString(),
+                new Request.Location(file, null, null, pattern),
+                Map.of("newName", newName, "experimental", true)));
+    }
+
+    /** The changed line of each file; the renames here change one line in each. */
+    private static Map<String, String> changedLines(Refactorings.Result result) {
+        if (result.outcome() instanceof Outcome.Refused refused) {
+            throw new AssertionError(refused.reason().toString());
+        }
+        List<TextEdit> edits = ((Outcome.Success) result.outcome()).edits();
+        Map<String, String> sources = result.workspace().sources();
+        Map<String, String> lines = new TreeMap<>();
+        for (var file : TextEdit.apply(sources, edits).entrySet()) {
+            List<String> before = sources.get(file.getKey()).lines().toList();
+            List<String> after = file.getValue().lines().toList();
+            for (int i = 0; i < after.size(); i++) {
+                if (!after.get(i).equals(before.get(i))) {
+                    lines.merge(file.getKey(), after.get(i), (a, b) -> a + "\n" + b);
+                }
+            }
+        }
+        return lines;
+    }
+
+    private static Refusal refusal(Refactorings.Result result) {
+        if (result.outcome() instanceof Outcome.Success success) {
+            throw new AssertionError("Not refused; warnings: "
+                    + success.warnings().stream().map(Warning::message).toList());
+        }
+        return ((Outcome.Refused) result.outcome()).reason();
+    }
+
+    private void replace(String file, String old, String replacement) throws IOException {
+        Path path = project.resolve(file);
+        String text = Files.readString(path);
+        assertTrue(text.contains(old), old);
+        Files.writeString(path, text.replace(old, replacement));
+    }
+
+    private TreeSet<String> files() throws IOException {
+        TreeSet<String> names = new TreeSet<>();
+        try (var files = Files.walk(project)) {
+            files.forEach(file -> names.add(file.toString()));
+        }
+        return names;
+    }
+
+    private long builds() throws IOException {
+        try (var files = Files.walk(directory.resolve("cache"))) {
+            return files.filter(file -> file.endsWith("agent.jar")).count();
+        }
+    }
+}

@@ -35,7 +35,7 @@ public final class SourceTypes {
     }
 
     public boolean isInSource(Element element) {
-        TreePath path = compilation.trees.getPath(element);
+        TreePath path = compilation.pathTo(element);
         return path != null && compilation.fileOfUnit.containsKey(path.getCompilationUnit());
     }
 

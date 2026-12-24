@@ -88,7 +88,7 @@ public final class ReplaceParameterWithValue {
         VariableTree parameterTree = methodTree.getParameters().get(index);
         int methodStart = (int) compilation.start(methodUnit, methodTree);
         if (!naive) {
-            Outcome signatureRefusal = Roles.refusalToChange(method, methodFile, methodStart);
+            Outcome signatureRefusal = Roles.refusalToChange(compilation, method, methodFile, methodStart);
             if (signatureRefusal != null) {
                 return signatureRefusal;
             }

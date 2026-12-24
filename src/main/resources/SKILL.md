@@ -62,8 +62,10 @@ riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.
 riktig-java extract-iife --experimental --workspace . --file src/main/java/shop/Order.java --range 12:19-12:30
 ```
 
-`--workspace` is a directory whose `.java` files are compiled together against the JDK alone.
-It does not read Maven or Gradle builds yet, so code that depends on libraries is refused, and so is a workspace that does not compile.
+`--workspace` is the directory of a Maven or Gradle build; without a build file, its `.java` files are compiled together against the JDK alone.
+Opening a workspace runs its build, also for a preview, and so the code of its build scripts and plugins: use the tool only on code that the user would build.
+The first call takes as long as that build; later ones use its result again until the build files change.
+A workspace that does not build is refused.
 Files that contain Unicode escapes (`\uXXXX`) are refused too.
 Lines and columns are 1-based; columns count Unicode scalar values.
 In a range, the end is just after the selection.

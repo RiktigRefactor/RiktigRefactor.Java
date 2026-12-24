@@ -561,7 +561,9 @@ See more details in [docs/extract-object-from-arguments.md](docs/extract-object-
 
 This is an early preview.
 Download the jar from the [releases page](https://github.com/RiktigRefactor/RiktigRefactor.Java/releases) and run it with Java 25, as `java -jar riktigrefactor-java-VERSION.jar`; the example below calls that `riktig-java`.
-It does not read Maven or Gradle builds yet, so code that depends on libraries is refused.
+Opening a workspace runs its Maven or Gradle build, also for a preview and for `doctor`.
+A build runs code that the project and its plugins choose, with your permissions, so use the tool only on code that you would build.
+The build tells the tool how the code is compiled; it runs in a copy, so it does not change your project (see [the workspace](docs/command-line.md#the-workspace)).
 
 ```shell
 riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17 --new-name total

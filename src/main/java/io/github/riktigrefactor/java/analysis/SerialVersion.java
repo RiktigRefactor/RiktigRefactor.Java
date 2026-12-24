@@ -71,8 +71,7 @@ public final class SerialVersion {
     private static Map<String, TypeElement> typesWithOne(Compilation compilation, Collection<String> files) {
         Map<String, TypeElement> types = new TreeMap<>();
         for (TypeElement type : new SourceTypes(compilation).all) {
-            String file =
-                    compilation.fileOfUnit.get(compilation.trees.getPath(type).getCompilationUnit());
+            String file = compilation.fileOfUnit.get(compilation.pathTo(type).getCompilationUnit());
             if (files.contains(file) && isComputedFor(compilation, type)) {
                 types.put(compilation.elements.getBinaryName(type).toString(), type);
             }
