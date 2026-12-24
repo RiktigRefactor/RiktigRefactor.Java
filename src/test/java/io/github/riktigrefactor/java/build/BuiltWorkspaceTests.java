@@ -215,10 +215,7 @@ class BuiltWorkspaceTests {
                 "extract-iife",
                 project.toString(),
                 new Request.Location(
-                        "src/main/java/Parser.java",
-                        new Request.Position(3, 9),
-                        new Request.Position(3, 23),
-                        null),
+                        "src/main/java/Parser.java", new Request.Position(3, 9), new Request.Position(3, 23), null),
                 Map.of("experimental", true)));
     }
 

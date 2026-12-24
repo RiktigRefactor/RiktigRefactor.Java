@@ -161,7 +161,8 @@ final class Compilations {
                         isEdited ? RefusalCodes.WOULD_INTRODUCE_ERRORS : RefusalCodes.INPUT_HAS_ERRORS,
                         (isEdited
                                         ? "The result would not compile as the build compiles " + part.name()
-                                                + ", for Java " + part.arguments().languageVersion() + ": "
+                                                + ", for Java "
+                                                + part.arguments().languageVersion() + ": "
                                         : "The code does not compile as the build compiles " + part.name() + ": ")
                                 + error.getMessage(null),
                         alone.fileOf(error),
