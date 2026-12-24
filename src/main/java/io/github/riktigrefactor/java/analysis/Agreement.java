@@ -20,6 +20,10 @@ public final class Agreement {
      */
     private static final Pattern MEMBER_OF_THE_JDK = Pattern.compile("(METHOD|FIELD) type java\\.[\\w.]+#");
 
+    /** The types of its parameters can be written in another way there, such as those of Properties.putAll. */
+    private static final Pattern PARAMETERS_OF_A_METHOD_OF_THE_JDK =
+            Pattern.compile("(METHOD of the JDK#[^ ]* : )(?:<.*>)?\\(.*\\)");
+
     private Agreement() {}
 
     /** What each file has another meaning for: a description of each place, by a key that tells the place. */
@@ -91,6 +95,7 @@ public final class Agreement {
     }
 
     private static String withoutClassOfTheJdk(String meaning) {
-        return MEMBER_OF_THE_JDK.matcher(meaning).replaceAll("$1 of the JDK#");
+        String withoutClass = MEMBER_OF_THE_JDK.matcher(meaning).replaceAll("$1 of the JDK#");
+        return PARAMETERS_OF_A_METHOD_OF_THE_JDK.matcher(withoutClass).replaceAll("$1");
     }
 }
