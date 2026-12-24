@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Java §15.10.1 Array Creation Expressions",
+    "Java §10.6 Array Initializers"
+  ],
+  "refuse": "not-equivalent"
+}

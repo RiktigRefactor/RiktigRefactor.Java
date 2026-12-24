@@ -1,9 +1,7 @@
 package io.github.riktigrefactor.java.replaceduplicate;
 
-import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
-import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodTree;
@@ -24,11 +22,9 @@ import io.github.riktigrefactor.java.analysis.Roles;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
@@ -98,7 +94,9 @@ public final class ReplaceDuplicateMethod {
         int deletedFrom = naive
                 ? duplicateStart
                 : startOfCommentAbove(duplicateText, duplicateText.lastIndexOf('\n', duplicateStart - 1) + 1);
-        int[] range = deletionRange(duplicateText, deletedFrom, duplicateEnd);
+        int[] range = !naive && sharesALine(compilation, duplicateFile, duplicateStart, duplicateEnd)
+                ? new int[] {duplicateStart, duplicateEnd}
+                : deletionRange(duplicateText, deletedFrom, duplicateEnd);
         edits.add(new TextEdit(duplicateFile, range[0], range[1], ""));
         String keepName = keep.getSimpleName().toString();
         for (var entry : compilation.unitsByFile.entrySet()) {
@@ -196,6 +194,20 @@ public final class ReplaceDuplicateMethod {
         return start;
     }
 
+    /** Whether other code, or a comment that goes on, is on the first or the last line of [start, end). */
+    private static boolean sharesALine(Compilation compilation, String file, int start, int end) {
+        String text = compilation.sources.get(file);
+        int lineStart = text.lastIndexOf('\n', start - 1) + 1;
+        int newLine = text.indexOf('\n', end);
+        int lineEnd = newLine < 0 ? text.length() : newLine;
+        return compilation.tokensByFile.get(file).stream()
+                        .anyMatch(token -> token.end() > lineStart && token.end() <= start
+                                || token.start() >= end && token.start() < lineEnd)
+                || Comments.in(text).stream()
+                        .anyMatch(comment -> comment.start() < lineStart && comment.end() > lineStart
+                                || comment.start() < lineEnd && comment.end() > lineEnd);
+    }
+
     /** The whole lines of the method, plus one blank line after it when a blank line comes before it too. */
     private static int[] deletionRange(String text, int start, int end) {
         int lineStart = text.lastIndexOf('\n', start - 1) + 1;
@@ -256,15 +268,9 @@ public final class ReplaceDuplicateMethod {
                         .equals(duplicateTree.getModifiers().toString())) {
             return Outcome.refuse(RefusalCodes.NOT_EQUIVALENT, "The signatures or modifiers differ.", file, at, at);
         }
-        String a = fingerprint(compilation, keepTree, keep);
-        String b = fingerprint(compilation, duplicateTree, duplicate);
-        if (a == null || b == null) {
-            return Outcome.refuse(
-                    RefusalCodes.NOT_EQUIVALENT, "A body has a class, which is not compared.", file, at, at);
-        }
-        if (!a.equals(b)) {
-            return Outcome.refuse(
-                    RefusalCodes.NOT_EQUIVALENT, "The bodies are not identical after binding.", file, at, at);
+        String difference = SameCode.difference(compilation, keep, duplicate);
+        if (difference != null) {
+            return Outcome.refuse(RefusalCodes.NOT_EQUIVALENT, difference, file, at, at);
         }
         return null;
     }
@@ -276,72 +282,6 @@ public final class ReplaceDuplicateMethod {
         method.getTypeParameters().forEach(p -> text.append(p.getBounds()).append(';'));
         method.getThrownTypes().forEach(t -> text.append(t).append('!'));
         return text.toString();
-    }
-
-    /** The body as a sequence of node kinds, with names replaced by what they bind to (parameters by position, and locals by first use). */
-    private static String fingerprint(Compilation compilation, MethodTree tree, ExecutableElement method) {
-        StringBuilder out = new StringBuilder();
-        Map<Element, Integer> locals = new IdentityHashMap<>();
-        method.getTypeParameters().forEach(p -> locals.put(p, locals.size()));
-        method.getParameters().forEach(p -> locals.put(p, locals.size()));
-        boolean[] unsupported = new boolean[1];
-        TreePath path = compilation.trees.getPath(method);
-        new TreePathScanner<Void, Void>() {
-            @Override
-            public Void scan(Tree node, Void unused) {
-                if (node == null) {
-                    return null;
-                }
-                if (node instanceof ClassTree) {
-                    unsupported[0] = true;
-                    return null;
-                }
-                out.append('(').append(node.getKind());
-                if (node instanceof LiteralTree literal) {
-                    out.append(':').append(literal.getValue());
-                }
-                if (node instanceof com.sun.source.tree.LabeledStatementTree
-                        || node instanceof com.sun.source.tree.BreakTree
-                        || node instanceof com.sun.source.tree.ContinueTree) {
-                    out.append(':').append(node.toString().replaceAll("\\s+", ""));
-                }
-                TreePath current = new TreePath(getCurrentPath(), node);
-                Element element = node instanceof com.sun.source.tree.IdentifierTree
-                                || node instanceof MemberSelectTree
-                                || node instanceof MemberReferenceTree
-                                || node instanceof com.sun.source.tree.VariableTree
-                        ? compilation.trees.getElement(current)
-                        : null;
-                if (element != null) {
-                    out.append('[').append(describe(element)).append(']');
-                }
-                if (node instanceof MemberSelectTree select) {
-                    out.append('.').append(element == null ? select.getIdentifier() : "");
-                }
-                if (node instanceof com.sun.source.tree.ExpressionTree
-                        && !(node instanceof com.sun.source.tree.IdentifierTree)) {
-                    var type = compilation.trees.getTypeMirror(current);
-                    out.append('<').append(type).append('>');
-                }
-                super.scan(node, unused);
-                out.append(')');
-                return null;
-            }
-
-            private String describe(Element element) {
-                if (element.equals(method)) {
-                    return "self";
-                }
-                for (Element e = element; e != null; e = e.getEnclosingElement()) {
-                    if (e.equals(method)) {
-                        return "local" + locals.computeIfAbsent(element, k -> locals.size());
-                    }
-                }
-                return element.getKind() + " "
-                        + (element.getEnclosingElement() == null ? "" : element.getEnclosingElement()) + "#" + element;
-            }
-        }.scan(path.getParentPath() == null ? path : new TreePath(path.getParentPath(), tree.getBody()), null);
-        return unsupported[0] ? null : out.toString();
     }
 
     public static ExecutableElement methodAt(Compilation compilation, String file, int cursor) {
