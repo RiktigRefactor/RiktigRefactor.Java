@@ -28,6 +28,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.CopiedCode;
 import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
@@ -203,6 +204,7 @@ public final class UnrollLoop {
                     + indentation;
         }
         StringBuilder copies = new StringBuilder();
+        List<Integer> bodyStarts = new ArrayList<>();
         for (String value : values) {
             if (!copies.isEmpty()) {
                 copies.append("\n").append(indentation);
@@ -215,9 +217,9 @@ public final class UnrollLoop {
                         .append("    ")
                         .append(variableDeclaration)
                         .append(value)
-                        .append(";")
-                        .append(inner)
-                        .append("}");
+                        .append(";");
+                bodyStarts.add(start + copies.length());
+                copies.append(inner).append("}");
             }
         }
         List<TextEdit> edits = List.of(new TextEdit(file, start, end, copies.toString()));
@@ -233,6 +235,23 @@ public final class UnrollLoop {
                 Bindings.Binding::binding);
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
+        }
+        int braces = body instanceof BlockTree ? 1 : 0;
+        long bodyStart = compilation.start(unit, body) + braces;
+        long bodyEnd = compilation.end(unit, body) - braces;
+        List<String> meaning = CopiedCode.original(
+                        compilation,
+                        e -> e.equals(variable) || isDeclaredBetween(compilation, unit, bodyStart, bodyEnd, e))
+                .meaningOf(file, bodyStart, bodyEnd);
+        CopiedCode edited = CopiedCode.edited(verification);
+        for (int copyStart : bodyStarts) {
+            if (!edited.meaningOf(file, copyStart, copyStart + inner.length()).equals(meaning)) {
+                return refuse(
+                        RefusalCodes.BINDING_WOULD_CHANGE,
+                        "A name in the body would refer to a different declaration, or an expression would have a different type, in a copy.",
+                        file,
+                        start);
+            }
         }
         return new Outcome.Success(edits, List.of());
     }
@@ -344,6 +363,15 @@ public final class UnrollLoop {
             }
         }
         return null;
+    }
+
+    private static boolean isDeclaredBetween(
+            Compilation compilation, CompilationUnitTree unit, long start, long end, Element element) {
+        TreePath declaration = compilation.trees.getPath(element);
+        return declaration != null
+                && declaration.getCompilationUnit() == unit
+                && start <= compilation.start(unit, declaration.getLeaf())
+                && compilation.end(unit, declaration.getLeaf()) <= end;
     }
 
     private static boolean hasCodeThatIsSeparateAtEachPlace(Tree body) {
