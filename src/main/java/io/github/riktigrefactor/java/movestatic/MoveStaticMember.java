@@ -1,16 +1,11 @@
 package io.github.riktigrefactor.java.movestatic;
 
-import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
-import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.ImportTree;
-import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
-import com.sun.source.tree.NewArrayTree;
-import com.sun.source.tree.NewClassTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
@@ -23,6 +18,7 @@ import io.github.riktigrefactor.java.analysis.MemberMove;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.SourceTypes;
+import io.github.riktigrefactor.java.analysis.StaticInitialization;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
@@ -35,7 +31,6 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
 
 /** Moves a static method or field to another class, and rewrites every reference to name the new class. */
 public final class MoveStaticMember {
@@ -175,6 +170,7 @@ public final class MoveStaticMember {
     }
 
     private Outcome check(TreePath path) {
+        var staticInitialization = new StaticInitialization(compilation);
         int at = declarationStart;
         if (target.getKind() != ElementKind.CLASS && target.getKind() != ElementKind.RECORD) {
             return Outcome.refuse(
@@ -227,7 +223,7 @@ public final class MoveStaticMember {
                 }
             }
             if (variable.getInitializer() != null
-                    && !isFreeOfObservableEffects(new TreePath(path, variable.getInitializer()))) {
+                    && !staticInitialization.isFreeOfObservableEffects(new TreePath(path, variable.getInitializer()))) {
                 return Outcome.refuse(
                         RefusalCodes.STATIC_INITIALIZATION,
                         "The field's initializer may have observable effects, which would run when the target class is initialized instead.",
@@ -237,7 +233,7 @@ public final class MoveStaticMember {
             }
         }
         for (TypeElement type : List.of(source, target)) {
-            String problem = staticInitializationProblem(type);
+            String problem = staticInitialization.problem(type);
             if (problem != null) {
                 return Outcome.refuse(
                         RefusalCodes.STATIC_INITIALIZATION,
@@ -253,59 +249,6 @@ public final class MoveStaticMember {
 
     private static boolean isMain(ExecutableElement method) {
         return method.getSimpleName().contentEquals("main");
-    }
-
-    /** Null if the type's static initialization is free of observable effects; otherwise what may be observable. */
-    private String staticInitializationProblem(TypeElement type) {
-        if (type.getKind() == ElementKind.ENUM) {
-            return "creates enum constants";
-        }
-        TreePath path = compilation.trees.getPath(type);
-        if (!(path.getLeaf() instanceof ClassTree classTree)) {
-            return "is unknown";
-        }
-        for (Tree memberTree : classTree.getMembers()) {
-            if (memberTree instanceof BlockTree block && block.isStatic()) {
-                return "has a static initializer block";
-            }
-            if (memberTree instanceof VariableTree field
-                    && field.getModifiers().getFlags().contains(Modifier.STATIC)
-                    && field.getInitializer() != null
-                    && !isFreeOfObservableEffects(new TreePath(new TreePath(path, field), field.getInitializer()))) {
-                return "has a static field initializer with possible effects ('" + field.getName() + "')";
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Conservatively: a constant, a literal, null, an array of such, or creating a java.* object with such arguments.
-     */
-    private boolean isFreeOfObservableEffects(TreePath path) {
-        Tree tree = path.getLeaf();
-        if (tree instanceof ExpressionTree expression) {
-            Element element = compilation.trees.getElement(path);
-            if (element instanceof VariableElement variable && variable.getConstantValue() != null) {
-                return true;
-            }
-            return switch (Support.unparenthesized(expression)) {
-                case LiteralTree literal -> true;
-                case NewArrayTree array ->
-                    array.getInitializers() == null
-                            ? array.getDimensions().stream()
-                                    .allMatch(d -> isFreeOfObservableEffects(new TreePath(path, d)))
-                            : array.getInitializers().stream()
-                                    .allMatch(i -> isFreeOfObservableEffects(new TreePath(path, i)));
-                case NewClassTree creation ->
-                    creation.getClassBody() == null
-                            && compilation.trees.getElement(path) instanceof ExecutableElement constructor
-                            && Support.packageOf(constructor).startsWith("java.")
-                            && creation.getArguments().stream()
-                                    .allMatch(a -> isFreeOfObservableEffects(new TreePath(path, a)));
-                default -> false;
-            };
-        }
-        return false;
     }
 
     /** Every reference names the target; static imports of the member import it from the target. */
