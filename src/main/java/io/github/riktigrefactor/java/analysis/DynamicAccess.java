@@ -115,7 +115,8 @@ public final class DynamicAccess {
     }
 
     private static boolean isReflective(Element method) {
-        if (method == null || !REFLECTIVE_METHODS.contains(method.getSimpleName().toString())) {
+        if (method == null
+                || !REFLECTIVE_METHODS.contains(method.getSimpleName().toString())) {
             return false;
         }
         String owner = method.getEnclosingElement().toString();

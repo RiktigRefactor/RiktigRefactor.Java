@@ -1,6 +1,5 @@
 package io.github.riktigrefactor.java.unrollloop;
 
-import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.BreakTree;
@@ -33,6 +32,7 @@ import io.github.riktigrefactor.java.analysis.CopiedCode;
 import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;

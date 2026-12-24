@@ -383,8 +383,8 @@ public final class Main {
         boolean givesMethodToKeep = options.containsKey("--keep-at") || options.containsKey("--keep-file");
         if ("replace-duplicate-method".equals(command) && givesMethodToKeep) {
             if (options.containsKey("--duplicate-at") || options.containsKey("--duplicate-file")) {
-                throw new UsageException("Give the method to keep with --keep-at, or the duplicate with "
-                        + "--duplicate-at, not both");
+                throw new UsageException(
+                        "Give the method to keep with --keep-at, or the duplicate with " + "--duplicate-at, not both");
             }
             String keepAt = required(options, "--keep-at");
             String duplicateFile = required(options, "--file");

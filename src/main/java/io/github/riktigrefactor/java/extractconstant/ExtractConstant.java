@@ -1,8 +1,5 @@
 package io.github.riktigrefactor.java.extractconstant;
 
-import io.github.riktigrefactor.java.analysis.DynamicAccess;
-import java.util.Set;
-import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.ClassTree;
@@ -20,14 +17,17 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.SerialVersion;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeKind;
@@ -131,8 +131,8 @@ public final class ExtractConstant {
                         && SerialVersion.isComputedFor(compilation, classElement)
                 ? "private "
                 : "";
-        String declaration =
-                indentation + access + "static final " + typeName + " " + name + " = " + text.substring(start, end) + ";\n\n";
+        String declaration = indentation + access + "static final " + typeName + " " + name + " = "
+                + text.substring(start, end) + ";\n\n";
         List<TextEdit> edits =
                 List.of(TextEdit.insert(file, lineStart, declaration), new TextEdit(file, start, end, name));
         if (naive) {

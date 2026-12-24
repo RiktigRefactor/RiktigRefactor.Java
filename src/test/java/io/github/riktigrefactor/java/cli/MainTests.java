@@ -1,7 +1,5 @@
 package io.github.riktigrefactor.java.cli;
 
-import java.util.List;
-import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,6 +9,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -217,12 +217,7 @@ class MainTests {
     @Test
     void aRefactoringWithoutExperimentalIsRefusedBeforeTheWorkspaceIsRead() throws IOException {
         Result result = run(
-                "rename",
-                "--workspace",
-                workspace.resolve("nowhere").toString(),
-                "--file",
-                "Program.java",
-                "--json");
+                "rename", "--workspace", workspace.resolve("nowhere").toString(), "--file", "Program.java", "--json");
         assertEquals(1, result.exitCode(), result.err());
         JsonNode json = new ObjectMapper().readTree(result.out());
         assertEquals("experimental-refactoring", json.at("/reasons/0/code").asString());

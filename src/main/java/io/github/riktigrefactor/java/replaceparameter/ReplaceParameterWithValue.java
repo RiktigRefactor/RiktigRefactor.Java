@@ -1,10 +1,5 @@
 package io.github.riktigrefactor.java.replaceparameter;
 
-import java.util.Set;
-import io.github.riktigrefactor.java.analysis.OutsideVisibility;
-import io.github.riktigrefactor.java.analysis.DynamicAccess;
-import io.github.riktigrefactor.java.analysis.Roles;
-import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionTree;
@@ -22,17 +17,22 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Calls;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.ListEdits;
 import io.github.riktigrefactor.java.analysis.Names;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
 import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Results;
+import io.github.riktigrefactor.java.analysis.Roles;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
@@ -91,7 +91,8 @@ public final class ReplaceParameterWithValue {
             if (signatureRefusal != null) {
                 return signatureRefusal;
             }
-            Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
+            Outcome dynamicAccess = DynamicAccess.refusal(
+                    compilation, Set.of(method.getSimpleName().toString()));
             if (dynamicAccess != null) {
                 return dynamicAccess;
             }
@@ -239,7 +240,10 @@ public final class ReplaceParameterWithValue {
         return Results.success(
                 compilation,
                 edits,
-                OutsideVisibility.warnings(compilation, List.of(method), "which no longer takes the parameter '" + parameter.getSimpleName() + "'."));
+                OutsideVisibility.warnings(
+                        compilation,
+                        List.of(method),
+                        "which no longer takes the parameter '" + parameter.getSimpleName() + "'."));
     }
 
     private static String callLiteralText(

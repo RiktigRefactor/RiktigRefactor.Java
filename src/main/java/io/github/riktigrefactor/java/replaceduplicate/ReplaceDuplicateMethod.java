@@ -1,10 +1,5 @@
 package io.github.riktigrefactor.java.replaceduplicate;
 
-import io.github.riktigrefactor.java.analysis.OutsideVisibility;
-import io.github.riktigrefactor.java.analysis.DynamicAccess;
-import io.github.riktigrefactor.java.analysis.Roles;
-import java.util.Set;
-import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
@@ -20,14 +15,19 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Comments;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Results;
+import io.github.riktigrefactor.java.analysis.Roles;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
@@ -165,7 +165,8 @@ public final class ReplaceDuplicateMethod {
         return Results.success(
                 compilation,
                 edits,
-                OutsideVisibility.warnings(compilation, List.of(duplicate), "which is deleted in favor of " + keepName + "."));
+                OutsideVisibility.warnings(
+                        compilation, List.of(duplicate), "which is deleted in favor of " + keepName + "."));
     }
 
     private static String bodyText(Compilation compilation, TreePath path) {
@@ -228,11 +229,7 @@ public final class ReplaceDuplicateMethod {
                     || method.getModifiers().contains(Modifier.ABSTRACT)
                     || method.getModifiers().contains(Modifier.NATIVE)) {
                 return Outcome.refuse(
-                        RefusalCodes.ENTRY_POINT,
-                        "A method is abstract, native, or a constructor.",
-                        file,
-                        at,
-                        at);
+                        RefusalCodes.ENTRY_POINT, "A method is abstract, native, or a constructor.", file, at, at);
             }
             Outcome role = Roles.refusalToChange(method, file, at);
             if (role != null) {
@@ -244,7 +241,8 @@ public final class ReplaceDuplicateMethod {
                         RefusalCodes.DYNAMIC_DISPATCH, "A method takes part in dynamic dispatch.", file, at, at);
             }
         }
-        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(duplicate.getSimpleName().toString()));
+        Outcome dynamicAccess = DynamicAccess.refusal(
+                compilation, Set.of(duplicate.getSimpleName().toString()));
         if (dynamicAccess != null) {
             return dynamicAccess;
         }

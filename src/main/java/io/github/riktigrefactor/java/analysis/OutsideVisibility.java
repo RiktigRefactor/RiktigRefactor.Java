@@ -7,8 +7,8 @@ import java.util.Collection;
 import java.util.List;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
-import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
@@ -55,7 +55,8 @@ public final class OutsideVisibility {
             if (!current.getModifiers().contains(Modifier.PUBLIC)
                     && !current.getModifiers().contains(Modifier.PROTECTED)) {
                 // A public subclass hands the public members of a hidden class to outside code.
-                return current != declaration && isInheritedByAPublicType(compilation, (TypeElement) current)
+                return current != declaration
+                        && isInheritedByAPublicType(compilation, (TypeElement) current)
                         && isExported(compilation, declaration);
             }
             current = current.getEnclosingElement();

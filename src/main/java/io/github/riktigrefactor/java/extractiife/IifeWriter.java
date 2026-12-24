@@ -1,6 +1,5 @@
 package io.github.riktigrefactor.java.extractiife;
 
-import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CaseTree;
 import com.sun.source.tree.ClassTree;
@@ -12,6 +11,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;

@@ -1,7 +1,5 @@
 package io.github.riktigrefactor.java.extractmethod;
 
-import io.github.riktigrefactor.java.analysis.Results;
-import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
@@ -23,7 +21,9 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;

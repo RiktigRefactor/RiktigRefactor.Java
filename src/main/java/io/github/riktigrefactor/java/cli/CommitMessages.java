@@ -51,10 +51,11 @@ final class CommitMessages {
                 yield "Rename `" + oldName + "` -> `" + qualifier + options.get("--new-name") + "`";
             }
             case "extract-constant" ->
-                "Extract Constant `" + names.enclosingType(file, beforeSelection()) + "." + options.get("--new-name") + "`";
-            case "extract-variable" ->
-                "Extract Variable `" + options.get("--new-name") + "` in `" + names.enclosingMember(file, beforeSelection())
+                "Extract Constant `" + names.enclosingType(file, beforeSelection()) + "." + options.get("--new-name")
                         + "`";
+            case "extract-variable" ->
+                "Extract Variable `" + options.get("--new-name") + "` in `"
+                        + names.enclosingMember(file, beforeSelection()) + "`";
             case "extract-iife" -> "Extract IIFE in `" + names.enclosingMember(file, beforeSelection()) + "`";
             case "extract-method" ->
                 "Extract Method `" + names.enclosingType(file, beforeSelection()) + "." + options.get("--new-name")

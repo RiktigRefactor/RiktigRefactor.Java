@@ -18,7 +18,8 @@ public final class Experimental {
         }
         return Outcome.refuse(
                 RefusalCodes.EXPERIMENTAL_REFACTORING,
-                refactoring + " is experimental in this tool: it has not yet earned the trust to run without an opt-in.",
+                refactoring
+                        + " is experimental in this tool: it has not yet earned the trust to run without an opt-in.",
                 null,
                 0,
                 0,

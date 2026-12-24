@@ -1,10 +1,5 @@
 package io.github.riktigrefactor.java.converttoinstance;
 
-import java.util.Set;
-import io.github.riktigrefactor.java.analysis.OutsideVisibility;
-import io.github.riktigrefactor.java.analysis.DynamicAccess;
-import io.github.riktigrefactor.java.analysis.Roles;
-import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionTree;
@@ -24,10 +19,13 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.MemberMove;
-import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Results;
+import io.github.riktigrefactor.java.analysis.Roles;
 import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.StaticInitialization;
 import io.github.riktigrefactor.java.analysis.Support;
@@ -37,6 +35,7 @@ import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
@@ -189,7 +188,10 @@ public final class ConvertToInstanceMethod {
         return Results.success(
                 compilation,
                 edits,
-                OutsideVisibility.warnings(compilation, List.of(method), "which is now an instance method of " + target.getSimpleName() + "."));
+                OutsideVisibility.warnings(
+                        compilation,
+                        List.of(method),
+                        "which is now an instance method of " + target.getSimpleName() + "."));
     }
 
     private Outcome check(
@@ -198,7 +200,8 @@ public final class ConvertToInstanceMethod {
         if (signatureRefusal != null) {
             return signatureRefusal;
         }
-        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
+        Outcome dynamicAccess =
+                DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
         if (dynamicAccess != null) {
             return dynamicAccess;
         }

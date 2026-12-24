@@ -23,7 +23,9 @@ public final class Comments {
             var matcher = COMMENT.matcher(source).region(gapStart, gapEnd);
             while (matcher.find()) {
                 StringBuilder text = new StringBuilder();
-                matcher.group().lines().forEach(line -> text.append(line.strip()).append('\n'));
+                matcher.group()
+                        .lines()
+                        .forEach(line -> text.append(line.strip()).append('\n'));
                 comments.add(new Comment(matcher.start(), matcher.end(), text.toString()));
             }
             if (i < tokens.size()) {

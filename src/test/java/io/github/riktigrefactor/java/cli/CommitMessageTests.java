@@ -584,7 +584,8 @@ class CommitMessageTests {
     }
 
     private Result run(String file, String command, String... options) {
-        List<String> args = new ArrayList<>(List.of(command, "--experimental", "--workspace", workspace.toString(), "--file", file));
+        List<String> args = new ArrayList<>(
+                List.of(command, "--experimental", "--workspace", workspace.toString(), "--file", file));
         args.addAll(List.of(options));
         var out = new ByteArrayOutputStream();
         var printed = new PrintStream(out, true, StandardCharsets.UTF_8);

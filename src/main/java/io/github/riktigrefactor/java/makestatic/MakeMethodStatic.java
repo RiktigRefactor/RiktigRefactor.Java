@@ -1,10 +1,5 @@
 package io.github.riktigrefactor.java.makestatic;
 
-import java.util.Set;
-import io.github.riktigrefactor.java.analysis.OutsideVisibility;
-import io.github.riktigrefactor.java.analysis.DynamicAccess;
-import io.github.riktigrefactor.java.analysis.Roles;
-import io.github.riktigrefactor.java.analysis.Results;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
@@ -21,10 +16,13 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
-import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Results;
+import io.github.riktigrefactor.java.analysis.Roles;
 import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
@@ -33,6 +31,7 @@ import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -180,7 +179,8 @@ public final class MakeMethodStatic {
         return Results.success(
                 compilation,
                 edits,
-                OutsideVisibility.warnings(compilation, List.of(method), "which is now static and takes the receiver as a parameter."));
+                OutsideVisibility.warnings(
+                        compilation, List.of(method), "which is now static and takes the receiver as a parameter."));
     }
 
     private Outcome checkDeclaration(long start) {
@@ -219,7 +219,8 @@ public final class MakeMethodStatic {
         if (signatureRefusal != null) {
             return signatureRefusal;
         }
-        Outcome dynamicAccess = DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
+        Outcome dynamicAccess =
+                DynamicAccess.refusal(compilation, Set.of(method.getSimpleName().toString()));
         if (dynamicAccess != null) {
             return dynamicAccess;
         }

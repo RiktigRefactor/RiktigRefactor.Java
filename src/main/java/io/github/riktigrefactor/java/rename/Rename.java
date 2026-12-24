@@ -1,9 +1,5 @@
 package io.github.riktigrefactor.java.rename;
 
-import io.github.riktigrefactor.java.analysis.Results;
-import io.github.riktigrefactor.java.analysis.OutsideVisibility;
-import io.github.riktigrefactor.java.analysis.DynamicAccess;
-import io.github.riktigrefactor.java.WarningCodes;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ImportTree;
 import com.sun.source.tree.LiteralTree;
@@ -14,14 +10,18 @@ import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.Warning;
+import io.github.riktigrefactor.java.WarningCodes;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.NameLocator;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Occurrences.Occurrence;
+import io.github.riktigrefactor.java.analysis.OutsideVisibility;
 import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
+import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
@@ -211,8 +211,7 @@ public final class Rename {
                         use.end()));
             }
         }
-        warnings.addAll(OutsideVisibility.warnings(
-                compilation, targets, "which is now named '" + newName + "'."));
+        warnings.addAll(OutsideVisibility.warnings(compilation, targets, "which is now named '" + newName + "'."));
         return Results.success(compilation, edits, warnings);
     }
 
@@ -369,7 +368,7 @@ public final class Rename {
     }
 
     private static boolean isLauncherName(String name) {
-        return name.equals("premain") || name.equals("agentmain");
+        return "premain".equals(name) || "agentmain".equals(name);
     }
 
     private static boolean isMainMethod(ExecutableElement method) {

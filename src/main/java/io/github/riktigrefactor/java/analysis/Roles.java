@@ -72,10 +72,7 @@ public final class Roles {
     }
 
     private static boolean isFoundByATestFramework(TypeElement type, String name) {
-        if (!name.startsWith("test")
-                && !name.equals("setUp")
-                && !name.equals("tearDown")
-                && !name.equals("suite")) {
+        if (!name.startsWith("test") && !"setUp".equals(name) && !"tearDown".equals(name) && !"suite".equals(name)) {
             return false;
         }
         for (var superclass = type.getSuperclass();
