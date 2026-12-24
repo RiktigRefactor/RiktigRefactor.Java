@@ -4,9 +4,14 @@ import io.github.riktigrefactor.java.Refusal;
 import io.github.riktigrefactor.java.RefusalCodes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.Function;
+import javax.lang.model.element.TypeElement;
 import javax.tools.Diagnostic;
 import javax.tools.JavaFileObject;
 
@@ -66,6 +71,19 @@ public final class Verification {
                             file,
                             offset,
                             offset));
+        }
+        String collision = newClassFileCollision(original, edited);
+        if (collision != null) {
+            return new Verification(
+                    edited,
+                    editsByFile,
+                    new Refusal(
+                            RefusalCodes.CONFLICTING_DECLARATION,
+                            "The class files " + collision
+                                    + " would differ only in case, so one would overwrite the other on Windows and macOS.",
+                            edits.getFirst().file(),
+                            edits.getFirst().start(),
+                            edits.getFirst().start()));
         }
         List<long[]> rewritten = new ArrayList<>();
         List<String> rewrittenFiles = new ArrayList<>();
@@ -128,6 +146,29 @@ public final class Verification {
             }
         }
         return new Verification(edited, editsByFile, null);
+    }
+
+    /** Two classes whose files the edits make differ only in the case of their names, or null. */
+    private static String newClassFileCollision(Compilation original, Compilation edited) {
+        Map<String, Set<String>> before = binaryNamesIgnoringCase(original);
+        for (var entry : binaryNamesIgnoringCase(edited).entrySet()) {
+            if (entry.getValue().size() > 1
+                    && before.getOrDefault(entry.getKey(), Set.of()).size()
+                            < entry.getValue().size()) {
+                return String.join(".class and ", entry.getValue()) + ".class";
+            }
+        }
+        return null;
+    }
+
+    private static Map<String, Set<String>> binaryNamesIgnoringCase(Compilation compilation) {
+        Map<String, Set<String>> names = new TreeMap<>();
+        for (TypeElement type : new SourceTypes(compilation).all) {
+            String name = compilation.elements.getBinaryName(type).toString();
+            names.computeIfAbsent(name.toLowerCase(Locale.ROOT), key -> new TreeSet<>())
+                    .add(name);
+        }
+        return names;
     }
 
     /** An expected binding ending in this matches any type: the element alone is compared. */
