@@ -211,7 +211,7 @@ A build that uses a `SNAPSHOT` or a version such as `1.+` runs every time, becau
 
 A build compiles code in parts: each module, main code apart from tests.
 The tool finds references in every part that can see the code that changes.
-It then compiles each part alone, as the build does, before and after the change, and refuses when a name means something else there.
+It then compiles each part alone, as the build does, before and after the change, and refuses when a name means something else there, or when what it writes needs a newer Java than that part is compiled for.
 A file that the build does not compile can't be refactored, and what it names can't be taken away.
 
 Generated files are read, and never edited; a change that would alter what an annotation processor generates is refused.

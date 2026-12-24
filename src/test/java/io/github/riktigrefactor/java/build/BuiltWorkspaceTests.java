@@ -199,6 +199,30 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void refusesToWriteWhatIsTooNewForThePartThatItIsIn() throws IOException, InputException {
+        copy("maven-java8");
+
+        assertEquals("would-introduce-errors", refusal(extractIife()).code());
+
+        // Now the only part, so that nothing else asks for a newer Java.
+        Files.delete(project.resolve("src/test/java/ParserSample.java"));
+        assertEquals("would-introduce-errors", refusal(extractIife()).code());
+    }
+
+    /** The code can throw a checked exception, so it needs a local interface, which came with Java 16. */
+    private Refactorings.Result extractIife() throws IOException, InputException {
+        return Refactorings.run(new Request(
+                "extract-iife",
+                project.toString(),
+                new Request.Location(
+                        "src/main/java/Parser.java",
+                        new Request.Position(3, 9),
+                        new Request.Position(3, 23),
+                        null),
+                Map.of("experimental", true)));
+    }
+
+    @Test
     void aFrameworkMayFindAnAnnotatedMethodByItsName() throws IOException, InputException {
         copy("maven-single");
 
