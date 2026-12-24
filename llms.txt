@@ -1,0 +1,17 @@
+# riktig-java
+
+> riktig-java refactors Java code without changing its behavior, and refuses when it cannot prove a change safe.
+
+Install: download the jar from <https://github.com/RiktigRefactor/RiktigRefactor.Java/releases>, and run it with Java 25 as `java -jar riktigrefactor-java-VERSION.jar`.
+Run `java -jar riktigrefactor-java-VERSION.jar skill` for instructions for AI agents.
+Start the MCP server with `java -jar riktigrefactor-java-VERSION.jar mcp`.
+
+## Docs
+
+- [SKILL.md](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Java/main/src/main/resources/SKILL.md): how an AI agent uses the tool
+- [Command line](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Java/main/docs/command-line.md): commands, options and exit codes
+- [MCP server](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Java/main/docs/mcp.md): setup and tools
+- [Refactorings](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Java/main/README.md): the refactorings with their status
+- [Refusal codes](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Java/main/refusal-codes.md): what each refusal and warning means
+- [Limitations](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Spec/main/limitations.md): what is out of scope
+- [When and why to refactor](https://raw.githubusercontent.com/RiktigRefactor/RiktigRefactor.Spec/main/refactorings/when-and-why.md): which refactoring to use

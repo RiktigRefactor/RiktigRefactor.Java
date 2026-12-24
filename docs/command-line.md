@@ -65,6 +65,33 @@ Positions are 1-based, and columns count Unicode scalar values.
 - `--apply` writes the changes to disk.
 - `--json` prints the result using the shared protocol, without the diff.
 - `--commit-message` prints a suggested commit message in Arlo's Commit Notation.
+- `--selection-pattern REGEX` checks the location against the code you mean to change, and can replace `--at` and `--range` (see below).
+
+An option that a command does not take is a usage error.
+
+## Selection patterns
+
+Line and column numbers are easy to get wrong, so describe the code too.
+A `--selection-pattern` must match the whole identifier or keyword at `--at`, or the whole text of `--range`.
+With one capturing group, the group is what is acted on, and the rest is the context around it.
+
+Without `--at` and `--range`, the pattern gives the location: it needs one capturing group, and must match exactly once in the file.
+
+```shell
+riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.java --selection-pattern 'int (total) =' --new-name sum
+```
+
+`replace-duplicate-method` takes `--keep-selection-pattern` for the method to keep.
+
+## Explaining a refusal
+
+```shell
+riktig-java explain-refusal evaluation-order
+```
+
+It prints what a refusal or warning code means, and what to do next; `--json` prints it as JSON.
+
+## Other commands
 
 Make a method static, with the cursor on its name or a call:
 
@@ -120,7 +147,7 @@ Inline a call of a static method, with the cursor on the call's name:
 riktig-java inline-function --experimental --workspace . --file src/main/java/shop/Order.java --at 12:17
 ```
 
-Replace a duplicate method (cursor on the method to keep, then a position inside the duplicate):
+Replace a duplicate method (`--at` on the duplicate, which is deleted, and `--keep-at` on the method to keep):
 
 ```shell
 riktig-java replace-duplicate-method --experimental --workspace . --file src/main/java/shop/Order.java --at 20:17 --keep-at 12:17
@@ -143,7 +170,8 @@ It skips the newer-version check when `CI`, `NO_UPDATE_NOTIFIER` or `RIKTIG_NO_U
 Its exit code is 2 when the workspace does not load, and 0 otherwise; a newer version, an unreachable registry, a missing git repository or a missing skill does not change it.
 
 The exit code of the other commands is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
-The MCP server, batch mode, and language server are not implemented yet.
+For the MCP server, `riktig-java mcp`, see [the MCP server](mcp.md).
+Batch mode is not implemented yet.
 
 ## Java version
 

@@ -1,0 +1,42 @@
+# MCP server
+
+`riktig-java mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io/) server on stdin and stdout, so an AI agent can refactor with the same checks as on the [command line](command-line.md).
+It serves clients of protocol version 2026-07-28, and of 2025-11-25.
+
+## Setting it up
+
+Download the jar from the [releases page](https://github.com/RiktigRefactor/RiktigRefactor.Java/releases), and give your MCP client this server, with the path of the jar:
+
+```json
+{
+  "mcpServers": {
+    "riktig-java": {
+      "command": "java",
+      "args": ["-jar", "/path/to/riktigrefactor-java-VERSION.jar", "mcp"]
+    }
+  }
+}
+```
+
+In Claude Code:
+
+```shell
+claude mcp add riktig-java -- java -jar /path/to/riktigrefactor-java-VERSION.jar mcp
+```
+
+`java` must be Java 25.
+
+## Tools
+
+There is one tool for each refactoring, such as `rename` and `extract_method`, and `explain_refusal` and `list_refactorings`.
+A call previews the edits, and writes them with `apply: true`.
+Every refactoring is experimental, so each call needs `"experimental": true` in `options`.
+Every location needs a `selectionPattern`.
+
+```json
+{
+  "workspace": "/home/ana/shop",
+  "location": { "file": "src/main/java/shop/Order.java", "selectionPattern": "int (total) =" },
+  "options": { "newName": "sum", "experimental": true }
+}
+```

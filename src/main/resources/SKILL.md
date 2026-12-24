@@ -34,6 +34,27 @@ Review the diff and run the tests after using one.
 | `replace-duplicate-method --keep-at LINE:COLUMN [--keep-file FILE]` | cursor on the duplicate to delete | Points every reference to the duplicate to the identical method at `--keep-at`, and deletes the duplicate. |
 | `extract-object-from-arguments --parameters NAME,NAME --type-name NAME --parameter-name NAME` | cursor on the method name | Groups parameters into a new nested record and updates every call. |
 
+## When to refactor
+
+Use the tool for every change that one of these refactorings covers, also when the edit looks easy.
+Refactor for a reason: to make the next change easy, to make code testable, or to understand it.
+Take small steps, and when the user asked only for a fix or a feature, make only the refactorings that it needs.
+
+| You want to | Use |
+| --- | --- |
+| Say what something is | `rename`, `extract-variable`, `extract-constant` |
+| Shorten a long method | `extract-method`, after `extract-iife` where it is refused |
+| Test one part of a method | `extract-method`, then `make-method-static` if it needs no object |
+| Put behavior where its data is | `make-method-static`, `move-static-member`, `convert-to-instance-method` |
+| Remove duplication | `replace-duplicate-method`, `extract-constant` |
+| Simplify a signature | `extract-object-from-arguments`, `replace-parameter-with-value` |
+| Untangle conditions | `introduce-guard-clause`, `return-from-each-branch` |
+| Specialize code for one case, then simplify it | `inline-function`, `unroll-loop` |
+| Remove a needless layer | `inline-function`, `inline-variable` |
+| Remove code that does nothing | `remove-dead-assignment`, `remove-unused-import` |
+
+See [when and why to refactor](https://github.com/RiktigRefactor/RiktigRefactor.Spec/blob/main/refactorings/when-and-why.md) for when to leave the code alone.
+
 ## Locations
 
 ```shell
@@ -46,8 +67,22 @@ It does not read Maven or Gradle builds yet, so code that depends on libraries i
 Files that contain Unicode escapes (`\uXXXX`) are refused too.
 Lines and columns are 1-based; columns count Unicode scalar values.
 In a range, the end is just after the selection.
-Line and column numbers are easy to get wrong, and a wrong location can still succeed, preserving behavior while changing the wrong code.
-Check the diff changes the code you meant before passing `--apply`.
+Always pass `--selection-pattern`.
+It is important to specify accurately the thing to be refactored: serious mistakes have been made by getting this wrong.
+A wrong location can still succeed, preserving behavior while changing the wrong code.
+Line and column numbers are easy to get wrong.
+In `--selection-pattern`, give a regex for the code you intend to change: the whole identifier or keyword for a cursor, or the whole selection for a range.
+Write it from what you mean to change, not by reading back what is at your line and column, or it checks nothing.
+To say which occurrence you mean, include the surrounding code and put a group around the target, as in `var (count) = 0;`.
+Prefer to leave out the line and column: with a group around the target, the tool finds it, and refuses unless the regex matches exactly one place in the file.
+If you do give the line and column, they point at the target, not at the surrounding code.
+Use only one capturing group; write any others as `(?:…)`.
+Escape regex characters such as `(`, `.` and `[`.
+If the call is refused for a mismatch, correct the line and column or leave them out; do not loosen the regex to something like `.*`.
+
+```shell
+riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.java --selection-pattern 'int (total) =' --new-name sum
+```
 
 ## Results
 
@@ -55,7 +90,7 @@ By default the command prints a diff and writes nothing; `--apply` writes the fi
 `--commit-message` prints a suggested commit message.
 The exit code is 0 on success, 1 on a refusal, and 2 on an error such as an unknown file.
 
-A refusal has a code, a message, and sometimes a suggestion; the codes are listed at <https://github.com/RiktigRefactor/RiktigRefactor.Java/blob/main/refusal-codes.md>.
+A refusal has a code, a message, and sometimes a suggestion; `riktig-java explain-refusal CODE` says more.
 Change the selection or the code as it says, then retry.
 Do not make the same change by hand to get around a refusal without telling the user that it is not verified.
 
@@ -67,10 +102,22 @@ A success can carry warnings; tell the user about them.
 
 ## Commits
 
-Commit refactorings separately from behavior changes.
+Commit refactorings separately from behavior changes, with the message that `--commit-message` prints.
+
+## MCP
+
+`riktig-java mcp` is a Model Context Protocol server with the same refactorings as tools, such as `extract_method`; `--new-name` is `newName` in `options`.
+
+## Reporting a problem
+
+Report output that changes behavior or does not compile, a crash, or a refusal that looks wrong or whose next step did not help.
+Cut the case down to a small standalone program without the user's code, fill in the draft that `riktig-java report-issue` prints, show the user exactly what would be sent, and file it only with their explicit consent.
 
 ## Background
 
 - Problem: an AI agent that does not know riktig-java edits by hand, which can silently change behavior.
 - Tried: modeling this file on the SKILL.md of the C# and Python tools, with each command and option checked against this tool's command line.
 - Result: not yet known how well agents follow it.
+- Problem: agents miscount lines and columns, and did not know when to refactor.
+- Tried: the specification's words on selection patterns, and its table of goals cut to the refactorings of this tool.
+- Result: not yet known.
