@@ -177,7 +177,7 @@ public final class DynamicAccess {
         Element owner = method.getEnclosingElement();
         // Enum.valueOf, and the valueOf that the compiler adds to every enum.
         boolean findsAnEnumConstant = "valueOf".equals(name)
-                && (owner.getKind() == ElementKind.ENUM || owner.toString().equals("java.lang.Enum"));
+                && (owner.getKind() == ElementKind.ENUM || "java.lang.Enum".equals(owner.toString()));
         return findsAnEnumConstant
                 || takesNames(method)
                 || REFLECTIVE_METHODS.contains(name) && owner.toString().startsWith("java.");
