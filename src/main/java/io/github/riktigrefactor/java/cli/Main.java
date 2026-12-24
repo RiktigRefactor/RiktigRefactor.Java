@@ -8,6 +8,7 @@ import io.github.riktigrefactor.java.Refactorings;
 import io.github.riktigrefactor.java.Refusal;
 import io.github.riktigrefactor.java.Request;
 import io.github.riktigrefactor.java.Workspace;
+import io.github.riktigrefactor.java.mcp.McpServer;
 import io.github.riktigrefactor.java.protocol.Json;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
 import io.github.riktigrefactor.java.protocol.UnifiedDiff;
@@ -55,6 +56,7 @@ public final class Main {
               riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME --parameter-name NAME [--apply] [--json] [--commit-message]
 
               riktig-java explain-refusal CODE [--json]
+              riktig-java mcp
               riktig-java skill
               riktig-java install
               riktig-java report-issue
@@ -69,6 +71,7 @@ public final class Main {
             replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
             explain-refusal says more about a refusal or warning code, and what to do next.
+            mcp runs a Model Context Protocol server on stdin and stdout.
             report-issue prints a draft issue body to fill in and file; it sends nothing.
             doctor reports whether the tool can refactor in the workspace, and what is missing; it changes nothing.
 
@@ -89,6 +92,10 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) {
+        if (args.length == 1 && "mcp".equals(args[0])) {
+            serveMcp();
+            return;
+        }
         System.exit(run(args, System.out, System.err));
     }
 
@@ -128,6 +135,18 @@ public final class Main {
     private static String bugReportHint() {
         return "This is a bug in " + TOOL_NAME + " " + toolVersion() + ". To report it, run: " + TOOL_NAME
                 + " report-issue";
+    }
+
+    private static void serveMcp() {
+        PrintStream protocol = System.out;
+        // Anything else that prints, in the JDK or here, must not reach the client.
+        System.setOut(System.err);
+        try {
+            new McpServer(toolVersion(), bugReportHint()).serve(System.in, protocol);
+        } catch (IOException e) {
+            System.err.println("Error: " + e.getMessage());
+            System.exit(ERROR);
+        }
     }
 
     private static int explainRefusal(String[] args, PrintStream out, PrintStream err) {
