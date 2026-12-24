@@ -3,8 +3,6 @@ package io.github.riktigrefactor.java.cli;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -17,6 +15,8 @@ import org.approvaltests.Approvals;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 class DoctorTests {
     @TempDir
@@ -189,7 +189,7 @@ class DoctorTests {
         assertEquals(1, locations.size());
         assertEquals(
                 configDirectory.resolve("skills/riktig-java/SKILL.md").toString(),
-                locations.get(0).asText());
+                locations.get(0).asString());
     }
 
     @Test
@@ -205,10 +205,10 @@ class DoctorTests {
         assertEquals(2, locations.size());
         assertEquals(
                 repository.resolve("a/.claude/skills/riktig-java/SKILL.md").toString(),
-                locations.get(0).asText());
+                locations.get(0).asString());
         assertEquals(
                 repository.resolve(".claude/skills/riktig-java/SKILL.md").toString(),
-                locations.get(1).asText());
+                locations.get(1).asString());
     }
 
     @Test
@@ -247,19 +247,19 @@ class DoctorTests {
         Result result = doctor("--workspace", workspace.toString(), "--json");
         assertEquals(0, result.exitCode());
         JsonNode json = json(result);
-        assertEquals("riktig-java", json.at("/tool/name").asText());
-        assertEquals("loaded", json.at("/workspace/status").asText());
-        assertEquals("rename", json.at("/refactorings/0/name").asText());
+        assertEquals("riktig-java", json.at("/tool/name").asString());
+        assertEquals("loaded", json.at("/workspace/status").asString());
+        assertEquals("rename", json.at("/refactorings/0/name").asString());
         assertEquals(false, json.at("/refactorings/0/experimental").asBoolean());
-        assertEquals("ok", json.at("/git/status").asText());
-        assertEquals("skipped", json.at("/skill/status").asText());
+        assertEquals("ok", json.at("/git/status").asString());
+        assertEquals("skipped", json.at("/skill/status").asString());
     }
 
     @Test
     void jsonReportsAWorkspaceThatDoesNotLoadWithTheExitCode() throws IOException {
         Result result = doctor("--workspace", root.resolve("missing").toString(), "--json");
         assertEquals(2, result.exitCode());
-        assertEquals("not-found", json(result).at("/workspace/status").asText());
+        assertEquals("not-found", json(result).at("/workspace/status").asString());
     }
 
     @Test

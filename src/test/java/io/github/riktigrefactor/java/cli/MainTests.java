@@ -3,8 +3,6 @@ package io.github.riktigrefactor.java.cli;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -13,6 +11,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 class MainTests {
     private static final String PROGRAM = """
@@ -132,14 +132,14 @@ class MainTests {
                 "--json");
         assertEquals(0, result.exitCode(), result.err());
         JsonNode json = new ObjectMapper().readTree(result.out());
-        assertEquals("success", json.get("status").asText());
-        assertEquals("Program.java", json.at("/edits/0/file").asText());
+        assertEquals("success", json.get("status").asString());
+        assertEquals("Program.java", json.at("/edits/0/file").asString());
         assertEquals(4, json.at("/edits/0/start/line").asInt());
         assertEquals(21, json.at("/edits/0/start/column").asInt());
         assertEquals(
                 "((java.util.function.IntUnaryOperator) (priceArg) -> ",
-                json.at("/edits/0/newText").asText());
-        assertTrue(json.at("/commit/subject").asText().startsWith(". r "));
+                json.at("/edits/0/newText").asString());
+        assertTrue(json.at("/commit/subject").asString().startsWith(". r "));
     }
 
     @Test
@@ -186,8 +186,8 @@ class MainTests {
                 "--json");
         assertEquals(1, result.exitCode());
         JsonNode json = new ObjectMapper().readTree(result.out());
-        assertEquals("refused", json.get("status").asText());
-        assertEquals("conflicting-declaration", json.at("/reasons/0/code").asText());
+        assertEquals("refused", json.get("status").asString());
+        assertEquals("conflicting-declaration", json.at("/reasons/0/code").asString());
     }
 
     @Test
