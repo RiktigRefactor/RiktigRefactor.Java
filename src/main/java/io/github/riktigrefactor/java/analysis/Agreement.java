@@ -80,9 +80,10 @@ public final class Agreement {
                 byFile.computeIfAbsent(known.file(), file -> new TreeMap<>())
                         .put(
                                 place,
-                                "'" + (name.length() > 80 ? name.substring(0, 80) + "..." : name) + "' is "
-                                        + meaningAlone + " there, but " + meaningTogether
-                                        + " when all code is compiled together");
+                                Meaning.difference(
+                                        name,
+                                        one == null ? null : meaningAlone,
+                                        other == null ? null : meaningTogether));
             }
         }
         Set<String> overriding = Overriding.in(part, inPart, files);

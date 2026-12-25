@@ -257,6 +257,10 @@ class CaseTests {
 
     private static final Pattern CITATION = Pattern.compile("Java §\\d+(\\.\\d+)* \\S.*");
 
+    /** How the tool compares declarations, which a user should not have to read. */
+    private static final Pattern INTERNAL_DESCRIPTION =
+            Pattern.compile("\\binserted [A-Z_]{3,}|\\bsource \\S+ [A-Z_]{3,}|\\b[A-Z_]{4,} type ");
+
     private static void run(Case testCase) throws IOException {
         assertFalse(testCase.spec().isEmpty(), "The case cites no section of the Java Language Specification");
         for (String citation : testCase.spec()) {
@@ -279,6 +283,10 @@ class CaseTests {
             }
             assertEquals(
                     testCase.refuse(), refused.reason().code(), refused.reason().message());
+            assertFalse(
+                    INTERNAL_DESCRIPTION.matcher(refused.reason().message()).find(),
+                    "The message prints an internal description: "
+                            + refused.reason().message());
             assertFalse(Files.exists(expectedDirectory), "A refusal case has no expected/ directory");
             return;
         }

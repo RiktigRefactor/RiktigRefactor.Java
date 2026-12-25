@@ -4,6 +4,7 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Agreement;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.CompilerSettings;
+import io.github.riktigrefactor.java.analysis.Meaning;
 import io.github.riktigrefactor.java.analysis.Program;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.build.Part.Entry;
@@ -199,7 +200,7 @@ final class Compilations {
         if (!found.overriding().equals(before.overriding())) {
             Set<String> all = new TreeSet<>(found.overriding());
             all.addAll(before.overriding());
-            throw apart(part, null, all.iterator().next(), true);
+            throw apart(part, null, Meaning.overriding(all.iterator().next(), Map.of()), true);
         }
     }
 

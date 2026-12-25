@@ -33,7 +33,7 @@ public final class Overriding {
             changed = new TreeSet<>(before);
             changed.removeAll(after);
         }
-        return changed.iterator().next();
+        return Meaning.overriding(changed.iterator().next(), original.sources);
     }
 
     /** The facts about the types that some files declare. */

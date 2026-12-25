@@ -8,6 +8,7 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.Meaning;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
 import io.github.riktigrefactor.java.extraction.Selection;
@@ -125,8 +126,8 @@ final class ResultCheck {
             String before = identity(original, inputs.get(i).asType());
             String after = identity(result, method.getParameters().get(i).asType());
             if (!before.equals(after)) {
-                return "The parameter '" + inputs.get(i).getSimpleName() + "' has the type " + after + " instead of "
-                        + before + ".";
+                return "The parameter '" + inputs.get(i).getSimpleName() + "' has the type " + shown(after)
+                        + " instead of " + shown(before) + ".";
             }
         }
         if (intended.returnType() != null
@@ -143,7 +144,7 @@ final class ResultCheck {
             String after = identity(result, result.trees.getTypeMirror(call));
             String declared = identity(result, method.getReturnType());
             if (!before.equals(after) || !before.equals(declared)) {
-                return "The call has the type " + after + " instead of " + before + ".";
+                return "The call has the type " + shown(after) + " instead of " + shown(before) + ".";
             }
             if (selection.expression().getLeaf().getKind() == Tree.Kind.METHOD_INVOCATION) {
                 return problemWithMovedCall(movedCodeStart, movedCodeLength);
@@ -226,7 +227,8 @@ final class ResultCheck {
         String keyBefore = Bindings.of(original, Map.of()).elementKey(before);
         String keyAfter = Bindings.of(result, verification.editsByFile).elementKey(after);
         if (!keyBefore.equals(keyAfter)) {
-            return "The moved call would reach " + keyAfter + " instead of " + keyBefore + ".";
+            return "The moved call would reach " + Meaning.words(keyAfter, original.sources) + " instead of "
+                    + Meaning.words(keyBefore, original.sources) + ".";
         }
         String typeBefore = identity(original, original.trees.getTypeMirror(selection.expression()));
         TypeMirror movedType = result.trees.getTypeMirror(moved[0]);
@@ -239,7 +241,7 @@ final class ResultCheck {
         }
         String typeAfter = identity(result, movedType);
         if (!typeBefore.equals(typeAfter)) {
-            return "The moved call has the type " + typeAfter + " instead of " + typeBefore + ".";
+            return "The moved call has the type " + shown(typeAfter) + " instead of " + shown(typeBefore) + ".";
         }
         return null;
     }
@@ -259,6 +261,11 @@ final class ResultCheck {
         StringBuilder identity = new StringBuilder(String.valueOf(type));
         appendClasses(compilation, type, identity);
         return identity.toString();
+    }
+
+    /** The type of an {@link #identity}, without the names of its classes. */
+    private static String shown(String identity) {
+        return identity.split(" \\| ", 2)[0];
     }
 
     private static void appendClasses(Compilation compilation, TypeMirror type, StringBuilder identity) {

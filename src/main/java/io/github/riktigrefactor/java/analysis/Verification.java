@@ -150,9 +150,13 @@ public final class Verification {
                         editsByFile,
                         new Refusal(
                                 RefusalCodes.BINDING_WOULD_CHANGE,
-                                "A name here would no longer refer to the same declaration"
-                                        + (compareTypes ? " or have the same type" : "") + ": was " + old.binding()
-                                        + ", would be " + (now == null ? "nothing" : now.binding()) + ".",
+                                "After the change, "
+                                        + Meaning.change(
+                                                textOf(original, old),
+                                                old.binding(),
+                                                now == null ? null : now.binding(),
+                                                original.sources)
+                                        + ".",
                                 old.file(),
                                 (int) old.start(),
                                 (int) old.start()));
@@ -167,7 +171,9 @@ public final class Verification {
                             editsByFile,
                             new Refusal(
                                     RefusalCodes.BINDING_WOULD_CHANGE,
-                                    "A name here would refer to " + now.binding() + ", which it did not before.",
+                                    "After the change, "
+                                            + Meaning.change(textOf(original, now), "", now.binding(), original.sources)
+                                            + ".",
                                     now.file(),
                                     (int) now.start(),
                                     (int) now.start()));
@@ -175,6 +181,12 @@ public final class Verification {
             }
         }
         return new Verification(edited, editsByFile, null);
+    }
+
+    private static String textOf(Compilation original, Bindings.Binding binding) {
+        String text = original.sources.get(binding.file());
+        long end = Math.min(binding.end(), text.length());
+        return binding.start() < 0 || end < binding.start() ? "" : text.substring((int) binding.start(), (int) end);
     }
 
     private static Verification refused(
