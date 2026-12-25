@@ -79,7 +79,7 @@ Write it from what you mean to change, not by reading back what is at your line 
 To say which occurrence you mean, include the surrounding code and put a group around the target, as in `var (count) = 0;`.
 Prefer to leave out the line and column: with a group around the target, the tool finds it, and refuses unless the regex matches exactly one place in the file.
 If you do give the line and column, they point at the target, not at the surrounding code.
-Use only one capturing group; write any others as `(?:…)`.
+Use only one capturing group; write any others as `(?:...)`.
 Escape regex characters such as `(`, `.` and `[`.
 If the call is refused for a mismatch, correct the line and column or leave them out; do not loosen the regex to something like `.*`.
 
@@ -106,7 +106,7 @@ A success can carry warnings; tell the user about them.
 ## Commits
 
 Commit refactorings separately from behavior changes, with the whole message, trailers included, that `--commit-message` prints.
-Its prefix is `! r` when the result relied on an `allow…` option, so behavior may change; keep that prefix, and tell the user.
+Its prefix is `! r` when the result relied on an `allow...` option, so behavior may change; keep that prefix, and tell the user.
 An MCP result has it as `commit`: its `subject`, `body` and `trailer`.
 
 ## MCP

@@ -402,10 +402,65 @@ class MainTests {
     }
 
     @Test
+    void aCommandPrintsItsOwnHelp() throws IOException {
+        Result result = run("rename", "--help");
+        assertEquals(0, result.exitCode(), result.err());
+        assertTrue(result.out().startsWith("Usage:\n  riktig-java rename --experimental "), result.out());
+        assertFalse(result.out().contains("extract-iife"), result.out());
+    }
+
+    @Test
+    void doctorPrintsItsOwnHelp() throws IOException {
+        assertTrue(run("doctor", "--help").out().contains("riktig-java doctor [--workspace DIR] [--json]"));
+    }
+
+    @Test
+    void aValueThatLooksLikeHelpIsAValue() throws IOException {
+        assertEquals(2, run("rename", "--new-name", "--help").exitCode());
+    }
+
+    @Test
     void extractVariableTakesItsNameAsTheOtherRefactoringsDo() throws IOException {
         Result result = run("extract-variable", "--experimental", "--name", "cost");
         assertEquals(2, result.exitCode(), result.out());
         assertTrue(result.err().startsWith("Unknown option of extract-variable: --name"), result.err());
+    }
+
+    @Test
+    void whatTheToolSaysItselfFitsInEveryEncoding() throws IOException {
+        for (String command : new String[] {"--help", "skill", "install", "report-issue"}) {
+            String text = run(command).out();
+            assertTrue(StandardCharsets.US_ASCII.newEncoder().canEncode(text), command);
+        }
+    }
+
+    @Test
+    void jsonIsWholeOnAStreamWithoutEveryCharacter() throws IOException {
+        Files.writeString(workspace.resolve("Greeting.java"), "class Greeting { String gr\u00fc\u00dfe; }");
+        var bytes = new ByteArrayOutputStream();
+
+        Main.run(
+                new String[] {
+                    "rename",
+                    "--experimental",
+                    "--workspace",
+                    workspace.toString(),
+                    "--file",
+                    "Greeting.java",
+                    "--at",
+                    "1:25",
+                    "--new-name",
+                    "text\u00fc",
+                    "--json"
+                },
+                new PrintStream(bytes, true, StandardCharsets.US_ASCII),
+                System.err);
+
+        String json = bytes.toString(StandardCharsets.US_ASCII);
+        assertEquals(
+                "text\u00fc",
+                new ObjectMapper().readTree(json).at("/edits/0/newText").asString(),
+                json);
     }
 
     @Test

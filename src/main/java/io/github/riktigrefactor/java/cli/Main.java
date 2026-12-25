@@ -16,6 +16,7 @@ import io.github.riktigrefactor.java.protocol.UnifiedDiff;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.CharsetEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -26,6 +27,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** The riktig-java command line: exit code 0 on success, 1 when the refactoring is refused, 2 on a usage or input error. */
@@ -118,6 +120,13 @@ public final class Main {
             out.print(USAGE);
             return args.length == 0 ? ERROR : SUCCESS;
         }
+        if (asksForHelp(args)) {
+            String help = helpOf(args[0]);
+            if (help != null) {
+                out.print(help);
+                return SUCCESS;
+            }
+        }
         if ("skill".equals(args[0]) && args.length == 1) {
             out.print(skillText());
             return SUCCESS;
@@ -140,6 +149,49 @@ public final class Main {
             err.println(bugReportHint());
             return ERROR;
         }
+    }
+
+    /** Whether {@code --help} is given as an option, and not as the value of one. */
+    private static boolean asksForHelp(String[] args) {
+        for (int i = 1; i < args.length; i++) {
+            boolean isAValue = args[i - 1].startsWith("--") && !FLAGS_WITHOUT_VALUE.contains(args[i - 1]);
+            if ("--help".equals(args[i]) && !isAValue) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** What one command does and takes, or null when there is no such command. */
+    private static String helpOf(String command) {
+        String start = "  " + TOOL_NAME + " " + command;
+        List<String> forms = USAGE.lines()
+                .filter(line -> line.equals(start) || line.startsWith(start + " "))
+                .toList();
+        if (forms.isEmpty()) {
+            return null;
+        }
+        Refactoring refactoring = Refactoring.named(command);
+        return "Usage:\n" + String.join("\n", forms) + "\n\n"
+                + (refactoring == null ? "" : refactoring.summary() + "\n\n")
+                + "`" + TOOL_NAME + " --help` says what the options mean.\n";
+    }
+
+    /** JSON that a stream which can't encode every character still carries whole. */
+    private static void printJson(PrintStream out, Object json) {
+        CharsetEncoder encoder = out.charset().newEncoder();
+        StringBuilder text = new StringBuilder();
+        Json.write(json)
+                .codePoints()
+                .mapToObj(Character::toString)
+                .forEach(character -> text.append(
+                        encoder.canEncode(character)
+                                ? character
+                                : character
+                                        .chars()
+                                        .mapToObj(unit -> String.format("\\u%04x", unit))
+                                        .collect(Collectors.joining())));
+        out.println(text);
     }
 
     private static String bugReportHint() {
@@ -170,7 +222,7 @@ public final class Main {
             return ERROR;
         }
         if (json) {
-            out.println(Json.write(explanation));
+            printJson(out, explanation);
         } else {
             out.println(explanation.get("code") + ": " + explanation.get("meaning"));
             out.println("Next steps:");
@@ -281,7 +333,7 @@ public final class Main {
         }
         boolean json = flags.containsKey("--json");
         if (json) {
-            out.println(Json.write(result.toProtocol(flags.containsKey("--commit-message"))));
+            printJson(out, result.toProtocol(flags.containsKey("--commit-message")));
         }
         if (result.outcome() instanceof Outcome.Refused refused) {
             if (!json) {

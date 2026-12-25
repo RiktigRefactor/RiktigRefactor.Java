@@ -217,7 +217,7 @@ final class SelectionPatterns {
                 file,
                 start,
                 end,
-                "Use one capturing group around the target, and (?:…) for any other group.");
+                "Use one capturing group around the target, and (?:...) for any other group.");
     }
 
     private String describe(List<int[]> places) {
