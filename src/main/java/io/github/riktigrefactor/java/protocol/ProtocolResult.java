@@ -35,7 +35,9 @@ public final class ProtocolResult {
                     Map<String, Object> map = new LinkedHashMap<>();
                     map.put("code", warning.code());
                     map.put("message", warning.message());
-                    map.put("location", location(workspace, warning.file(), warning.start(), warning.end()));
+                    if (warning.file() != null) {
+                        map.put("location", location(workspace, warning.file(), warning.start(), warning.end()));
+                    }
                     warnings.add(map);
                 }
                 result.put("warnings", warnings);

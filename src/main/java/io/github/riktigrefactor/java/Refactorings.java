@@ -7,6 +7,7 @@ import io.github.riktigrefactor.java.build.BuildProblem;
 import io.github.riktigrefactor.java.build.BuiltWorkspace;
 import io.github.riktigrefactor.java.build.EnclosingProject;
 import io.github.riktigrefactor.java.commit.CommitMessages;
+import io.github.riktigrefactor.java.commit.GitCommit;
 import io.github.riktigrefactor.java.protocol.ProtocolResult;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
 import io.github.riktigrefactor.java.protocol.SourceText;
@@ -20,8 +21,11 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * The entry point of the library: it carries out one request. The command line and the MCP server only write requests
@@ -36,7 +40,15 @@ public final class Refactorings {
         private final Outcome outcome;
         private final CommitMessage commitMessage;
 
+        /** Whether a Maven or Gradle build compiles the workspace. */
+        private final boolean isBuilt;
+
         private Result(Workspace workspace, Outcome outcome, CommitMessage commitMessage) {
+            this(workspace, outcome, commitMessage, false);
+        }
+
+        private Result(Workspace workspace, Outcome outcome, CommitMessage commitMessage, boolean isBuilt) {
+            this.isBuilt = isBuilt;
             this.workspace = workspace;
             this.outcome = outcome;
             this.commitMessage = commitMessage;
@@ -83,6 +95,42 @@ public final class Refactorings {
             for (var entry : changed.entrySet()) {
                 Files.writeString(entry.getKey(), entry.getValue(), StandardCharsets.UTF_8);
             }
+        }
+
+        /**
+         * {@link #apply()}, and then commits the files that changed, and only those, with the commit message, which the
+         * request has to be run with. Returns a refusal, with nothing written, when the commit could hold more or less
+         * than the change; and the success with the warning {@code commit-failed} when the files are written but git
+         * did not commit them.
+         */
+        public Result applyAndCommit() throws IOException, InputException {
+            if (!(outcome instanceof Outcome.Success success)) {
+                return this;
+            }
+            Objects.requireNonNull(commitMessage, "run the request with a commit message");
+            Set<String> edited = TextEdit.apply(workspace.sources(), success.edits()).entrySet().stream()
+                    .filter(entry ->
+                            !entry.getValue().equals(workspace.sources().get(entry.getKey())))
+                    .map(Map.Entry::getKey)
+                    .collect(Collectors.toCollection(TreeSet::new));
+            Refusal refusal = GitCommit.refusalBeforeApplying(
+                    workspace.root(), edited, isBuilt, OtherFiles::isReadForARefactoring);
+            if (refusal != null) {
+                return new Result(workspace, new Outcome.Refused(refusal), null, isBuilt);
+            }
+            apply();
+            String failure = GitCommit.commit(workspace.root(), edited, commitMessage);
+            if (failure == null) {
+                return this;
+            }
+            List<Warning> warnings = new ArrayList<>(success.warnings());
+            warnings.add(new Warning(
+                    WarningCodes.COMMIT_FAILED,
+                    "The change is applied, but git did not commit it:\n" + failure,
+                    null,
+                    0,
+                    0));
+            return new Result(workspace, new Outcome.Success(success.edits(), warnings), commitMessage, isBuilt);
         }
 
         private void checkThatItMayBeWritten(Path file, String read) throws IOException, InputException {
@@ -208,7 +256,7 @@ public final class Refactorings {
                     CommitMessage commitMessage = withCommitMessage
                             ? commitMessage(seen, program, refactoring, places, outcome, built)
                             : null;
-                    return new Result(withBuilt, outcome, commitMessage);
+                    return new Result(withBuilt, outcome, commitMessage, true);
                 }
             }
         } catch (BuildProblem problem) {

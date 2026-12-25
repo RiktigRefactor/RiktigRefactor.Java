@@ -2,6 +2,8 @@ package io.github.riktigrefactor.java;
 
 /** The stable refusal codes; refusal-codes.md documents each one. */
 public final class RefusalCodes {
+    public static final String NOT_A_GIT_REPOSITORY = "not-a-git-repository";
+    public static final String UNCOMMITTED_CHANGES = "uncommitted-changes";
     public static final String INPUT_HAS_ERRORS = "input-has-errors";
     public static final String GENERATED_CODE = "generated-code";
     public static final String ANNOTATION_PROCESSOR = "annotation-processor";

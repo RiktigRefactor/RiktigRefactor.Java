@@ -1,26 +1,26 @@
 exit code: 0
 
 Usage:
-  riktig-java rename --experimental --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--allow-dynamic-access] [--apply] [--json] [--commit-message]
-  riktig-java extract-iife --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--json] [--commit-message]
-  riktig-java extract-method --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
-  riktig-java move-static-member --experimental --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--json] [--commit-message]
-  riktig-java convert-to-instance-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--json] [--commit-message]
-  riktig-java make-method-static --experimental --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--json] [--commit-message]
+  riktig-java rename --experimental --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--allow-dynamic-access] [--apply] [--commit] [--json] [--commit-message]
+  riktig-java extract-iife --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+  riktig-java extract-method --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--commit] [--json] [--commit-message]
+  riktig-java move-static-member --experimental --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--commit] [--json] [--commit-message]
+  riktig-java convert-to-instance-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--commit] [--json] [--commit-message]
+  riktig-java make-method-static --experimental --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--commit] [--json] [--commit-message]
 
-  riktig-java extract-constant --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--json] [--commit-message]
-  riktig-java remove-unused-import --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-  riktig-java return-from-each-branch --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+  riktig-java extract-constant --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--commit] [--json] [--commit-message]
+  riktig-java remove-unused-import --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+  riktig-java return-from-each-branch --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
 
-  riktig-java extract-variable --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--json] [--commit-message]
-  riktig-java inline-variable --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-  riktig-java remove-dead-assignment --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-  riktig-java introduce-guard-clause --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-  riktig-java unroll-loop --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-  riktig-java replace-parameter-with-value --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-  riktig-java replace-duplicate-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --keep-at LINE:COLUMN [--keep-file FILE] [--apply] [--json] [--commit-message]
-  riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-  riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME [--parameter-name NAME] [--apply] [--json] [--commit-message]
+  riktig-java extract-variable --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--commit] [--json] [--commit-message]
+  riktig-java inline-variable --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+  riktig-java remove-dead-assignment --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+  riktig-java introduce-guard-clause --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+  riktig-java unroll-loop --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+  riktig-java replace-parameter-with-value --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+  riktig-java replace-duplicate-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --keep-at LINE:COLUMN [--keep-file FILE] [--apply] [--commit] [--json] [--commit-message]
+  riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+  riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME [--parameter-name NAME] [--apply] [--commit] [--json] [--commit-message]
 
   riktig-java explain-refusal CODE [--json]
   riktig-java mcp
@@ -44,6 +44,9 @@ Every refactoring takes --selection-pattern REGEX, which checks the location, or
 extract-constant or extract-variable to replace; both may be repeated.
 replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
 By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
+--commit applies the change and commits only the edited files, with the message of --commit-message. It
+refuses when they, or other files that the workspace is built from, have uncommitted changes. When git makes
+no commit, the change stays applied and the exit code is 3.
 explain-refusal says more about a refusal or warning code, and what to do next.
 mcp runs a Model Context Protocol server on stdin and stdout.
 report-issue prints a draft issue body to fill in and file; it sends nothing.

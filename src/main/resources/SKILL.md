@@ -91,7 +91,8 @@ riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.
 
 By default the command prints a diff and writes nothing; `--apply` writes the files, and `--json` prints the result as JSON.
 `--commit-message` prints a suggested commit message.
-The exit code is 0 on success, 1 on a refusal, and 2 on an error such as an unknown file.
+`--commit` applies the change and commits only the edited files with that message.
+The exit code is 0 on success, 1 on a refusal, 2 on an error such as an unknown file, and 3 when `--commit` applied the change but git made no commit.
 
 A refusal has a code, a message, and sometimes a suggestion; `riktig-java explain-refusal CODE` says more.
 Change the selection or the code as it says, then retry.
@@ -107,7 +108,11 @@ A success can carry warnings; tell the user about them.
 
 ## Commits
 
-Commit refactorings separately from behavior changes, with the whole message, trailers included, that `--commit-message` prints.
+Commit refactorings separately from behavior changes, with the whole message, trailers included.
+On the command line, `--commit` does that: it applies, then commits only the edited files.
+It refuses with `uncommitted-changes`, and writes nothing, while a file that it would edit, or another file that the workspace is built from, has changes that are not committed.
+When git makes no commit, the change stays applied and staged, with the warning `commit-failed` and exit code 3.
+`--commit-message` prints the message without committing.
 Its prefix is `! r` when the result relied on an `allow...` option, or warned that something may break, so behavior may change; keep that prefix, and tell the user.
 With `. r` and the line `Code outside the workspace may be affected`, the change is safe in the workspace; keep the line, and tell the user.
 An MCP result has it as `commit`: its `subject`, `body` and `trailer`.

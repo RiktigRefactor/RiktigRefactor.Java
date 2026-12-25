@@ -12,6 +12,8 @@ public final class WarningCodes {
     public static final String NAME_IN_STRING = "name-in-string";
     public static final String LINK_NOT_UPDATED = "link-not-updated";
 
+    public static final String COMMIT_FAILED = "commit-failed";
+
     /** What a warning says about the change, which decides what its commit message says. */
     public enum Kind {
         /** The tool could not check everything that may use the changed code, so the change is not proven safe. */
@@ -28,6 +30,8 @@ public final class WarningCodes {
             STRING_MATCHES_NAME, Kind.SOMETHING_MAY_BREAK,
             NAME_IN_STRING, Kind.SOMETHING_MAY_BREAK,
             VISIBLE_OUTSIDE_WORKSPACE, Kind.OUTSIDE_THE_WORKSPACE,
+            // Added after the commit message is made.
+            COMMIT_FAILED, Kind.NOTHING_BREAKS,
             COMMENT_LOST, Kind.NOTHING_BREAKS,
             LINK_NOT_UPDATED, Kind.NOTHING_BREAKS);
 

@@ -56,6 +56,11 @@ final class OtherFiles {
                 || OTHER_LANGUAGES.contains(extensionOf(path));
     }
 
+    /** Whether the tool reads a file of this path: a .java file, or one that can name declarations. */
+    static boolean isReadForARefactoring(String path) {
+        return path.endsWith(".java") || canNameDeclarations(path);
+    }
+
     /**
      * The outcome, or a refusal of it (warnings, if allowed) for what other files name and the edits take away, and for
      * what else Java code that the build does not compile could notice of them.

@@ -9,6 +9,8 @@ A new code is listed in the release notes.
 
 | Code | Meaning | Next steps |
 | --- | --- | --- |
+| `not-a-git-repository` | `--commit`: the workspace is not in a git work tree, or git can't be run. | Use `--apply` instead, or put the workspace in a git repository. |
+| `uncommitted-changes` | `--commit`: a file to edit, or another file that the workspace is built from, is not committed as it is on disk, or a merge, cherry-pick or revert is in progress. | Commit or stash those changes, or finish the operation, and try again. |
 | `input-has-errors` | The workspace does not compile, so the meaning of its names can't be known. Or its Maven or Gradle build fails or can't be run, does not compile the file, or compiles in a way that the tool does not support; the message says what the build said. | Make the project's own build pass, and try again.<br>In a directory without a build file, the .java files must compile together against the JDK alone. |
 | `generated-code` | The change would edit a file that the build generates, that says it is generated, or that is outside the workspace. Or it would alter what an annotation processor generates. | Change what the file is made from, or leave the name as it is. |
 | `annotation-processor` | The build runs an annotation processor or a compiler plugin that changes what the code means while it is compiled, such as Lombok, or that does not generate the same for the tool as in the build. | Do this change by hand, or remove the processor from this code first, such as with delombok. |
@@ -100,6 +102,7 @@ A new code is listed in the release notes.
 
 | Code | Meaning | Next steps |
 | --- | --- | --- |
+| `commit-failed` | `--commit` applied the change, but git did not commit it, for example because a hook rejected it or git has no user name. | The files are changed and staged: fix what git's output says, then commit them with the message of the result. |
 | `comment-lost` | A comment or documentation comment is dropped. | Put the comment back where it belongs after applying. |
 | `visible-outside-workspace` | Code outside the workspace could be using a declaration that is renamed, removed, moved, or given another signature. | Find callers in other repositories and change them too, or tell the user. |
 | `link-not-updated` | A reference in a documentation comment, such as `{@link #name()}`, would no longer be to the same declaration, or is to the renamed one in a form that the compiler does not resolve, such as in a snippet. | Correct the reference that the message quotes after applying. |
