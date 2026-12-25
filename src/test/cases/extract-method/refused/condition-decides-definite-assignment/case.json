@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "holdsHere"
+  },
+  "refuse": "would-introduce-errors",
+  "spec": [
+    "Java §16.1 Definite Assignment and Expressions"
+  ]
+}

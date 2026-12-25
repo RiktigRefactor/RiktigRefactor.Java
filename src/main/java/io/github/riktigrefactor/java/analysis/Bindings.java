@@ -3,6 +3,7 @@ package io.github.riktigrefactor.java.analysis;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
@@ -98,8 +99,11 @@ public final class Bindings {
                         return;
                     }
                     StringBuilder binding = new StringBuilder();
-                    Element element =
-                            Occurrences.isStaticImportMember(path) ? null : compilation.trees.getElement(path);
+                    // The compiler gives parentheses, also those of a condition, the element of what is in them.
+                    // They name nothing themselves, and what is in them is recorded on its own.
+                    Element element = tree instanceof ParenthesizedTree || Occurrences.isStaticImportMember(path)
+                            ? null
+                            : compilation.trees.getElement(path);
                     if (element != null) {
                         binding.append(elementKey(element));
                     }

@@ -1,0 +1,6 @@
+{
+  "refuse": "constant-expression",
+  "spec": [
+    "Java §14.22 Unreachable Statements"
+  ]
+}
