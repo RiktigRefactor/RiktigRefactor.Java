@@ -183,10 +183,12 @@ public final class Refactorings {
         }
 
         Places places = new Places(file, place, keepFile, keep.start(), additionalOccurrences, replayableOptions);
+        var packagesOutside = new PackagesOutsideWorkspace(workspace.root());
         try (BuiltWorkspace built =
                 BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources(), progress)) {
             if (built == null) {
-                Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
+                Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE)
+                        .withPackagesAlsoOutside(packagesOutside);
                 Outcome outcome = namingTheDirectoryAround(
                         workspace, outcome(workspace, program, refactoring, places, request.options(), null));
                 CommitMessage commitMessage = withCommitMessage
@@ -197,7 +199,7 @@ public final class Refactorings {
             Workspace withBuilt = workspace.withBuilt(built.otherSources());
             Set<String> files = new HashSet<>(places.files());
             while (true) {
-                Program program = built.programFor(files);
+                Program program = built.programFor(files).withPackagesAlsoOutside(packagesOutside);
                 Workspace seen = withBuilt.withOtherFiles(built.filesOutsideTheProgram());
                 Outcome outcome = outcome(seen, program, refactoring, places, request.options(), built);
                 Set<String> missing =
