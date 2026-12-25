@@ -1,0 +1,9 @@
+{
+  "options": {
+    "receiver": "shop"
+  },
+  "refuse": "name-in-hierarchy",
+  "spec": [
+    "Java §8.4.3.2 static Methods"
+  ]
+}

@@ -34,6 +34,7 @@ import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -60,6 +61,15 @@ public final class ConvertToInstanceMethod {
     private TypeElement target;
     private MemberMove mover;
     private Outcome refusal;
+    private boolean staysInItsClass;
+
+    private record Range(String file, long start, long end) {}
+
+    /**
+     * Trees that have no counterpart in the result: the method's name in {@code total(order)}, which becomes
+     * {@code order.total()}, and the declaration, which no longer starts at {@code static}. The calls are compared.
+     */
+    private final Set<Range> treesReplaced = new HashSet<>();
 
     private ConvertToInstanceMethod(Compilation compilation) {
         this.compilation = compilation;
@@ -159,13 +169,22 @@ public final class ConvertToInstanceMethod {
             }
         }
         mover = new MemberMove(compilation, method, target);
-        mover.qualifySourceScope(path);
+        staysInItsClass = method.getEnclosingElement().equals(target);
+        if (!staysInItsClass) {
+            mover.qualifySourceScope(path);
+        }
         rewriteDeclaration(declaration, unit, file, sourceTypes);
         rewriteReferences(naive);
         if (refusal != null && !naive) {
             return refusal;
         }
-        mover.moveDeclaration(edits);
+        if (staysInItsClass) {
+            treesReplaced.add(
+                    new Range(file, compilation.start(unit, declaration), compilation.end(unit, declaration)));
+            edits.addAll(mover.innerEdits);
+        } else {
+            mover.moveDeclaration(edits);
+        }
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
@@ -180,9 +199,14 @@ public final class ConvertToInstanceMethod {
                     default -> RefusalCodes.WOULD_INTRODUCE_ERRORS;
                 },
                 Verification.Mode.STRUCTURAL,
-                old -> Verification.elementIs(old.binding(), methodKey)
-                        ? methodKey + Verification.ANY_TYPE
-                        : old.binding());
+                old -> {
+                    if (!Verification.elementIs(old.binding(), methodKey)) {
+                        return old.binding();
+                    }
+                    return treesReplaced.contains(new Range(old.file(), old.start(), old.end()))
+                            ? Verification.IGNORE
+                            : methodKey + Verification.ANY_TYPE;
+                });
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
@@ -249,7 +273,8 @@ public final class ConvertToInstanceMethod {
         }
         for (TypeElement type : hierarchy) {
             for (Element existing : type.getEnclosedElements()) {
-                if (existing.getSimpleName().contentEquals(method.getSimpleName())
+                if (!existing.equals(method)
+                        && existing.getSimpleName().contentEquals(method.getSimpleName())
                         && existing.getKind() == ElementKind.METHOD) {
                     return Outcome.refuse(
                             RefusalCodes.NAME_IN_HIERARCHY,
@@ -267,7 +292,11 @@ public final class ConvertToInstanceMethod {
                     RefusalCodes.INVALID_RECEIVER, "The body assigns the receiver parameter.", file, at, at);
         }
         var staticInitialization = new StaticInitialization(compilation);
-        for (TypeElement type : List.of((TypeElement) method.getEnclosingElement(), target)) {
+        // In its own class, the receiver argument has already initialized the class that a static call would.
+        List<TypeElement> initialized = method.getEnclosingElement().equals(target)
+                ? List.of()
+                : List.of((TypeElement) method.getEnclosingElement(), target);
+        for (TypeElement type : initialized) {
             String problem = staticInitialization.problem(type);
             if (problem != null) {
                 return Outcome.refuse(
@@ -299,8 +328,11 @@ public final class ConvertToInstanceMethod {
     /** Drops `static` and the receiver parameter; uses of the parameter become `this`. */
     private void rewriteDeclaration(
             MethodTree declaration, CompilationUnitTree unit, String file, SourceTypes sourceTypes) {
-        boolean hasSubclasses = sourceTypes.all.stream()
-                .anyMatch(t -> !t.equals(target) && sourceTypes.supertypes(t).contains(target));
+        boolean needsFinal = !method.getModifiers().contains(Modifier.FINAL)
+                && !method.getModifiers().contains(Modifier.PRIVATE)
+                && sourceTypes.all.stream()
+                        .anyMatch(t ->
+                                !t.equals(target) && sourceTypes.supertypes(t).contains(target));
         long modifiersStart = compilation.start(unit, declaration);
         Token staticToken = null;
         for (Token token : compilation.tokensByFile.get(file)) {
@@ -314,7 +346,7 @@ public final class ConvertToInstanceMethod {
         while (afterStatic < text.length() && text.charAt(afterStatic) == ' ') {
             afterStatic++;
         }
-        mover.innerEdits.add(new TextEdit(file, staticToken.start(), afterStatic, hasSubclasses ? "final " : ""));
+        mover.innerEdits.add(new TextEdit(file, staticToken.start(), afterStatic, needsFinal ? "final " : ""));
         List<? extends VariableTree> parameters = declaration.getParameters();
         VariableTree receiverTree = parameters.get(receiverIndex);
         int removeStart;
@@ -511,6 +543,7 @@ public final class ConvertToInstanceMethod {
                             receiverInsideMovedMethod));
         } else {
             int nameStart = (int) compilation.start(unit, call.getMethodSelect());
+            treesReplaced.add(new Range(file, nameStart, compilation.end(unit, call.getMethodSelect())));
             add(
                     file,
                     copyReceiver(

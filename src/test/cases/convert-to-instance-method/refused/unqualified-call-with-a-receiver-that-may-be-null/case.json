@@ -1,0 +1,10 @@
+{
+  "options": {
+    "receiver": "item"
+  },
+  "refuse": "receiver-may-be-null",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §15.12.4 Run-Time Evaluation of Method Invocation"
+  ]
+}

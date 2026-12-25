@@ -1,0 +1,9 @@
+{
+  "options": {
+    "receiver": "item"
+  },
+  "spec": [
+    "Java §15.12.4 Run-Time Evaluation of Method Invocation",
+    "Java §15.12.1 Compile-Time Step 1: Determine Type to Search"
+  ]
+}
