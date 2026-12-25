@@ -11,6 +11,7 @@ Every refactoring is experimental, so each command needs `--experimental`; witho
 `rename` refuses when a string may be used to look the old or new name up by reflection, unless you pass `--allow-dynamic-access`.
 What a framework or library expects by name, such as a field that Jackson maps, is not checked; a renamed declaration that has an annotation of a library gets the warning `dynamic-access`.
 A refactoring that drops a comment succeeds with the warning `comment-lost`.
+`rename` also updates the references in documentation comments that the compiler resolves, such as `{@link #total(int)}`, `@see`, `@throws` and `@param`; one that would no longer be to the same declaration, after any refactoring, gets the warning `link-not-updated`.
 One that renames, removes, moves or re-signs what code outside the workspace could be using succeeds with the warning `visible-outside-workspace`.
 
 Preview a rename as a diff:
@@ -275,6 +276,6 @@ A member alone in such a file, or a name made at run time, is not noticed.
 
 Without a build file, a move that would make main code use test code, or code of one source directory use another that it does not use yet, is refused (`inaccessible`), because a build would compile these apart.
 
-See [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md) for what is out of scope, such as reflection, serialization by name, and updating comments and strings.
+See [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md) for what is out of scope, such as reflection, serialization by name, and updating strings and the plain text of comments.
 Unicode escapes (`\uXXXX`) are supported in literals and comments.
 A workspace with an escape anywhere else, or with one for a quote, a backslash, `*`, `/` or a line break, is refused.

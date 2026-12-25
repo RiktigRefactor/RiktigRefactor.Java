@@ -1,0 +1,11 @@
+{
+  "options": {
+    "target": "Program.Target"
+  },
+  "warnings": [
+    "link-not-updated"
+  ],
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

@@ -1,10 +1,10 @@
 package io.github.riktigrefactor.java.analysis;
 
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.util.DocTrees;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
 import com.sun.source.util.TreePath;
-import com.sun.source.util.Trees;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -34,7 +34,7 @@ public final class Compilation {
     public final Map<CompilationUnitTree, String> fileOfUnit = new LinkedHashMap<>();
     public final Map<String, List<Token>> tokensByFile = new LinkedHashMap<>();
     public final List<Diagnostic<? extends JavaFileObject>> errors = new ArrayList<>();
-    public final Trees trees;
+    public final DocTrees trees;
     public final Elements elements;
     public final Types types;
     public final SourcePositions positions;
@@ -81,7 +81,7 @@ public final class Compilation {
                 errors.add(diagnostic);
             }
         }
-        trees = Trees.instance(task);
+        trees = DocTrees.instance(task);
         elements = task.getElements();
         types = task.getTypes();
         positions = trees.getSourcePositions();

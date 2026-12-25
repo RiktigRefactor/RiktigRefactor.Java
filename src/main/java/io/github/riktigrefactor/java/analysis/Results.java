@@ -19,6 +19,7 @@ public final class Results {
     public static Outcome.Success success(Compilation original, List<TextEdit> edits, List<Warning> warnings) {
         List<Warning> all = new ArrayList<>(warnings);
         all.addAll(lostComments(original, edits));
+        all.addAll(DocLinks.thatWouldChange(original, edits));
         return new Outcome.Success(edits, all);
     }
 

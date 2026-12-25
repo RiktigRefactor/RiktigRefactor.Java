@@ -101,6 +101,7 @@ A new code is listed in the release notes.
 | --- | --- | --- |
 | `comment-lost` | A comment or documentation comment is dropped. | Put the comment back where it belongs after applying. |
 | `visible-outside-workspace` | Code outside the workspace could be using a declaration that is renamed, removed, moved, or given another signature. | Find callers in other repositories and change them too, or tell the user. |
+| `link-not-updated` | A reference in a documentation comment, such as `{@link #name()}`, would no longer be to the same declaration, or is to the renamed one in a form that the compiler does not resolve, such as in a snippet. | Correct the reference that the message quotes after applying. |
 | `string-matches-name` | Rename: a string equals the old name and is not updated. | Read the string, and change it too if it means the declaration. |
 | `dynamic-access` | Rename with `--allow-dynamic-access`: a string that may be used to look the name up, or a file that the build does not compile, is not updated. Or, without that option and for any refactoring that renames, removes, moves or re-signs a declaration, it has an annotation of a library, which may look for it as it was. | Read the string that the message points at, and change it too if it names the declaration.<br>For Rename only, allowDynamicAccess renames anyway; ask the user first. |
 | `name-in-string` | Extract Method: a string spells the new name. | Choose another name, or check that no reflective lookup uses the string. |

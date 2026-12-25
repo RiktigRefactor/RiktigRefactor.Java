@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "ONE"
+  },
+  "warnings": [
+    "link-not-updated"
+  ],
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

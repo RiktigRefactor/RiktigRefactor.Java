@@ -12,6 +12,7 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.WarningCodes;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.DocLinks;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.NameLocator;
@@ -169,8 +170,13 @@ public final class Rename {
         if (staticImportRefusal != null) {
             return staticImportRefusal;
         }
-        List<TextEdit> edits = new ArrayList<>(editsByPosition.values());
         List<Warning> warnings = stringsWithName(oldName, qualifiedNames(target, oldName));
+        if (!naive) {
+            DocLinks.Renamed links = new DocLinks(compilation).rename(targets, oldName, newName);
+            links.edits().forEach(edit -> editsByPosition.put(edit.file() + ":" + edit.start(), edit));
+            warnings.addAll(links.warnings());
+        }
+        List<TextEdit> edits = new ArrayList<>(editsByPosition.values());
         if (naive) {
             return new Outcome.Success(edits, warnings);
         }
