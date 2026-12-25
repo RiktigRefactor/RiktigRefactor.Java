@@ -192,6 +192,10 @@ But the request is an error that names the directory to open when:
 - the directory has no build file, and only directories below it have builds. That counts the directories with `.java` files that are [read](#files).
 
 A build file above the directory's git repository is not looked at, nor is one that has no such tie to the directory.
+
+For a module or subproject, the files of the whole project that the build does not compile can name what changes, as for [those of the workspace](#what-the-build-compiles-apart).
+Such a directory is refused when the build does not compile its code, such as a module that only an inactive profile has.
+So is a module that a `pom.xml` elsewhere in the git repository, or Gradle settings beside it, list from outside its own parents (`<module>../app</module>`, `includeFlat`).
 A workspace that does not compile is refused, because the meaning of its names can't be known.
 
 ### Running the build

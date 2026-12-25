@@ -3,6 +3,7 @@ package io.github.riktigrefactor.java.build;
 import io.github.riktigrefactor.java.InputException;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.Workspace;
 import io.github.riktigrefactor.java.analysis.DeclaredNames;
 import io.github.riktigrefactor.java.analysis.Lexer;
 import io.github.riktigrefactor.java.analysis.Program;
@@ -12,6 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +23,7 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A workspace that Maven or Gradle builds, as its own build compiles it: in parts, each with its own class path and
@@ -40,6 +43,10 @@ public final class BuiltWorkspace implements AutoCloseable {
     private final Parts parts;
     /** The sources of the workspace itself. */
     private final Map<String, String> ownSources;
+    /** The texts of the .java files of the project around the workspace, and the names of its other files. */
+    private final Map<String, String> restSources = new LinkedHashMap<>();
+
+    private final List<String> restOtherFiles = new ArrayList<>();
     /** The texts of the other files that the build compiles. */
     private final Map<String, String> otherSources = new LinkedHashMap<>();
 
@@ -96,14 +103,22 @@ public final class BuiltWorkspace implements AutoCloseable {
         }
         // Only the build of the whole project tells what else uses a module.
         Path project = EnclosingProject.including(tool, directory);
+        checkThatNoBuildElsewhereHasIt(tool, directory, project);
+        // The rest of the project can name what the workspace declares, also where the build leaves it out.
+        Workspace whole = project.equals(directory) ? null : Workspace.load(project);
         ProjectBuild build = ProjectBuild.of(tool, project, progress);
         Path scratch = Files.createTempDirectory("riktig-java").toRealPath();
         try {
             Parts parts = new Parts(build, directory);
-            if (!project.equals(directory)) {
+            if (whole != null) {
+                checkThatItsCodeIsCompiled(parts, sources.keySet(), tool, project);
                 checkThatNothingOutsideUses(parts, sources.keySet(), tool, project);
             }
-            return new BuiltWorkspace(build, parts, sources, scratch, progress);
+            BuiltWorkspace built = new BuiltWorkspace(build, parts, sources, scratch, progress);
+            if (whole != null) {
+                built.addTheRestOf(whole, directory);
+            }
+            return built;
         } catch (IOException | BuildProblem | InputException | RuntimeException e) {
             ProjectFiles.deleteRecursively(scratch);
             build.close();
@@ -118,6 +133,51 @@ public final class BuiltWorkspace implements AutoCloseable {
                     + ", and only that project's build tells how it is compiled and what else uses it. Use " + project
                     + " as the workspace.");
         }
+    }
+
+    private static void checkThatNoBuildElsewhereHasIt(BuildTool tool, Path directory, Path project)
+            throws IOException, BuildProblem {
+        Path listing = EnclosingProject.listingFromElsewhere(tool, directory, project);
+        if (listing != null) {
+            throw new BuildProblem(
+                    RefusalCodes.INPUT_HAS_ERRORS,
+                    "The build in " + listing
+                            + " has the workspace as a module, though it is not in a directory around it. The tool does"
+                            + " not support that, because it would miss the uses in the other modules.",
+                    null);
+        }
+    }
+
+    private static void checkThatItsCodeIsCompiled(Parts parts, Set<String> sources, BuildTool tool, Path project)
+            throws BuildProblem {
+        if (!sources.isEmpty() && parts.compiling(sources).isEmpty()) {
+            throw new BuildProblem(
+                    RefusalCodes.INPUT_HAS_ERRORS,
+                    "The " + tool.displayName() + " build in " + project
+                            + " does not compile the Java code of the workspace.",
+                    "If only a profile that is not active has it as a module, activate the profile, such as with -P in"
+                            + " .mvn/maven.config.");
+        }
+    }
+
+    /** Adds the files of the project that are not in the workspace, by the names that lead to them from there. */
+    private void addTheRestOf(Workspace whole, Path directory) {
+        whole.sources().forEach((file, text) -> {
+            Path place = whole.root().resolve(file);
+            if (!place.startsWith(directory)) {
+                restSources.put(nameFrom(directory, place), text);
+            }
+        });
+        for (String file : whole.otherFiles()) {
+            Path place = whole.root().resolve(file);
+            if (!place.startsWith(directory)) {
+                restOtherFiles.add(nameFrom(directory, place));
+            }
+        }
+    }
+
+    private static String nameFrom(Path directory, Path file) {
+        return directory.relativize(file).toString().replace('\\', '/');
     }
 
     private static void checkThatNothingOutsideUses(Parts parts, Set<String> sources, BuildTool tool, Path project)
@@ -195,18 +255,24 @@ public final class BuiltWorkspace implements AutoCloseable {
         return program;
     }
 
-    /** The .java files of the workspace that are not in the program, which may name what is in it. */
+    /**
+     * The .java files of the workspace and of the project around it that are not in the program, and the other files of
+     * that project, all of which may name what is in the program.
+     */
     public List<String> filesOutsideTheProgram() {
         Set<String> compiled =
                 inProgram.stream().flatMap(part -> part.files().stream()).collect(Collectors.toSet());
-        return ownSources.keySet().stream()
+        List<String> files = new ArrayList<>(Stream.concat(ownSources.keySet().stream(), restSources.keySet().stream())
                 .filter(file -> !compiled.contains(file))
-                .toList();
+                .toList());
+        files.addAll(restOtherFiles);
+        return files;
     }
 
-    /** The texts of the .java files of the workspace that no part of the build has. */
+    /** The texts of the .java files of the workspace and the project around it that no part of the build has. */
     public Map<String, String> uncompiledFiles() {
-        Map<String, String> uncompiled = new LinkedHashMap<>(ownSources);
+        Map<String, String> uncompiled = new LinkedHashMap<>(restSources);
+        uncompiled.putAll(ownSources);
         parts.all.forEach(part -> uncompiled.keySet().removeAll(part.files()));
         return uncompiled;
     }

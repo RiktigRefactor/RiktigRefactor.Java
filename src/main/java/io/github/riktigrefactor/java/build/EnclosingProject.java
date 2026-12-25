@@ -1,10 +1,15 @@
 package io.github.riktigrefactor.java.build;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -58,6 +63,84 @@ public final class EnclosingProject {
             }
         }
         return result;
+    }
+
+    /**
+     * A directory that has one of these as a module and is not around the workspace, or null: a pom.xml of the same git
+     * repository, or Gradle settings beside one that include it flat.
+     */
+    static Path listingFromElsewhere(BuildTool tool, Path workspace, Path project) throws IOException {
+        List<Path> modules = List.of(workspace, project);
+        if (tool == BuildTool.MAVEN) {
+            for (Path pom : pomDirectoriesOfTheRepository(project)) {
+                if (!workspace.startsWith(pom)
+                        && !pom.startsWith(workspace)
+                        && (listsModule(pom, workspace) || listsModule(pom, project))) {
+                    return pom;
+                }
+            }
+            return null;
+        }
+        for (Path module : modules) {
+            Path parent = module.getParent();
+            File[] beside = parent == null ? null : parent.toFile().listFiles(File::isDirectory);
+            for (File directory : beside == null ? new File[0] : beside) {
+                Path other = directory.toPath();
+                if (!workspace.startsWith(other) && includesFlat(other, module)) {
+                    return other;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean includesFlat(Path around, Path module) throws IOException {
+        String settings = settingsOf(around);
+        if (settings == null) {
+            return false;
+        }
+        String name = Pattern.quote(module.getFileName().toString());
+        return settings.contains("includeFlat")
+                        && Pattern.compile("['\"]:?" + name + "['\"]")
+                                .matcher(settings)
+                                .find()
+                || Pattern.compile("['\"]\\.\\./" + name + "['\"]")
+                        .matcher(settings)
+                        .find();
+    }
+
+    private static List<Path> pomDirectoriesOfTheRepository(Path project) throws IOException {
+        Path repository = project;
+        while (repository != null && !Files.exists(repository.resolve(".git"))) {
+            repository = repository.getParent();
+        }
+        List<Path> found = new ArrayList<>();
+        if (repository == null) {
+            return found;
+        }
+        Path top = repository;
+        Files.walkFileTree(top, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path visited, BasicFileAttributes attributes) {
+                String name = visited.equals(top) ? "" : visited.getFileName().toString();
+                if (name.startsWith(".")
+                        || "node_modules".equals(name)
+                        || !name.isEmpty() && ProjectFiles.isOutput(visited)) {
+                    return FileVisitResult.SKIP_SUBTREE;
+                }
+                if (BuildTool.MAVEN.builds(visited)) {
+                    found.add(visited);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException failure) {
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        found.sort(null);
+        return found;
     }
 
     private static Path above(Path directory) {

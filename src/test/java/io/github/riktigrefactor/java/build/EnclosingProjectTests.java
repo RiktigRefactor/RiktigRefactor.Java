@@ -120,6 +120,36 @@ class EnclosingProjectTests {
                 ((Outcome.Refused) result.outcome()).reason().suggestion());
     }
 
+    @Test
+    void aModuleThatAPomElsewhereInTheRepositoryListsIsRefused() throws IOException {
+        write("repository/.git/HEAD");
+        write("repository/parent/pom.xml", "<project><modules><module>../app</module></modules></project>");
+        write("repository/app/pom.xml", "<project/>");
+        write("repository/app/src/main/java/App.java");
+
+        assertListedElsewhere("repository/parent", "repository/app");
+    }
+
+    @Test
+    void aProjectThatGradleSettingsBesideItIncludeFlatIsRefused() throws IOException {
+        write("root/settings.gradle", "includeFlat 'lib', 'app'");
+        write("app/build.gradle");
+        write("app/src/main/java/App.java");
+
+        assertListedElsewhere("root", "app");
+    }
+
+    private void assertListedElsewhere(String listing, String workspace) throws IOException {
+        BuildProblem problem = assertThrows(BuildProblem.class, () -> open(workspace));
+        Path real = directory.toRealPath();
+
+        assertEquals(
+                "The build in " + real.resolve(listing)
+                        + " has the workspace as a module, though it is not in a directory around it. The tool does not"
+                        + " support that, because it would miss the uses in the other modules.",
+                problem.getMessage());
+    }
+
     private void write(String file) throws IOException {
         write(file, "");
     }

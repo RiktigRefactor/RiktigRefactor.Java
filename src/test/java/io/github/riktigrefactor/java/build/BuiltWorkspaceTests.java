@@ -298,6 +298,50 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void codeElsewhereInTheProjectThatTheBuildLeavesOutCountsForAModule() throws IOException, InputException {
+        addModuleOfAnInactiveProfile();
+        project = project.resolve("app");
+
+        Refusal refusal = refusal(rename("src/main/java/app/Cart.java", "int (weight)", "mass"));
+
+        assertEquals("dynamic-access", refusal.code());
+        assertEquals("../extras/src/main/java/extras/Heavy.java", refusal.file());
+    }
+
+    @Test
+    void aModuleOfAnInactiveProfileIsRefused() throws IOException, InputException {
+        addModuleOfAnInactiveProfile();
+        Path whole = project.toRealPath();
+        project = project.resolve("extras");
+
+        Refusal refusal = refusal(rename("src/main/java/extras/Heavy.java", "int (weight)", "mass"));
+
+        assertEquals("input-has-errors", refusal.code());
+        assertEquals(
+                "The Maven build in " + whole + " does not compile the Java code of the workspace.", refusal.message());
+    }
+
+    /** A module that only a profile has, with a class that overrides {@code Cart.weight}. */
+    private void addModuleOfAnInactiveProfile() throws IOException {
+        copy("maven-multi");
+        replace("pom.xml", "</project>", """
+                  <profiles><profile><id>extras</id><modules><module>extras</module></modules></profile></profiles>
+                </project>""");
+        Path extras = project.resolve("extras");
+        Files.createDirectories(extras.resolve("src/main/java/extras"));
+        Files.writeString(extras.resolve("pom.xml"), """
+                <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <parent><groupId>sample</groupId><artifactId>multi</artifactId><version>1.0</version></parent>
+                  <artifactId>extras</artifactId>
+                </project>
+                """);
+        Files.writeString(
+                extras.resolve("src/main/java/extras/Heavy.java"),
+                "package extras; class Heavy extends app.Cart { public int weight(model.Item item) { return 9; } }");
+    }
+
+    @Test
     void aGradleProjectThatOtherProjectsUseIsRefused() throws IOException {
         assumeTrue(System.getenv("CI") != null || gradleRunsOnThisJava(), "Gradle is not installed for this Java");
         copy("gradle");
