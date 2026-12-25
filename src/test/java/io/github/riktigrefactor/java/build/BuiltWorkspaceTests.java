@@ -1,6 +1,7 @@
 package io.github.riktigrefactor.java.build;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -287,6 +288,33 @@ class BuiltWorkspaceTests {
                         "model/src/main/java/model/Item.java", "        return Limits.LOWEST + 2;",
                         "model/src/main/java/model/Limits.java", "    static final int LOWEST = 0;"),
                 changedLines(rename("model/src/main/java/model/Limits.java", "int (SMALLEST)", "LOWEST")));
+    }
+
+    @Test
+    void aModuleThatOtherModulesUseIsRefused() throws IOException, InputException {
+        copy("maven-multi");
+
+        assertUsedOutside("Maven", "model", "src/main/java/model/Item.java");
+    }
+
+    @Test
+    void aGradleProjectThatOtherProjectsUseIsRefused() throws IOException {
+        assumeTrue(System.getenv("CI") != null || gradleRunsOnThisJava(), "Gradle is not installed for this Java");
+        copy("gradle");
+
+        assertUsedOutside("Gradle", "model", "src/main/java/model/Item.java");
+    }
+
+    private void assertUsedOutside(String tool, String module, String file) throws IOException {
+        Path whole = project.toRealPath();
+        project = project.resolve(module);
+
+        InputException error = assertThrows(InputException.class, () -> rename(file, "int (weight)", "mass"));
+
+        assertEquals(
+                "The " + tool + " build in " + whole + " also compiles code outside the workspace that uses it, whose"
+                        + " uses would be missed. Use " + whole + " as the workspace.",
+                error.getMessage());
     }
 
     @Test

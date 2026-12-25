@@ -83,37 +83,58 @@ public final class BuiltWorkspace implements AutoCloseable {
      * @param workspace the workspace as it was named: its directory, or a build file in it
      * @param sources the .java files of the workspace
      * @param progress is told when a build starts
-     * @throws InputException when the workspace has no build file, but directories below it do
+     * @throws InputException when the workspace is not the directory to open, and names the one that is
      */
     public static BuiltWorkspace open(Path workspace, Path root, Map<String, String> sources, Consumer<String> progress)
             throws IOException, BuildProblem, InputException {
         BuildTool tool = BuildTool.of(workspace, root);
+        Path directory = root.toRealPath();
         if (tool == null) {
+            checkThatNoProjectHasItAsSources(directory);
             checkThatNoBuildIsOnlyBelow(root, sources.keySet());
             return null;
         }
-        Path directory = root.toRealPath();
-        ProjectBuild build = ProjectBuild.of(tool, directory, progress);
+        // Only the build of the whole project tells what else uses a module.
+        Path project = EnclosingProject.including(tool, directory);
+        ProjectBuild build = ProjectBuild.of(tool, project, progress);
         Path scratch = Files.createTempDirectory("riktig-java").toRealPath();
         try {
-            return new BuiltWorkspace(build, new Parts(build, directory), sources, scratch, progress);
-        } catch (IOException | BuildProblem | RuntimeException e) {
+            Parts parts = new Parts(build, directory);
+            if (!project.equals(directory)) {
+                checkThatNothingOutsideUses(parts, sources.keySet(), tool, project);
+            }
+            return new BuiltWorkspace(build, parts, sources, scratch, progress);
+        } catch (IOException | BuildProblem | InputException | RuntimeException e) {
             ProjectFiles.deleteRecursively(scratch);
             build.close();
             throw e;
         }
     }
 
-    /**
-     * Without the builds below, their code would be compiled without its libraries. A directory inside a project, which
-     * has a build file above it, is compiled as a plain directory all the same.
-     */
-    private static void checkThatNoBuildIsOnlyBelow(Path root, Set<String> sources) throws IOException, InputException {
-        for (Path above = root.toRealPath().getParent(); above != null; above = above.getParent()) {
-            if (BuildTool.hasABuildFile(above)) {
-                return;
-            }
+    private static void checkThatNoProjectHasItAsSources(Path directory) throws IOException, InputException {
+        Path project = EnclosingProject.ofSources(directory);
+        if (project != null) {
+            throw new InputException("The workspace is source code of the project in " + project
+                    + ", and only that project's build tells how it is compiled and what else uses it. Use " + project
+                    + " as the workspace.");
         }
+    }
+
+    private static void checkThatNothingOutsideUses(Parts parts, Set<String> sources, BuildTool tool, Path project)
+            throws InputException {
+        Set<Part> own = parts.compiling(sources);
+        Set<Part> users = parts.withThoseThatUse(own);
+        users.removeAll(own);
+        // Seen from the workspace, the names of the project's other files lead up and out of it.
+        if (users.stream().anyMatch(part -> part.files().stream().anyMatch(file -> file.startsWith("../")))) {
+            throw new InputException("The " + tool.displayName() + " build in " + project
+                    + " also compiles code outside the workspace that uses it, whose uses would be missed. Use "
+                    + project + " as the workspace.");
+        }
+    }
+
+    /** Without the builds below, their code would be compiled without its libraries. */
+    private static void checkThatNoBuildIsOnlyBelow(Path root, Set<String> sources) throws InputException {
         Set<String> builds = new TreeSet<>();
         for (String source : sources) {
             for (int end = source.indexOf('/'); end >= 0; end = source.indexOf('/', end + 1)) {

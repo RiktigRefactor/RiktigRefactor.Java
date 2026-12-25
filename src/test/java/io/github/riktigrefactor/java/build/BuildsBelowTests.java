@@ -64,14 +64,6 @@ class BuildsBelowTests {
         assertNull(open(directory));
     }
 
-    @Test
-    void aDirectoryInsideAProjectIsCompiledAsBefore() throws IOException, InputException, BuildProblem {
-        write("pom.xml");
-        javaProject("modules/app", "pom.xml");
-
-        assertNull(open(directory.resolve("modules")));
-    }
-
     private void javaProject(String at, String buildFile) throws IOException {
         write(at + "/" + buildFile);
         write(at + "/src/main/java/App.java");

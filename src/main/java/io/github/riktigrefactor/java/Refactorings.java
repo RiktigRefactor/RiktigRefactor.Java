@@ -5,6 +5,7 @@ import io.github.riktigrefactor.java.analysis.Program;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.build.BuildProblem;
 import io.github.riktigrefactor.java.build.BuiltWorkspace;
+import io.github.riktigrefactor.java.build.EnclosingProject;
 import io.github.riktigrefactor.java.commit.CommitMessages;
 import io.github.riktigrefactor.java.protocol.ProtocolResult;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
@@ -186,7 +187,8 @@ public final class Refactorings {
                 BuiltWorkspace.open(workspacePath, workspace.root(), workspace.sources(), progress)) {
             if (built == null) {
                 Program program = Program.of(workspace.sources(), CompilerSettings.JDK_ALONE);
-                Outcome outcome = outcome(workspace, program, refactoring, places, request.options(), null);
+                Outcome outcome = namingTheDirectoryAround(
+                        workspace, outcome(workspace, program, refactoring, places, request.options(), null));
                 CommitMessage commitMessage = withCommitMessage
                         ? commitMessage(workspace, program, refactoring, places, outcome, null)
                         : null;
@@ -232,6 +234,25 @@ public final class Refactorings {
             additionalOccurrences.forEach(occurrence -> files.add(occurrence.file()));
             return files;
         }
+    }
+
+    /** A plain directory may not compile for want of what the build around it gives. */
+    private static Outcome namingTheDirectoryAround(Workspace workspace, Outcome outcome) throws IOException {
+        if (outcome instanceof Outcome.Refused refused
+                && RefusalCodes.INPUT_HAS_ERRORS.equals(refused.reason().code())) {
+            Path project = EnclosingProject.around(workspace.root().toRealPath());
+            if (project != null) {
+                Refusal reason = refused.reason();
+                return Outcome.refuse(
+                        reason.code(),
+                        reason.message(),
+                        reason.file(),
+                        reason.start(),
+                        reason.end(),
+                        "If the code is part of the project in " + project + ", use that directory as the workspace.");
+            }
+        }
+        return outcome;
     }
 
     /** Checks a success against the build, which a plain directory does not have. */

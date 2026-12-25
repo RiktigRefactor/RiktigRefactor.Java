@@ -185,8 +185,13 @@ The specification asks for the latest stable language version; moving to it is p
 
 A workspace is the directory of a Maven or Gradle build, or a build file in it.
 Without a build file, it is a directory whose `.java` files are compiled together against the JDK alone.
-But when such a directory has builds only in directories below it, their code would lack its libraries, so the request is an error that names those directories.
-That counts the directories with `.java` files that are [read](#files), and not a workspace that has a build file above it.
+But the request is an error that names the directory to open when:
+
+- the directory has no build file, and is where a build around it keeps sources: `src/*/java` (or `kotlin`, `groovy`, `scala`), a directory that `pom.xml` or `build.gradle` names, or such a place in a Gradle subproject;
+- the directory is a module or subproject, and others that the project's build compiles use it;
+- the directory has no build file, and only directories below it have builds. That counts the directories with `.java` files that are [read](#files).
+
+A build file above the directory's git repository is not looked at, nor is one that has no such tie to the directory.
 A workspace that does not compile is refused, because the meaning of its names can't be known.
 
 ### Running the build
@@ -202,6 +207,7 @@ It records what the build passes to the JDK's compiler: source files (generated 
   With both a Maven and a Gradle build, give the build file as the workspace.
 - Maven runs `test-compile`, and `package` without tests when that fails.
   Gradle compiles every source set of every project.
+- The build of a module or subproject is that of the whole project: the one that lists it as a module, or for Gradle has the settings.
 - The build runs in a copy of the project (of its whole git repository, or of the builds around it), so what it writes by relative paths, or below the directories that Maven or Gradle gives it, is not in the project.
   It does use your Maven repository or Gradle home, as any build does.
 - The copy has a git repository of its own, with the project's commits, branches, tags, index and basic settings.
