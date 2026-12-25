@@ -46,7 +46,7 @@ class MakeStaticRoundTripTests {
                 undone.add(directory.getFileName().toString());
             }
         }
-        assertEquals(List.of("fields-calls-and-this", "unbound-method-reference"), undone);
+        assertEquals(List.of("fields-calls-and-this", "method-of-a-test-case", "unbound-method-reference"), undone);
     }
 
     private static String nameAt(String text, int start) {
