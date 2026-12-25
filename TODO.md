@@ -4,6 +4,21 @@
 
 - Rename limits found while choosing the performance projects (`perf/config.json`):
   - `would-rename-file`: a public top-level class cannot be renamed yet, so the performance projects rename a method.
+- Forms that the docs or a refusal call not supported, by refactoring:
+  - Rename: record components, and a static import that also imports members that keep their name (`static-import-shared`).
+  - Move Static Member: interfaces and enums as targets.
+  - Convert to Instance Method: generic methods, generic target classes, and a recursive call with another receiver than the parameter.
+  - Make Method Static: the specification's `members` mode.
+  - Extract Constant: into an enum, and occurrences in other files.
+  - Extract Object from Arguments: other layouts than a new record, generic records, an existing type, and choosing where the record goes.
+  - Inline Variable: fields, parameters, only some uses, and an initializer with effects that is used once.
+  - Inline Function: `inlineAll` and `newLocalNames`.
+  - Introduce Guard Clause: an `if` with an `else` or with statements after it, in a method that returns a value, in a `switch` case or `try`, and the opposite direction.
+  - Replace Duplicate Method: methods of different classes, with other signatures or modifiers, or that can be overridden.
+  - Replace Parameter with Value: constants as arguments, and parameters of constructors, lambdas and interface methods.
+  - Everywhere: Unicode escapes outside literals and comments.
+- Batch mode.
+- [docs/hazards.md](docs/hazards.md) answers the hazards for Extract Method only; write the answers of the other refactorings down.
 - Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone)): bundle a `jlink` runtime that includes `jdk.compiler`.
 - Options of the specification that are not supported yet: `allowFewerEvaluations` for Extract Variable.
 - Extract IIFE writes the full names of types, such as `java.lang.String`; the other refactorings write simple names, with an import where that captures nothing (`TypeNames`).
