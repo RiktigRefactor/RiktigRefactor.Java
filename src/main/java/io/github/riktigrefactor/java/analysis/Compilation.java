@@ -34,6 +34,7 @@ public final class Compilation {
     public final Map<CompilationUnitTree, String> fileOfUnit = new LinkedHashMap<>();
     public final Map<String, List<Token>> tokensByFile = new LinkedHashMap<>();
     public final List<Diagnostic<? extends JavaFileObject>> errors = new ArrayList<>();
+    private final List<Diagnostic<? extends JavaFileObject>> warnings = new ArrayList<>();
     public final DocTrees trees;
     public final Elements elements;
     public final Types types;
@@ -79,6 +80,9 @@ public final class Compilation {
         for (var diagnostic : diagnostics.getDiagnostics()) {
             if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
                 errors.add(diagnostic);
+            } else if (diagnostic.getKind() == Diagnostic.Kind.WARNING
+                    || diagnostic.getKind() == Diagnostic.Kind.MANDATORY_WARNING) {
+                warnings.add(diagnostic);
             }
         }
         trees = DocTrees.instance(task);
@@ -144,6 +148,33 @@ public final class Compilation {
         List<String> all = new ArrayList<>(options);
         all.addAll(List.of("-Xmaxerrs", Integer.toString(Integer.MAX_VALUE)));
         return all;
+    }
+
+    /** The first error, or the warning that is one because the build has the compiler fail on warnings. */
+    public Diagnostic<? extends JavaFileObject> firstError() {
+        var error = errors.getFirst();
+        return "compiler.err.warnings.and.werror".equals(error.getCode()) && !warnings.isEmpty()
+                ? warnings.getFirst()
+                : error;
+    }
+
+    /** What the compiler says, with the code when that is in a comment, which the compiler's text does not name. */
+    public String messageOf(Diagnostic<? extends JavaFileObject> diagnostic) {
+        String message = diagnostic.getMessage(null);
+        String file = fileOf(diagnostic);
+        boolean isAboutAComment = String.valueOf(diagnostic.getCode()).endsWith("proc.messager");
+        if (diagnostic.getKind() != Diagnostic.Kind.ERROR) {
+            message = message + " (a warning, on which the build fails)";
+        }
+        if (file == null || !isAboutAComment || diagnostic.getStartPosition() < 0) {
+            return message;
+        }
+        String line = sources.get(file)
+                .substring((int) diagnostic.getStartPosition())
+                .lines()
+                .findFirst()
+                .orElse("");
+        return message + ", in the documentation at '" + line.strip() + "'";
     }
 
     /** The file of the workspace that the diagnostic is in, or null. */

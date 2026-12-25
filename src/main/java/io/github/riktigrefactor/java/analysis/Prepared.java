@@ -22,13 +22,13 @@ public record Prepared(Compilation compilation, Outcome refusal) {
         }
         Compilation compilation = Compilation.analyze(sources);
         if (!compilation.errors.isEmpty()) {
-            var error = compilation.errors.getFirst();
+            var error = compilation.firstError();
             int offset = (int) Math.max(0, error.getStartPosition());
             return new Prepared(
                     null,
                     Outcome.refuse(
                             RefusalCodes.INPUT_HAS_ERRORS,
-                            "The code does not compile, so its meaning can't be known: " + error.getMessage(null),
+                            "The code does not compile, so its meaning can't be known: " + compilation.messageOf(error),
                             compilation.fileOf(error),
                             offset,
                             offset));

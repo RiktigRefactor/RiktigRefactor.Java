@@ -59,7 +59,7 @@ public final class Verification {
         Map<String, List<TextEdit>> editsByFile = TextEdit.byFile(edits);
         Compilation edited = Compilation.analyze(TextEdit.apply(original.sources, edits));
         if (!edited.errors.isEmpty()) {
-            var error = edited.errors.getFirst();
+            var error = edited.firstError();
             String file = edited.fileOf(error);
             int offset = originalOffset(editsByFile, file, error.getStartPosition());
             return new Verification(
@@ -67,7 +67,7 @@ public final class Verification {
                     editsByFile,
                     new Refusal(
                             codeForError.apply(error),
-                            "The result would not compile: " + error.getMessage(null),
+                            "The result would not compile: " + edited.messageOf(error),
                             file,
                             offset,
                             offset));

@@ -157,7 +157,7 @@ final class Compilations {
             Compilation alone =
                     Compilation.analyze(Program.of(sources, new CompilerSettings(options, settings.fileOf())));
             if (!alone.errors.isEmpty()) {
-                var error = alone.errors.getFirst();
+                var error = alone.firstError();
                 throw new BuildProblem(
                         isEdited ? RefusalCodes.WOULD_INTRODUCE_ERRORS : RefusalCodes.INPUT_HAS_ERRORS,
                         (isEdited
@@ -165,7 +165,7 @@ final class Compilations {
                                                 + ", for Java "
                                                 + part.arguments().languageVersion() + ": "
                                         : "The code does not compile as the build compiles " + part.name() + ": ")
-                                + error.getMessage(null),
+                                + alone.messageOf(error),
                         alone.fileOf(error),
                         null);
             }
