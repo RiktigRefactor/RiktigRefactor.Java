@@ -61,7 +61,8 @@ It refuses, for example, when:
 - the selection uses a local that is a constant variable (`final String s = "a";`), which a parameter would not be;
 - anything Extract Non-capturing Lambda / IIFE refuses for the selection itself: a `return` that does not end the function, a `break` or `continue` that leaves it, a declaration used after it, an assignment inside a `try` that is read afterwards, a constant expression, a type that can't be written.
 
-It warns (`framework-may-use`) when the enclosing method has another annotation, which the new method does not have, or when the new signature repeats a type annotation (`List<@NonNull String>`), except for those of JUnit on the method and those that only checking tools read.
+It warns (`framework-may-use`) when the new signature repeats a type annotation (`List<@NonNull String>`), except for those that only checking tools read.
+An annotation on the enclosing method stays there and gives no warning, because the method's name and signature do not change.
 
 It warns (`name-in-string`) when a string literal in the workspace spells the new name, because reflection could look the method up by it.
 

@@ -88,12 +88,9 @@ public final class ExtractMethod {
             "readResolve",
             "finalize");
 
-    /** Annotations of the enclosing method that are known not to change how its body is compiled or run. */
+    /** Annotations of the JDK on the enclosing method that are known not to change how its body is compiled or run. */
     private static final Set<String> ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY =
             Set.of("java.lang.Override", "java.lang.Deprecated", "java.lang.SuppressWarnings", "java.lang.SafeVarargs");
-
-    /** These say when a method runs, and not how its body does. */
-    private static final String ANNOTATIONS_OF_JUNIT = "org.junit.";
 
     /** Not a refusal code users see: the static form did not compile because the selection needs an instance. */
     private static final String NEEDS_INSTANCE = "needs-instance (internal)";
@@ -108,7 +105,6 @@ public final class ExtractMethod {
     private final String lineBreak;
     private final Captures captures;
     private final TreePath enclosingMethod;
-    private final List<Warning> enclosingAnnotationWarnings = new ArrayList<>();
 
     private ExtractMethod(Compilation compilation, String file, Selection selection, String newName) {
         this.compilation = compilation;
@@ -293,25 +289,14 @@ public final class ExtractMethod {
             String name = type instanceof TypeElement typeElement
                     ? typeElement.getQualifiedName().toString()
                     : annotation.getAnnotationType().toString();
-            if (ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY.contains(name) || name.startsWith(ANNOTATIONS_OF_JUNIT)) {
-                continue;
-            }
-            if (type == null || Libraries.isOfThePlatform(compilation, type)) {
+            // Any other stays on a method whose name and signature do not change.
+            boolean isOfThePlatform = type == null || Libraries.isOfThePlatform(compilation, type);
+            if (isOfThePlatform && !ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY.contains(name)) {
                 return refuse(
                         RefusalCodes.UNKNOWN_ANNOTATION,
                         "The enclosing method has the annotation @" + name
                                 + " of the JDK, which the tool does not know; it might change how the method's body is"
                                 + " compiled or run, and the new method would not have it.");
-            }
-            if (Libraries.isForAFramework(compilation, type)) {
-                enclosingAnnotationWarnings.add(new Warning(
-                        WarningCodes.FRAMEWORK_MAY_USE,
-                        "The enclosing method has the annotation @" + type.getSimpleName()
-                                + ", and the new method does not; a framework that reads it could treat the code in"
-                                + " the new method in another way.",
-                        file,
-                        (int) compilation.start(unit, annotation),
-                        (int) compilation.end(unit, annotation)));
             }
         }
         return null;
@@ -570,8 +555,7 @@ public final class ExtractMethod {
                     RefusalCodes.INTERNAL_VERIFICATION_FAILED,
                     "The tool's check of its own result failed: " + problem + " This is a bug in the tool.");
         }
-        List<Warning> warnings = new ArrayList<>(enclosingAnnotationWarnings);
-        warnings.addAll(result.warnings());
+        List<Warning> warnings = new ArrayList<>(result.warnings());
         warnings.addAll(warningsForStringsThatSpell(newName));
         if (result.intended().hasResultRecord()) {
             warnings.addAll(warningsForStringsThatSpell(resultRecordName));
