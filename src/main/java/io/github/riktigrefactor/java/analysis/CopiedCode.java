@@ -72,7 +72,7 @@ public final class CopiedCode {
                     TypeMirror type = tree instanceof ExpressionTree ? compilation.trees.getTypeMirror(path) : null;
                     meaning.add(tree.getKind()
                             + " " + (element == null ? "" : key(element))
-                            + " : " + (type == null ? "" : Bindings.normalize(type.toString())));
+                            + " : " + (type == null ? "" : Bindings.normalize(TypeText.withoutAnnotations(type))));
                 }
                 return super.scan(tree, unused);
             }

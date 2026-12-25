@@ -109,7 +109,7 @@ public final class Bindings {
                     }
                     if (includeTypes && tree instanceof ExpressionTree) {
                         TypeMirror type = compilation.trees.getTypeMirror(path);
-                        binding.append(" : ").append(type == null ? "?" : normalize(type.toString()));
+                        binding.append(" : ").append(type == null ? "?" : normalize(TypeText.withoutAnnotations(type)));
                     }
                     if (binding.isEmpty()) {
                         return;

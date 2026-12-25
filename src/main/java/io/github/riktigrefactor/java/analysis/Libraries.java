@@ -51,7 +51,7 @@ public final class Libraries {
     }
 
     /** Whether the JDK declares the element, whose code is known not to depend on the workspace's names. */
-    static boolean isOfThePlatform(Compilation compilation, Element element) {
+    public static boolean isOfThePlatform(Compilation compilation, Element element) {
         ModuleElement module = compilation.elements.getModuleOf(element);
         return module == null || module.isUnnamed()
                 ? Support.packageOf(element).startsWith("java.")
@@ -66,6 +66,11 @@ public final class Libraries {
 
     public static boolean isReadByCheckingToolsAlone(String annotation) {
         return READ_BY_CHECKING_TOOLS.stream().anyMatch(annotation::startsWith);
+    }
+
+    /** Whether something other than the compiler, the JDK and checking tools could read the annotation. */
+    public static boolean isForAFramework(Compilation compilation, Element annotation) {
+        return !isOfThePlatform(compilation, annotation) && !isReadByCheckingToolsAlone(annotation.toString());
     }
 
     /** The simple name of an annotation of a library, by which a framework could find the declaration, or null. */

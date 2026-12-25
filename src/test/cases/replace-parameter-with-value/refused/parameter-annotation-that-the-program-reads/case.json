@@ -1,0 +1,7 @@
+{
+  "refuse": "unknown-annotation",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §9.6.4.2 @Retention"
+  ]
+}

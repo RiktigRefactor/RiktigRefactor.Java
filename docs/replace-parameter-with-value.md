@@ -24,7 +24,7 @@ Calls in other files and recursive calls are updated too, and a body that assign
 It refuses, for example, when:
 
 - the cursor is not on a parameter of a method, or the method has no body in the workspace;
-- the method has a varargs parameter, or the parameter is annotated;
+- the method has a varargs parameter, or the parameter has an annotation of the workspace, or one of the JDK that is not harmless;
 - the parameter is `final` and of a primitive type or `String`, because the new local would be a compile-time constant;
 - the method overrides, or is overridden by, another method;
 - the method is named `main` or has a name that the runtime looks up, such as `readResolve`;

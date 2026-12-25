@@ -25,7 +25,7 @@ It refuses, for example, when:
 - a method is `main`, `abstract` or `native`, or overrides or is overridden by another method;
 - the signatures, modifiers or `synchronized` differ, or the bodies differ, including when the same text binds to a different field or local;
 - a body declares a class (local or anonymous), which is not compared;
-- a method has an annotation or another [role](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#members-with-a-role);
+- a method has an annotation of the workspace or the JDK that is not harmless, or another [role](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#members-with-a-role);
 - a retargeted call would select a different overload, or would no longer have access to the kept method.
 
 Comments inside the duplicate, and right above it, are deleted with it, with the warning `comment-lost`.

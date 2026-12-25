@@ -19,13 +19,26 @@ import javax.lang.model.type.WildcardType;
 public final class TypeText {
     private final Function<TypeElement, String> nameOf;
 
-    private TypeText(Function<TypeElement, String> nameOf) {
+    private final boolean writesAnnotations;
+
+    private TypeText(Function<TypeElement, String> nameOf, boolean writesAnnotations) {
         this.nameOf = nameOf;
+        this.writesAnnotations = writesAnnotations;
     }
 
     /** The type with each class written as {@code nameOf} gives it. */
     static String with(TypeMirror type, Function<TypeElement, String> nameOf) {
-        return new TypeText(nameOf).write(type);
+        return new TypeText(nameOf, true).write(type);
+    }
+
+    /** The type as the compiler writes it, but for its annotations, which mean nothing to the compiler. */
+    static String withoutAnnotations(TypeMirror type) {
+        String text = type.toString();
+        return text.indexOf('@') < 0
+                ? text
+                : new TypeText(element -> element.getQualifiedName().toString(), false)
+                        .write(type)
+                        .replace(", ", ",");
     }
 
     /** The type with every class fully qualified. */
@@ -71,7 +84,9 @@ public final class TypeText {
         TypeMirror component = array;
         while (component instanceof ArrayType dimension) {
             String annotations = annotationsOf(dimension).strip();
-            dimensions.append(annotations.isEmpty() ? "" : " " + annotations + " ").append("[]");
+            dimensions
+                    .append(annotations.isEmpty() ? "" : " " + annotations + " ")
+                    .append("[]");
             component = dimension.getComponentType();
         }
         return write(component) + dimensions;
@@ -95,6 +110,9 @@ public final class TypeText {
     }
 
     private String annotationsOf(TypeMirror type) {
+        if (!writesAnnotations) {
+            return "";
+        }
         return type.getAnnotationMirrors().stream()
                 .map(annotation -> write(annotation) + " ")
                 .collect(Collectors.joining());
@@ -116,9 +134,7 @@ public final class TypeText {
             case TypeMirror type -> write(type) + ".class";
             case AnnotationMirror annotation -> write(annotation);
             case List<?> values ->
-                values.stream()
-                        .map(each -> write((AnnotationValue) each))
-                        .collect(Collectors.joining(", ", "{", "}"));
+                values.stream().map(each -> write((AnnotationValue) each)).collect(Collectors.joining(", ", "{", "}"));
             default -> value.toString();
         };
     }

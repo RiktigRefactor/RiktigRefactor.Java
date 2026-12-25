@@ -14,6 +14,7 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Calls;
 import io.github.riktigrefactor.java.analysis.Compilation;
@@ -24,6 +25,7 @@ import io.github.riktigrefactor.java.analysis.ListEdits;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.OutsideVisibility;
 import io.github.riktigrefactor.java.analysis.Overriding;
+import io.github.riktigrefactor.java.analysis.ParameterAnnotations;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Roles;
@@ -87,6 +89,7 @@ public final class ReplaceParameterWithValue {
         int index = method.getParameters().indexOf(parameter);
         VariableTree parameterTree = methodTree.getParameters().get(index);
         int methodStart = (int) compilation.start(methodUnit, methodTree);
+        ParameterAnnotations annotations = new ParameterAnnotations(compilation, methodPath, parameterTree);
         if (!naive) {
             Outcome signatureRefusal = Roles.refusalToChange(compilation, method, methodFile, methodStart);
             if (signatureRefusal != null) {
@@ -101,9 +104,9 @@ public final class ReplaceParameterWithValue {
                 return refuse(
                         RefusalCodes.INVALID_SELECTION, "The method has a varargs parameter.", methodFile, methodStart);
             }
-            if (!parameterTree.getModifiers().getAnnotations().isEmpty()) {
-                return refuse(
-                        RefusalCodes.INVALID_SELECTION, "The parameter has an annotation.", methodFile, methodStart);
+            Outcome annotationRefusal = annotations.refusal();
+            if (annotationRefusal != null) {
+                return annotationRefusal;
             }
             if (parameterTree.getModifiers().getFlags().contains(Modifier.FINAL)
                     && Expressions.canBeConstant(parameter.asType())) {
@@ -202,13 +205,11 @@ public final class ReplaceParameterWithValue {
                         methodStart);
             }
         }
-        String parameterText =
-                methodText.substring(items.get(index).start(), items.get(index).end());
         String literalText = callLiteralText(calls.calls().getFirst(), compilation, sources, index);
         edits.add(TextEdit.insert(
                 methodFile,
                 (int) compilation.start(methodUnit, body) + 1,
-                "\n" + indentation + parameterText + " = " + literalText + ";"));
+                "\n" + indentation + annotations.declarationOfALocal() + " = " + literalText + ";"));
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
@@ -238,13 +239,12 @@ public final class ReplaceParameterWithValue {
                     methodFile,
                     methodStart);
         }
-        return Results.success(
+        List<Warning> warnings = annotations.warnings();
+        warnings.addAll(OutsideVisibility.warnings(
                 compilation,
-                edits,
-                OutsideVisibility.warnings(
-                        compilation,
-                        List.of(method),
-                        "which no longer takes the parameter '" + parameter.getSimpleName() + "'."));
+                List.of(method),
+                "which no longer takes the parameter '" + parameter.getSimpleName() + "'."));
+        return Results.success(compilation, edits, warnings);
     }
 
     private static String callLiteralText(

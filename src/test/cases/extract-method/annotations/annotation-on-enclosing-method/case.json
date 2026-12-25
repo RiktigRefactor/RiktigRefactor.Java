@@ -2,7 +2,9 @@
   "options": {
     "newName": "twice"
   },
-  "refuse": "unknown-annotation",
+  "warnings": [
+    "framework-may-use"
+  ],
   "spec": [
     "Java §9.7 Annotations"
   ]

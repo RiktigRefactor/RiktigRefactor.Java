@@ -1,6 +1,7 @@
 package io.github.riktigrefactor.java.build;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -483,6 +484,71 @@ class BuiltWorkspaceTests {
                         project.toString(),
                         new Request.Location("src/test/java/shop/OrderTest.java", null, null, "void (multiplies)"),
                         Map.of("experimental", true)))));
+    }
+
+    private Refactorings.Result onHelper(String refactoring, String code, String pattern, Map<String, Object> options)
+            throws IOException, InputException {
+        copy("maven-single");
+        Files.writeString(
+                project.resolve("src/test/java/shop/Helper.java"),
+                "package shop;\n\nimport java.nio.file.Path;\nimport org.jspecify.annotations.Nullable;\n"
+                        + "import org.junit.jupiter.api.io.TempDir;\n\nclass Helper {\n" + code + "}\n");
+        return Refactorings.run(new Request(
+                refactoring,
+                project.toString(),
+                new Request.Location("src/test/java/shop/Helper.java", null, null, pattern),
+                options));
+    }
+
+    private static String helperAfter(Refactorings.Result result) {
+        assertInstanceOf(
+                Outcome.Success.class, result.outcome(), result.outcome().toString());
+        return TextEdit.apply(result.workspace().sources(), ((Outcome.Success) result.outcome()).edits())
+                .get("src/test/java/shop/Helper.java");
+    }
+
+    @Test
+    void aParameterThatAFrameworkAnnotatesBecomesALocalWithoutWhatALocalCantHave() throws IOException, InputException {
+        Refactorings.Result result = onHelper(
+                "replace-parameter-with-value",
+                "    static int size(@TempDir final @Nullable Path path, int count) {\n        return count;\n    }\n\n"
+                        + "    static int all() {\n        return size(null, 2);\n    }\n",
+                "Path (path)",
+                Map.of("experimental", true));
+
+        assertEquals(List.of("framework-may-use"), warnings(result));
+        assertTrue(
+                helperAfter(result).contains("size(int count) {\n        final @Nullable Path path = null;"),
+                helperAfter(result));
+    }
+
+    @Test
+    void groupedParametersKeepTheirAnnotationsInTheRecord() throws IOException, InputException {
+        Refactorings.Result result = onHelper(
+                "extract-object-from-arguments",
+                "    static int size(@TempDir Path path, @Nullable String name) {\n        return name == null ? 0 : 1;\n"
+                        + "    }\n\n    static int all() {\n        return size(null, \"a\");\n    }\n",
+                "int (size)",
+                Map.of("experimental", true, "parameters", List.of("path", "name"), "typeName", "Place"));
+
+        assertEquals(List.of("framework-may-use"), warnings(result));
+        String helper = helperAfter(result);
+        assertTrue(helper.contains("record Place(@TempDir Path path, @Nullable String name) {}"), helper);
+        assertTrue(helper.contains("        Path path = place.path();"), helper);
+        assertTrue(helper.contains("        @Nullable String name = place.name();"), helper);
+    }
+
+    @Test
+    void annotationsForCheckingToolsAreNoReasonToWarn() throws IOException, InputException {
+        Refactorings.Result result = onHelper(
+                "extract-method",
+                "    static int size(@Nullable String name, int count) {\n"
+                        + "        return name == null ? 0 : count * 2;\n    }\n",
+                "return (name == null) \\?",
+                Map.of("experimental", true, "newName", "isMissing"));
+
+        assertEquals(List.of(), warnings(result));
+        assertTrue(helperAfter(result).contains("isMissing(@Nullable String name)"), helperAfter(result));
     }
 
     private static List<String> warnings(Refactorings.Result result) {

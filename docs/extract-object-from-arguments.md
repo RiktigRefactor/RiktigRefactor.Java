@@ -33,7 +33,7 @@ It refuses, for example, when:
 - the method is overridden, overrides another method, or has no body;
 - the method is named `main` or has a name that the runtime looks up, such as `readResolve`;
 - the method is used other than by calling it, such as through a method reference;
-- the method has a varargs parameter, or a grouped parameter has an annotation;
+- the method has a varargs parameter, or a grouped parameter has an annotation of the workspace, or one of the JDK that is not harmless; those of libraries move to the record;
 - a grouped parameter's type uses a type variable;
 - the record name is already used anywhere in the workspace, or the parameter name is already used in the method;
 - in a call, an argument between non-adjacent grouped ones may depend on a later grouped argument (such as an effectful call), because building the record moves that argument's evaluation after it;

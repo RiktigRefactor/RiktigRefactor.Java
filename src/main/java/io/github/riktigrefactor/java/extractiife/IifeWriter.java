@@ -9,6 +9,7 @@ import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Results;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import javax.lang.model.element.Element;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
@@ -52,6 +54,7 @@ final class IifeWriter {
     private final Map<VariableElement, String> parameterNames = new LinkedHashMap<>();
     private String selfName;
     private String thisKey;
+    private final List<Warning> warnings = new ArrayList<>();
 
     private final boolean naive;
 
@@ -165,14 +168,15 @@ final class IifeWriter {
         if (!naive) {
             List<TypeMirror> writtenInTheSignature = new ArrayList<>(signatureTypes);
             TypeVariables.mentionedIn(signatureTypes).forEach(v -> writtenInTheSignature.add(v.getUpperBound()));
-            for (TypeMirror type : writtenInTheSignature) {
-                if (TypeAnnotations.isIn(type)) {
-                    return refuse(
-                            RefusalCodes.UNKNOWN_ANNOTATION,
-                            "The type " + type
-                                    + " has a type annotation, which the lambda's signature would repeat; the tool does not know what an annotation processor would do with it there, such as add a null check.");
-                }
+            Element unknown = TypeAnnotations.ofThePlatform(compilation, writtenInTheSignature);
+            if (unknown != null) {
+                return refuse(
+                        RefusalCodes.UNKNOWN_ANNOTATION,
+                        "The lambda's signature would repeat the type annotation @" + unknown.getSimpleName()
+                                + " of the JDK, whose meaning the tool does not know.");
             }
+            warnings.addAll(
+                    TypeAnnotations.warnings(compilation, writtenInTheSignature, "the lambda", file, selection));
         }
 
         String typeParameters = TypeVariables.declaration(signatureTypes);
@@ -295,7 +299,7 @@ final class IifeWriter {
             edits.add(TextEdit.insert(file, start, selfName + "."));
         }
         edits.add(TextEdit.insert(file, selection.end(), tail));
-        return Results.success(compilation, edits);
+        return Results.success(compilation, edits, warnings);
     }
 
     private List<TypeMirror> parameterTypeMirrors;

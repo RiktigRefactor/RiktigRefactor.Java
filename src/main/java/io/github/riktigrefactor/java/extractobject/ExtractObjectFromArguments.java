@@ -10,6 +10,7 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
+import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Calls;
 import io.github.riktigrefactor.java.analysis.Compilation;
@@ -17,6 +18,7 @@ import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.OutsideVisibility;
+import io.github.riktigrefactor.java.analysis.ParameterAnnotations;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Roles;
@@ -192,7 +194,8 @@ public final class ExtractObjectFromArguments {
             VariableTree parameter = parameters.get(index);
             prologue.append("\n")
                     .append(bodyIndentation)
-                    .append(text, (int) compilation.start(unit, parameter), (int) compilation.end(unit, parameter))
+                    .append(new ParameterAnnotations(compilation, compilation.trees.getPath(method), parameter)
+                            .declarationOfALocal())
                     .append(" = ")
                     .append(parameterName)
                     .append('.')
@@ -220,6 +223,8 @@ public final class ExtractObjectFromArguments {
                 components.append(", ");
             }
             components
+                    .append(new ParameterAnnotations(compilation, compilation.trees.getPath(method), parameter)
+                            .forARecordComponent())
                     .append(text, (int) compilation.start(unit, parameter.getType()), (int)
                             compilation.end(unit, parameter.getType()))
                     .append(' ')
@@ -317,13 +322,15 @@ public final class ExtractObjectFromArguments {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return Results.success(
-                compilation,
-                edits,
-                OutsideVisibility.warnings(
-                        compilation,
-                        List.of(method),
-                        "which now takes a " + typeName + " in place of some parameters."));
+        List<Warning> warnings = new ArrayList<>();
+        for (int index : indexes) {
+            warnings.addAll(
+                    new ParameterAnnotations(compilation, compilation.trees.getPath(method), parameters.get(index))
+                            .warnings());
+        }
+        warnings.addAll(OutsideVisibility.warnings(
+                compilation, List.of(method), "which now takes a " + typeName + " in place of some parameters."));
+        return Results.success(compilation, edits, warnings);
     }
 
     /** Whether the call is written inside the class, where the nested record can be named without qualification. */
@@ -391,8 +398,10 @@ public final class ExtractObjectFromArguments {
         }
         for (int index : indexes) {
             VariableTree parameter = parameters.get(index);
-            if (!parameter.getModifiers().getAnnotations().isEmpty()) {
-                return refuse(RefusalCodes.INVALID_SELECTION, "A grouped parameter has an annotation.", file, at);
+            Outcome annotationRefusal =
+                    new ParameterAnnotations(compilation, compilation.trees.getPath(method), parameter).refusal();
+            if (annotationRefusal != null) {
+                return annotationRefusal;
             }
             String type = text.substring((int) compilation.start(unit, parameter.getType()), (int)
                     compilation.end(unit, parameter.getType()));

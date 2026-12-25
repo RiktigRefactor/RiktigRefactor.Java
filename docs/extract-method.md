@@ -54,13 +54,14 @@ Types are written without their packages when those names mean the same types at
 It refuses, for example, when:
 
 - the selection is not in the body of a method or constructor of a top-level or member class, enum or record: a field initializer, an initializer block, an explicit constructor call or a statement before it, an interface, an anonymous class or a local class;
-- the new name is not an identifier, is one the runtime or a test framework looks up (`main`, `readObject`, `finalize`, `setUp`, `test...`), or contains `$`;
+- the new name is not an identifier, is one the runtime or the launcher looks up (`main`, `readObject`, `finalize`), or contains `$`;
 - the new name, or the name of the result record, is written anywhere in the file, is a member that a class of the file or a subclass in the workspace declares or inherits, or comes from a static import;
-- the enclosing method has an annotation other than `@Override`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`, because the tool does not know what it does to the body;
-- a type of the new method's signature has a type annotation (`List<@NonNull String>`), because an annotation processor could act on it there;
+- the enclosing method has an annotation of the JDK other than `@Override`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`;
 - the selection assigns a `final` field, uses a class declared in the enclosing method, or uses `Outer.this`;
 - the selection uses a local that is a constant variable (`final String s = "a";`), which a parameter would not be;
 - anything Extract Non-capturing Lambda / IIFE refuses for the selection itself: a `return` that does not end the function, a `break` or `continue` that leaves it, a declaration used after it, an assignment inside a `try` that is read afterwards, a constant expression, a type that can't be written.
+
+It warns (`framework-may-use`) when the enclosing method has another annotation, which the new method does not have, or when the new signature repeats a type annotation (`List<@NonNull String>`), except for those of JUnit on the method and those that only checking tools read.
 
 It warns (`name-in-string`) when a string literal in the workspace spells the new name, because reflection could look the method up by it.
 

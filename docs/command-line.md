@@ -9,7 +9,7 @@ To build it from source instead, run `./mvnw package -DskipTests`, which puts th
 
 Every refactoring is experimental, so each command needs `--experimental`; without it the tool refuses with `experimental-refactoring`, before reading the workspace.
 `rename` refuses when a string may be used to look the old or new name up by reflection, unless you pass `--allow-dynamic-access`.
-What a framework or library expects by name, such as a field that Jackson maps, is not checked; a renamed declaration that has an annotation of a library gets the warning `framework-may-use`.
+What a framework or library expects, such as a field that Jackson maps or a method that JUnit runs, is never a reason to refuse; a changed declaration that has an annotation of a library gets the warning `framework-may-use`.
 A refactoring that drops a comment succeeds with the warning `comment-lost`.
 `rename` also updates the references in documentation comments that the compiler resolves, such as `{@link #total(int)}`, `@see`, `@throws` and `@param`; one that would no longer be to the same declaration, after any refactoring, gets the warning `link-not-updated`.
 One that renames, removes, moves or re-signs what code outside the workspace could be using succeeds with the warning `visible-outside-workspace`.

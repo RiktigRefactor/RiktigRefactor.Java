@@ -76,7 +76,7 @@ public final class ExtractMethod {
     private static final Set<String> RESTRICTED_IDENTIFIERS =
             Set.of("var", "yield", "record", "sealed", "permits", "when", "_");
 
-    /** Method names that the runtime, the launcher or a common test framework looks up. */
+    /** Method names that the runtime or the launcher looks up. */
     private static final Set<String> NAMES_WITH_A_ROLE = Set.of(
             "main",
             "premain",
@@ -86,10 +86,7 @@ public final class ExtractMethod {
             "readObjectNoData",
             "writeReplace",
             "readResolve",
-            "finalize",
-            "setUp",
-            "tearDown",
-            "suite");
+            "finalize");
 
     /** Annotations of the enclosing method that are known not to change how its body is compiled or run. */
     private static final Set<String> ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY =
@@ -111,6 +108,7 @@ public final class ExtractMethod {
     private final String lineBreak;
     private final Captures captures;
     private final TreePath enclosingMethod;
+    private final List<Warning> enclosingAnnotationWarnings = new ArrayList<>();
 
     private ExtractMethod(Compilation compilation, String file, Selection selection, String newName) {
         this.compilation = compilation;
@@ -295,13 +293,25 @@ public final class ExtractMethod {
             String name = type instanceof TypeElement typeElement
                     ? typeElement.getQualifiedName().toString()
                     : annotation.getAnnotationType().toString();
-            if (!ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY.contains(name)
-                    && !name.startsWith(ANNOTATIONS_OF_JUNIT)
-                    && !Libraries.isReadByCheckingToolsAlone(name)) {
+            if (ANNOTATIONS_THAT_DO_NOT_CHANGE_THE_BODY.contains(name) || name.startsWith(ANNOTATIONS_OF_JUNIT)) {
+                continue;
+            }
+            if (type == null || Libraries.isOfThePlatform(compilation, type)) {
                 return refuse(
                         RefusalCodes.UNKNOWN_ANNOTATION,
                         "The enclosing method has the annotation @" + name
-                                + ", which the tool does not know; it might change how the method's body is compiled or run, and the new method would not have it.");
+                                + " of the JDK, which the tool does not know; it might change how the method's body is"
+                                + " compiled or run, and the new method would not have it.");
+            }
+            if (Libraries.isForAFramework(compilation, type)) {
+                enclosingAnnotationWarnings.add(new Warning(
+                        WarningCodes.FRAMEWORK_MAY_USE,
+                        "The enclosing method has the annotation @" + type.getSimpleName()
+                                + ", and the new method does not; a framework that reads it could treat the code in"
+                                + " the new method in another way.",
+                        file,
+                        (int) compilation.start(unit, annotation),
+                        (int) compilation.end(unit, annotation)));
             }
         }
         return null;
@@ -389,11 +399,11 @@ public final class ExtractMethod {
                     RefusalCodes.INVALID_IDENTIFIER,
                     "'" + name + "' is not a valid Java identifier, or is a keyword or restricted identifier.");
         }
-        if (NAMES_WITH_A_ROLE.contains(name) || name.startsWith("test")) {
+        if (NAMES_WITH_A_ROLE.contains(name)) {
             return refuse(
                     RefusalCodes.NAME_USED_BY_RUNTIME,
                     "A method named '" + name
-                            + "' can be looked up by name (by the launcher, serialization, finalization or a test framework).",
+                            + "' can be looked up by name (by the launcher, serialization or finalization).",
                     "Choose another name.");
         }
         if (name.contains("$")) {
@@ -510,7 +520,8 @@ public final class ExtractMethod {
             int callStartInResult,
             int movedCodeStartInResult,
             int movedCodeLength,
-            ResultCheck.Intended intended) {}
+            ResultCheck.Intended intended,
+            List<Warning> warnings) {}
 
     /**
      * Writes types without their packages when the result passes every check with them, and fully qualified
@@ -559,7 +570,9 @@ public final class ExtractMethod {
                     RefusalCodes.INTERNAL_VERIFICATION_FAILED,
                     "The tool's check of its own result failed: " + problem + " This is a bug in the tool.");
         }
-        List<Warning> warnings = new ArrayList<>(warningsForStringsThatSpell(newName));
+        List<Warning> warnings = new ArrayList<>(enclosingAnnotationWarnings);
+        warnings.addAll(result.warnings());
+        warnings.addAll(warningsForStringsThatSpell(newName));
         if (result.intended().hasResultRecord()) {
             warnings.addAll(warningsForStringsThatSpell(resultRecordName));
         }
@@ -588,6 +601,7 @@ public final class ExtractMethod {
         List<VariableElement> writtenLocals = tailReturn == null ? new ArrayList<>(captures.written) : List.of();
         Bindings originalKeys = Bindings.of(compilation, Map.of());
         Map<String, String> expectedElementByOriginalKey = new LinkedHashMap<>();
+        List<Warning> warnings = new ArrayList<>();
         List<TypeMirror> signatureTypes = new ArrayList<>();
         Set<String> parameterNames = new HashSet<>();
         for (VariableElement local : inputs) {
@@ -663,20 +677,22 @@ public final class ExtractMethod {
             if (isOfAMethod || !instanceMethod) {
                 ownTypeVariables.add(variable);
                 expectedElementByOriginalKey.put(
-                        originalKeys.elementKey(variable.asElement()), "inserted TYPE_PARAMETER " + TypeVariables.nameOf(variable));
+                        originalKeys.elementKey(variable.asElement()),
+                        "inserted TYPE_PARAMETER " + TypeVariables.nameOf(variable));
             }
         }
         if (!naive) {
             List<TypeMirror> writtenInTheSignature = new ArrayList<>(signatureTypes);
             ownTypeVariables.forEach(v -> writtenInTheSignature.add(v.getUpperBound()));
-            for (TypeMirror type : writtenInTheSignature) {
-                if (TypeAnnotations.isIn(type)) {
-                    return refuse(
-                            RefusalCodes.UNKNOWN_ANNOTATION,
-                            "The type " + type
-                                    + " has a type annotation, which the new method's signature would repeat; the tool does not know what an annotation processor would do with it there, such as add a null check.");
-                }
+            Element unknown = TypeAnnotations.ofThePlatform(compilation, writtenInTheSignature);
+            if (unknown != null) {
+                return refuse(
+                        RefusalCodes.UNKNOWN_ANNOTATION,
+                        "The new method's signature would repeat the type annotation @" + unknown.getSimpleName()
+                                + " of the JDK, whose meaning the tool does not know.");
             }
+            warnings.addAll(
+                    TypeAnnotations.warnings(compilation, writtenInTheSignature, "the new method", file, selection));
         }
         String typeParameters = TypeVariables.declarationOf(ownTypeVariables, typeText);
         String typeArguments = ownTypeVariables.isEmpty()
@@ -836,7 +852,8 @@ public final class ExtractMethod {
                 insertAt + shiftOfTheReplacement + prefix.length(),
                 declaration.coreLength(),
                 new ResultCheck.Intended(
-                        inputs, returnType, exceptions, ownTypeVariables, resultRecord == null ? null : writtenLocals));
+                        inputs, returnType, exceptions, ownTypeVariables, resultRecord == null ? null : writtenLocals),
+                warnings);
     }
 
     private String freshVariableName(String base) {

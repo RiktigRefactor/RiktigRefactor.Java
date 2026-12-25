@@ -1,6 +1,8 @@
 {
   "options": {},
-  "refuse": "unknown-annotation",
+  "warnings": [
+    "framework-may-use"
+  ],
   "spec": [
     "Java §9.7.4 Where Annotations May Appear"
   ]

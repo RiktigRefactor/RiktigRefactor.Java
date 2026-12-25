@@ -9,7 +9,6 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.type.DeclaredType;
 import javax.lang.model.util.ElementFilter;
 
 /**
@@ -27,6 +26,11 @@ public final class Roles {
             "java.lang.FunctionalInterface");
 
     private Roles() {}
+
+    /** Whether nothing finds a declaration by the annotation. */
+    static boolean isHarmless(Element annotation) {
+        return HARMLESS_ANNOTATIONS.contains(annotation.toString());
+    }
 
     /**
      * The refusal to delete a member, or to give it another signature or container: that could hide it from whatever
@@ -55,19 +59,11 @@ public final class Roles {
         if (role != null) {
             return Outcome.refuse(RefusalCodes.NAME_USED_BY_RUNTIME, role, file, at, at);
         }
-        if (isMethod && isFoundByATestFramework((TypeElement) member.getEnclosingElement(), name)) {
-            return Outcome.refuse(
-                    RefusalCodes.NAME_USED_BY_RUNTIME,
-                    "A test framework finds '" + name + "' in a TestCase by its name.",
-                    file,
-                    at,
-                    at);
-        }
         for (var annotation : member.getAnnotationMirrors()) {
             Element type = annotation.getAnnotationType().asElement();
             // What a library or framework does with an annotation is not accounted for. The program and the JDK can
             // look for theirs too.
-            if (!HARMLESS_ANNOTATIONS.contains(type.toString()) && !Libraries.isOfALibrary(compilation, type)) {
+            if (!isHarmless(type) && !Libraries.isOfALibrary(compilation, type)) {
                 return Outcome.refuse(
                         RefusalCodes.UNKNOWN_ANNOTATION,
                         "The member is annotated with @" + type.getSimpleName()
@@ -120,20 +116,6 @@ public final class Roles {
     private static boolean isInOrIs(Element inner, Element outer) {
         for (Element e = inner; e != null; e = e.getEnclosingElement()) {
             if (e.equals(outer)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isFoundByATestFramework(TypeElement type, String name) {
-        if (!name.startsWith("test") && !"setUp".equals(name) && !"tearDown".equals(name) && !"suite".equals(name)) {
-            return false;
-        }
-        for (var superclass = type.getSuperclass();
-                superclass instanceof DeclaredType declared;
-                superclass = ((TypeElement) declared.asElement()).getSuperclass()) {
-            if (declared.asElement().getSimpleName().contentEquals("TestCase")) {
                 return true;
             }
         }
