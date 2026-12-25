@@ -1,6 +1,6 @@
 # Refusal codes
 
-The Java tool defines its own refusal codes; the [specification](https://github.com/RiktigRefactor/riktigrefactor.spec) does not list any, except `internal-verification-failed`.
+The Java tool defines its own refusal codes; the [specification](https://github.com/RiktigRefactor/riktigrefactor.spec) lists only the [common ones](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/request-and-result-protocol.md#result), which mean the same in every tool.
 This file is the source of truth for them, and `src/main/java/io/github/riktigrefactor/java/RefusalCodes.java` defines them in code.
 Codes are stable, and messages may change.
 `explain-refusal CODE` and the MCP tool `explain_refusal` print a code's row of the tables below: the jar holds this file.

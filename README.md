@@ -361,7 +361,7 @@ static final int PRICE = 25;
 int total = qty * PRICE;
 ```
 
-Additional occurrences of the same literal are not supported yet.
+Other occurrences of the same literal can be replaced in the same step, each named with `--also`.
 See more details in [docs/extract-constant.md](docs/extract-constant.md).
 
 ### Return from Each Branch
