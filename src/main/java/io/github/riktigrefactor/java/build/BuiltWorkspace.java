@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.build;
 
+import io.github.riktigrefactor.java.InputException;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.DeclaredNames;
@@ -16,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -31,6 +33,8 @@ public final class BuiltWorkspace implements AutoCloseable {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern DIRECTORY_FOR_GENERATED_CODE =
             Pattern.compile("(?:^|/)(?:generated|src-gen|gen-src)[^/]*/");
+
+    private static final int MOST_BUILDS_TO_NAME = 5;
 
     private final ProjectBuild build;
     private final Parts parts;
@@ -79,11 +83,13 @@ public final class BuiltWorkspace implements AutoCloseable {
      * @param workspace the workspace as it was named: its directory, or a build file in it
      * @param sources the .java files of the workspace
      * @param progress is told when a build starts
+     * @throws InputException when the workspace has no build file, but directories below it do
      */
     public static BuiltWorkspace open(Path workspace, Path root, Map<String, String> sources, Consumer<String> progress)
-            throws IOException, BuildProblem {
+            throws IOException, BuildProblem, InputException {
         BuildTool tool = BuildTool.of(workspace, root);
         if (tool == null) {
+            checkThatNoBuildIsOnlyBelow(root, sources.keySet());
             return null;
         }
         Path directory = root.toRealPath();
@@ -96,6 +102,36 @@ public final class BuiltWorkspace implements AutoCloseable {
             build.close();
             throw e;
         }
+    }
+
+    /**
+     * Without the builds below, their code would be compiled without its libraries. A directory inside a project, which
+     * has a build file above it, is compiled as a plain directory all the same.
+     */
+    private static void checkThatNoBuildIsOnlyBelow(Path root, Set<String> sources) throws IOException, InputException {
+        for (Path above = root.toRealPath().getParent(); above != null; above = above.getParent()) {
+            if (BuildTool.hasABuildFile(above)) {
+                return;
+            }
+        }
+        Set<String> builds = new TreeSet<>();
+        for (String source : sources) {
+            for (int end = source.indexOf('/'); end >= 0; end = source.indexOf('/', end + 1)) {
+                String directory = source.substring(0, end);
+                if (BuildTool.hasABuildFile(root.resolve(directory))) {
+                    builds.add(directory);
+                    break;
+                }
+            }
+        }
+        if (builds.isEmpty()) {
+            return;
+        }
+        String named = builds.stream().limit(MOST_BUILDS_TO_NAME).collect(Collectors.joining(", "));
+        int more = builds.size() - MOST_BUILDS_TO_NAME;
+        throw new InputException("There is no Maven or Gradle build in " + root
+                + " itself, only in directories below it. Use one of these as the workspace: " + named
+                + (more > 0 ? " and " + more + " more" : "") + ".");
     }
 
     /** Such as {@code Maven}. */

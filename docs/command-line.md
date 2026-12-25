@@ -185,6 +185,8 @@ The specification asks for the latest stable language version; moving to it is p
 
 A workspace is the directory of a Maven or Gradle build, or a build file in it.
 Without a build file, it is a directory whose `.java` files are compiled together against the JDK alone.
+But when such a directory has builds only in directories below it, their code would lack its libraries, so the request is an error that names those directories.
+That counts the directories with `.java` files that are [read](#files), and not a workspace that has a build file above it.
 A workspace that does not compile is refused, because the meaning of its names can't be known.
 
 ### Running the build

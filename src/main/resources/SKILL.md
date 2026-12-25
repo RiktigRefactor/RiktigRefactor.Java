@@ -63,6 +63,7 @@ riktig-java extract-iife --experimental --workspace . --file src/main/java/shop/
 ```
 
 `--workspace` is the directory of a Maven or Gradle build; without a build file, its `.java` files are compiled together against the JDK alone.
+A directory with builds only below it is an error that names them; give one of those.
 Opening a workspace runs its build, also for a preview, and so the code of its build scripts and plugins: use the tool only on code that the user would build.
 The first call takes as long as that build; later ones use its result again until the build files change.
 A workspace that does not build is refused.
