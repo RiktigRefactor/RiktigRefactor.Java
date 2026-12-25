@@ -402,6 +402,13 @@ class MainTests {
     }
 
     @Test
+    void extractVariableTakesItsNameAsTheOtherRefactoringsDo() throws IOException {
+        Result result = run("extract-variable", "--experimental", "--name", "cost");
+        assertEquals(2, result.exitCode(), result.out());
+        assertTrue(result.err().startsWith("Unknown option of extract-variable: --name"), result.err());
+    }
+
+    @Test
     void anUnknownOptionIsAUsageError() throws IOException {
         Result result = run("rename", "--experimental", "--new-nmae", "cost");
         assertEquals(2, result.exitCode(), result.out());

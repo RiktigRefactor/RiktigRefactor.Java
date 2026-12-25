@@ -316,10 +316,6 @@ public final class Main {
         if (refactoring.options().stream().anyMatch(o -> Refactoring.ADDITIONAL_OCCURRENCES.equals(o.name()))) {
             flags.addAll(Set.of(ALSO, ALSO_SELECTION_PATTERN));
         }
-        if (refactoring == Refactoring.EXTRACT_VARIABLE) {
-            // The old spelling of --new-name.
-            flags.add("--name");
-        }
         return flags;
     }
 
@@ -353,9 +349,6 @@ public final class Main {
                             default -> value;
                         });
             }
-        }
-        if (flags.containsKey("--name")) {
-            options.putIfAbsent("newName", flags.get("--name"));
         }
         String file = fromCurrentDirectory(flags.get("--workspace"), flags.get("--file"));
         String at = flags.get(refactoring.locationKind() == Refactoring.LocationKind.CURSOR ? "--at" : "--range");
