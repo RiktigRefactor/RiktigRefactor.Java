@@ -19,7 +19,7 @@
       "repo": "hamcrest/JavaHamcrest",
       "commit": "3d58e993a5d12e65ec1309497cf8fab4bf5f3645",
       "sparse": ["hamcrest/src/main/java"],
-      "setup": "rm -f build.gradle settings.gradle",
+      "setup": ["rm -f build.gradle settings.gradle"],
       "directory": "hamcrest/src/main/java",
       "countPaths": ["hamcrest/src/main/java"],
       "workspace": ".",
