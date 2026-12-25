@@ -93,6 +93,7 @@ A new code is listed in the release notes.
 | `invalid-selection-pattern` | The `selectionPattern` is not a valid regular expression, has more than one capturing group, or has none when no position is given. | Write a valid regular expression with at most one capturing group, and exactly one when no position is given. |
 | `pattern-not-found` | A location with no position has a `selectionPattern` that matches nowhere in the file. | Read the file again, and write the pattern for the code that is there now. |
 | `pattern-ambiguous` | A location with no position has a `selectionPattern` that matches more than once; the tool never picks one. | Add surrounding code to the pattern, outside its group, until it matches once. |
+| `several-file-names` | The change would edit a file that has several names on disk (hard links), and the tool can't check the change under each. | Replace the file with a copy of itself, if the other names need not change. |
 | `internal-verification-failed` | The tool's own check of its result failed. This is a bug in the tool; please report it. | Report it: run riktig-java report-issue and show the user the draft.<br>Do not make the change by hand without telling the user that it is not verified. |
 
 ## Warning codes

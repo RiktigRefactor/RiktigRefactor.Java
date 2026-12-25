@@ -291,6 +291,9 @@ public final class Refactorings {
                 refactoring,
                 Boolean.TRUE.equals(options.get("allowDynamicAccess")));
         if (outcome instanceof Outcome.Success success) {
+            outcome = HardLinks.check(seen.root(), success);
+        }
+        if (outcome instanceof Outcome.Success success) {
             outcome = check(built, success);
         }
         return outcome;

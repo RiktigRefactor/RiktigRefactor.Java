@@ -86,6 +86,7 @@ public final class RefusalCodes {
     public static final String INVALID_SELECTION_PATTERN = "invalid-selection-pattern";
     public static final String PATTERN_NOT_FOUND = "pattern-not-found";
     public static final String PATTERN_AMBIGUOUS = "pattern-ambiguous";
+    public static final String SEVERAL_FILE_NAMES = "several-file-names";
     public static final String INTERNAL_VERIFICATION_FAILED = "internal-verification-failed";
 
     private RefusalCodes() {}

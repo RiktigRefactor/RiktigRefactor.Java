@@ -65,6 +65,20 @@ class WritingFilesTests {
     }
 
     @Test
+    void aFileWithSeveralNamesIsNotEdited() throws IOException, InputException {
+        Files.createLink(outside.resolve("Other.java"), workspace.resolve("Program.java"));
+
+        Outcome outcome = Refactorings.run(new Request(
+                        "rename",
+                        workspace.toString(),
+                        new Request.Location("Program.java", null, null, "int (twice)"),
+                        Map.of("newName", "doubled", "experimental", true)))
+                .outcome();
+
+        assertEquals("several-file-names", ((Outcome.Refused) outcome).reason().code());
+    }
+
+    @Test
     void aFileThatChangedSinceItWasReadStopsEveryWrite() throws IOException, InputException {
         Path caller = Files.writeString(workspace.resolve("Caller.java"), CALLER);
         Refactorings.Result result = renameTwice(workspace);
