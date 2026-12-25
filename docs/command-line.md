@@ -228,8 +228,10 @@ It records what the build passes to the JDK's compiler: source files (generated 
 
 The copy and its results are kept in the user's cache directory (`~/.cache/riktig-java`, `~/Library/Caches/riktig-java` or `%LOCALAPPDATA%\riktig-java`), or in the directory that `RIKTIG_CACHE_DIR` names.
 They are used again until any file but a `.java` file, the list of `.java` files, a `module-info.java`, a library, a plugin or POM that Maven read from its local repository, the environment, or the settings of Maven or Gradle changes.
+When it can't use the last one, the tool says on stderr what changed, such as `the environment variable CI is new`.
+Which environment variables a build reads can't be seen, because scripts and other programs in it read them too, so all count but the ones named next.
 So they are not used after a commit or a new tag when the build seems to read them: through a plugin or build file that names git, or because code that it generates has the commit in it.
-Variables that only identify a terminal or a call, such as a session id, don't count.
+Variables of the terminal and the shell's prompt, and those that only identify a session or a call, don't count unless a file of the project names them.
 When the build generates code, runs annotation processors, or compiles another language too, a change of any `.java` file makes it run again as well.
 A build that looks up a `SNAPSHOT` (also as a parent, BOM or plugin) or a version such as `1.+` runs every time, because the next one could use another library.
 

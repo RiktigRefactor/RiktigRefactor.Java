@@ -12,7 +12,6 @@ import java.io.InputStream;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -68,45 +67,6 @@ final class ProjectBuild implements AutoCloseable {
     private static final int MINUTES_FOR_A_BUILD = 20;
     private static final List<String> AGENT_CLASSES = List.of(
             "CompilerAgent", "CompilerAgent$Transformer", "MethodHook", "Recorder", "ArgumentFiles", "CompilerAgent$1");
-
-    /** Variables that differ between terminals, and that no build should read. */
-    private static final Set<String> VOLATILE_VARIABLES = Set.of(
-            "PWD",
-            "OLDPWD",
-            "SHLVL",
-            "_",
-            "COLUMNS",
-            "LINES",
-            "WINDOWID",
-            "TERM",
-            "COLORTERM",
-            "TERM_PROGRAM",
-            "TERM_PROGRAM_VERSION",
-            "TERM_SESSION_ID",
-            "TMUX",
-            "TMUX_PANE",
-            "STY",
-            "SSH_CLIENT",
-            "SSH_CONNECTION",
-            "SSH_TTY",
-            "SSH_AUTH_SOCK",
-            "WT_SESSION",
-            "WT_PROFILE_ID",
-            "SESSIONNAME",
-            "PROMPT",
-            "PS1",
-            "GPG_TTY",
-            "KITTY_WINDOW_ID",
-            "DBUS_SESSION_BUS_ADDRESS",
-            "TRACEPARENT",
-            "TRACESTATE",
-            CACHE_VARIABLE,
-            MINUTES_VARIABLE);
-
-    /** Variables that programs that start others give a new value each time. */
-    private static final Pattern IDENTIFIES_A_CALL = Pattern.compile(
-            "(?:.*_)?(?:SESSION|INVOCATION|REQUEST|CONVERSATION|CORRELATION|TRACE|SPAN|PROCESS|TASK|THREAD|CALL|RUN)"
-                    + "_?U?ID|.*_P?PID|JOURNAL_STREAM");
 
     /** Maven's scripts take the project's directory from the first two, and npm sets the last. */
     private static final Set<String> VARIABLES_THAT_NAME_THE_PROJECT =
@@ -174,16 +134,24 @@ final class ProjectBuild implements AutoCloseable {
         Files.createDirectories(places);
         // Build tools can resolve links and the short names of Windows, and their paths have to start the same.
         places = places.toRealPath();
-        String key = key(files);
+        BuildKey key = BuildKey.of(files, System.getenv(), agentJar());
+        String reason = null;
         try (FileChannel lockFile =
                         FileChannel.open(places.resolve("lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
                 var _ = lockFile.lock()) {
             for (Path entry : entries(places)) {
-                ProjectBuild build = read(tool, root, top, entry, key, files);
-                if (build != null) {
+                Map<?, ?> manifest = manifestOf(entry);
+                String reasonNow = manifest == null ? null : reasonNotToUse(manifest, top, key, files);
+                if (manifest != null && reasonNow == null) {
+                    ProjectBuild build = new ProjectBuild(
+                            tool, root, top, entry, Recording.readAll(entry.resolve("recordings")), files.javaFiles());
                     build.inUse = BuildInUse.of(entry);
                     return build;
                 }
+                reason = reason == null ? reasonNow : reason;
+            }
+            if (reason != null) {
+                progress.accept("The result of the last build can't be used again: " + reason + ".");
             }
             ProjectBuild build = run(tool, root, top, places, key, files, progress);
             build.inUse = BuildInUse.of(build.entry);
@@ -240,113 +208,50 @@ final class ProjectBuild implements AutoCloseable {
         return caches.resolve("riktig-java");
     }
 
-    /** Everything that decides how the build compiles, but for the libraries, whose files {@link #read} checks. */
-    private static String key(ProjectFiles files) throws IOException {
-        List<String> parts = new ArrayList<>();
-        String version = ProjectBuild.class.getPackage().getImplementationVersion();
-        parts.add(version == null ? "unknown" : version);
-        parts.add(HexFormat.of().formatHex(ProjectFiles.digest().digest(agentJar())));
-        parts.add(files.hashOfInputs());
-        for (var variable : new TreeMap<>(System.getenv()).entrySet()) {
-            String name = variable.getKey().toUpperCase(Locale.ROOT);
-            if (!VOLATILE_VARIABLES.contains(name)
-                    && !name.startsWith("CLAUDE")
-                    && !(IDENTIFIES_A_CALL.matcher(name).matches() && !files.areToldOf(variable.getKey()))) {
-                parts.add(variable.getKey() + "=" + variable.getValue());
-            }
-        }
-        parts.add(System.getProperty("java.home"));
-        parts.add(String.valueOf(BuildTool.javaOnThePath()));
-        Path home = Path.of(System.getProperty("user.home"));
-        List<Path> settings = new ArrayList<>(List.of(
-                home.resolve(".m2/settings.xml"),
-                home.resolve(".m2/settings-security.xml"),
-                home.resolve(".m2/toolchains.xml"),
-                home.resolve(".mavenrc"),
-                home.resolve(".gradle/gradle.properties"),
-                home.resolve(".gradle/init.gradle"),
-                home.resolve(".gradle/init.gradle.kts")));
-        String gradleHome = System.getenv("GRADLE_USER_HOME");
-        Path gradle = gradleHome == null ? home.resolve(".gradle") : Path.of(gradleHome);
-        settings.add(gradle.resolve("gradle.properties"));
-        settings.add(gradle.resolve("init.gradle"));
-        settings.add(gradle.resolve("init.gradle.kts"));
-        if (Files.isDirectory(gradle.resolve("init.d"))) {
-            try (var scripts = Files.list(gradle.resolve("init.d"))) {
-                settings.addAll(scripts.sorted().toList());
-            }
-        }
-        settings.addAll(filesNamedByOptions(files));
-        for (Path file : settings) {
-            if (Files.isRegularFile(file)) {
-                parts.add(file + "="
-                        + HexFormat.of().formatHex(ProjectFiles.digest().digest(Files.readAllBytes(file))));
-            }
-        }
-        return hash(parts);
-    }
-
-    /** Such as the settings that {@code --settings} in .mvn/maven.config names. */
-    private static List<Path> filesNamedByOptions(ProjectFiles files) throws IOException {
-        List<String> options = new ArrayList<>();
-        for (Path file : files.files) {
-            if (file.endsWith(".mvn/maven.config") || file.endsWith(".mvn/jvm.config")) {
-                options.add(new String(Files.readAllBytes(files.directory.resolve(file)), StandardCharsets.UTF_8));
-            }
-        }
-        for (String variable : List.of("MAVEN_ARGS", "MAVEN_OPTS", "GRADLE_OPTS")) {
-            options.add(System.getenv().getOrDefault(variable, ""));
-        }
-        List<Path> named = new ArrayList<>();
-        for (String word : String.join(" ", options).split("[\\s=\"']+")) {
-            try {
-                Path file = files.directory.resolve(word).normalize();
-                if (!word.isEmpty() && Files.isRegularFile(file)) {
-                    named.add(file);
-                }
-            } catch (InvalidPathException e) {
-                // It is no path.
-            }
-        }
-        return named;
-    }
-
-    private static String hash(List<String> parts) {
+    static String hash(List<String> parts) {
         MessageDigest digest = ProjectFiles.digest();
         parts.forEach(part -> ProjectFiles.add(digest, part.getBytes(StandardCharsets.UTF_8)));
         return HexFormat.of().formatHex(digest.digest()).substring(0, 24);
     }
 
-    /** An earlier run, or null when it can't be shown to be still right. */
-    private static ProjectBuild read(BuildTool tool, Path root, Path top, Path entry, String key, ProjectFiles files)
-            throws IOException {
+    private static Map<?, ?> manifestOf(Path entry) throws IOException {
         Path manifest = entry.resolve(MANIFEST);
-        if (!Files.isRegularFile(manifest)) {
-            return null;
+        return Files.isRegularFile(manifest) ? (Map<?, ?>) JsonReader.read(Files.readString(manifest)) : null;
+    }
+
+    /** Why an earlier run can't be shown to be still right, or null when it can. */
+    private static String reasonNotToUse(Map<?, ?> manifest, Path top, BuildKey key, ProjectFiles files)
+            throws IOException {
+        if (!key.whole().equals(manifest.get("key"))) {
+            String change = manifest.get("traces") instanceof Map<?, ?> traces ? key.whatChangedSince(traces) : null;
+            return change == null ? "something that it depends on changed" : change;
         }
-        Map<?, ?> written = (Map<?, ?>) JsonReader.read(Files.readString(manifest));
-        if (!key.equals(written.get("key"))) {
-            return null;
-        }
-        Object javaFiles = written.get("javaFiles");
+        Object javaFiles = manifest.get("javaFiles");
         if (javaFiles != null && !javaFiles.equals(files.hashOfJavaFiles())) {
-            return null;
+            return "it can generate code from the project's Java files, and one of them changed";
         }
-        Object commit = written.get("commit");
+        Object commit = manifest.get("commit");
         if (commit != null && !commit.equals(commitAndTags(top))) {
-            return null;
+            return "it can read the commit, the branch or a tag, and one of them changed";
         }
-        for (var library : ((Map<?, ?>) written.get("libraries")).entrySet()) {
+        for (var library : ((Map<?, ?>) manifest.get("libraries")).entrySet()) {
             if (!library.getValue().equals(stamp(Path.of((String) library.getKey())))) {
-                return null;
+                return Files.isDirectory(Path.of((String) library.getKey()))
+                        ? "it used the directory " + library.getKey() + ", where a change can't be seen"
+                        : "it used " + library.getKey() + ", which changed";
             }
         }
-        return new ProjectBuild(
-                tool, root, top, entry, Recording.readAll(entry.resolve("recordings")), files.javaFiles());
+        return null;
     }
 
     private static ProjectBuild run(
-            BuildTool tool, Path root, Path top, Path places, String key, ProjectFiles files, Consumer<String> progress)
+            BuildTool tool,
+            Path root,
+            Path top,
+            Path places,
+            BuildKey key,
+            ProjectFiles files,
+            Consumer<String> progress)
             throws IOException, BuildProblem {
         Path entry = places.resolve(UUID.randomUUID().toString().substring(0, 8));
         Path copy = copyIn(entry, top);
@@ -606,7 +511,7 @@ final class ProjectBuild implements AutoCloseable {
         }
     }
 
-    private void keep(String key, ProjectFiles files) throws IOException {
+    private void keep(BuildKey key, ProjectFiles files) throws IOException {
         Map<String, Object> libraries = new LinkedHashMap<>();
         boolean dependsOnJavaFiles = false;
         boolean canMove = files.namesAVersionThatCanMove();
@@ -656,7 +561,8 @@ final class ProjectBuild implements AutoCloseable {
             return;
         }
         Map<String, Object> manifest = new LinkedHashMap<>();
-        manifest.put("key", key);
+        manifest.put("key", key.whole());
+        manifest.put("traces", key.traces());
         manifest.put("javaFiles", dependsOnJavaFiles ? files.hashOfJavaFiles() : null);
         manifest.put("commit", canReadTheCommit(files, lookups) ? commitAndTags(top) : null);
         manifest.put("libraries", libraries);
