@@ -8,6 +8,7 @@ import io.github.riktigrefactor.java.Refactorings;
 import io.github.riktigrefactor.java.Refusal;
 import io.github.riktigrefactor.java.Request;
 import io.github.riktigrefactor.java.Tool;
+import io.github.riktigrefactor.java.WarningCodes;
 import io.github.riktigrefactor.java.Workspace;
 import io.github.riktigrefactor.java.mcp.McpServer;
 import io.github.riktigrefactor.java.protocol.Json;
@@ -30,34 +31,38 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** The riktig-java command line: exit code 0 on success, 1 when the refactoring is refused, 2 on a usage or input error. */
+/**
+ * The riktig-java command line: exit code 0 on success, 1 when the refactoring is refused, 2 on a usage or input error,
+ * and 3 when {@code --commit} changed the files but made no commit.
+ */
 public final class Main {
     static final int SUCCESS = 0;
     static final int REFUSED = 1;
     static final int ERROR = 2;
+    static final int NOT_COMMITTED = 3;
 
     private static final String USAGE = """
             Usage:
-              riktig-java rename --experimental --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--allow-dynamic-access] [--apply] [--json] [--commit-message]
-              riktig-java extract-iife --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java extract-method --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--json] [--commit-message]
-              riktig-java move-static-member --experimental --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--json] [--commit-message]
-              riktig-java convert-to-instance-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--json] [--commit-message]
-              riktig-java make-method-static --experimental --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--json] [--commit-message]
+              riktig-java rename --experimental --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--allow-dynamic-access] [--apply] [--commit] [--json] [--commit-message]
+              riktig-java extract-iife --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+              riktig-java extract-method --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--commit] [--json] [--commit-message]
+              riktig-java move-static-member --experimental --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--commit] [--json] [--commit-message]
+              riktig-java convert-to-instance-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --receiver PARAMETER [--apply] [--commit] [--json] [--commit-message]
+              riktig-java make-method-static --experimental --workspace DIR --file FILE --at LINE:COLUMN [--receiver-name NAME] [--apply] [--commit] [--json] [--commit-message]
 
-              riktig-java extract-constant --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--json] [--commit-message]
-              riktig-java remove-unused-import --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java return-from-each-branch --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
+              riktig-java extract-constant --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--commit] [--json] [--commit-message]
+              riktig-java remove-unused-import --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+              riktig-java return-from-each-branch --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
 
-              riktig-java extract-variable --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--json] [--commit-message]
-              riktig-java inline-variable --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java remove-dead-assignment --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java introduce-guard-clause --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java unroll-loop --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java replace-parameter-with-value --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java replace-duplicate-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --keep-at LINE:COLUMN [--keep-file FILE] [--apply] [--json] [--commit-message]
-              riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--json] [--commit-message]
-              riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME [--parameter-name NAME] [--apply] [--json] [--commit-message]
+              riktig-java extract-variable --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--also RANGE]... [--apply] [--commit] [--json] [--commit-message]
+              riktig-java inline-variable --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+              riktig-java remove-dead-assignment --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+              riktig-java introduce-guard-clause --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+              riktig-java unroll-loop --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+              riktig-java replace-parameter-with-value --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+              riktig-java replace-duplicate-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --keep-at LINE:COLUMN [--keep-file FILE] [--apply] [--commit] [--json] [--commit-message]
+              riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
+              riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME [--parameter-name NAME] [--apply] [--commit] [--json] [--commit-message]
 
               riktig-java explain-refusal CODE [--json]
               riktig-java mcp
@@ -81,6 +86,9 @@ public final class Main {
             extract-constant or extract-variable to replace; both may be repeated.
             replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
+            --commit applies the change and commits only the edited files, with the message of --commit-message. It
+            refuses when they, or other files that the workspace is built from, have uncommitted changes. When git makes
+            no commit, the change stays applied and the exit code is 3.
             explain-refusal says more about a refusal or warning code, and what to do next.
             mcp runs a Model Context Protocol server on stdin and stdout.
             report-issue prints a draft issue body to fill in and file; it sends nothing.
@@ -92,6 +100,7 @@ public final class Main {
     private static final String REPOSITORY = "RiktigRefactor/RiktigRefactor.Java";
     private static final Set<String> FLAGS_WITHOUT_VALUE = Set.of(
             "--apply",
+            "--commit",
             "--json",
             "--commit-message",
             "--experimental",
@@ -307,7 +316,14 @@ public final class Main {
             Map.entry("--allow-caller-info-changes", "allowCallerInfoChanges"));
 
     private static final Set<String> COMMON_FLAGS = Set.of(
-            "--workspace", "--file", "--selection-pattern", "--apply", "--json", "--commit-message", "--experimental");
+            "--workspace",
+            "--file",
+            "--selection-pattern",
+            "--apply",
+            "--commit",
+            "--json",
+            "--commit-message",
+            "--experimental");
 
     /** Writes the request that the flags spell, has the library carry it out, and shows the result. */
     private static int refactor(
@@ -319,8 +335,9 @@ public final class Main {
             throws IOException, UsageException, InputException {
         Request request = request(refactoring, flags, also);
         Refactorings.Result result;
+        boolean withCommitMessage = flags.containsKey("--commit-message") || flags.containsKey("--commit");
         try {
-            result = Refactorings.run(request, "--experimental", flags.containsKey("--commit-message"), err::println);
+            result = Refactorings.run(request, "--experimental", withCommitMessage, err::println);
         } catch (InputException e) {
             if (e.missing() != null) {
                 throw new UsageException("Missing " + flagFor(refactoring, e.missing()) + "\n" + USAGE);
@@ -328,12 +345,14 @@ public final class Main {
             throw e;
         }
         // Before anything is shown: a result that could not be written is not one to report.
-        if (flags.containsKey("--apply")) {
+        if (flags.containsKey("--commit")) {
+            result = result.applyAndCommit();
+        } else if (flags.containsKey("--apply")) {
             result.apply();
         }
         boolean json = flags.containsKey("--json");
         if (json) {
-            printJson(out, result.toProtocol(flags.containsKey("--commit-message")));
+            printJson(out, result.toProtocol(withCommitMessage));
         }
         if (result.outcome() instanceof Outcome.Refused refused) {
             if (!json) {
@@ -345,12 +364,13 @@ public final class Main {
         if (!json) {
             out.print(UnifiedDiff.of(result.workspace().sources(), success.edits()));
             success.warnings().forEach(w -> out.println("Warning (" + w.code() + "): " + w.message()));
-            if (flags.containsKey("--commit-message")) {
+            if (withCommitMessage) {
                 CommitMessage commit = result.commitMessage();
                 out.println(commit.subject() + "\n\n" + commit.body() + "\n\n" + commit.trailer());
             }
         }
-        return SUCCESS;
+        boolean notCommitted = success.warnings().stream().anyMatch(w -> WarningCodes.COMMIT_FAILED.equals(w.code()));
+        return notCommitted ? NOT_COMMITTED : SUCCESS;
     }
 
     private static Set<String> flagsOf(Refactoring refactoring) {

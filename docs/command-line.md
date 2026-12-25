@@ -71,9 +71,33 @@ Positions are 1-based, and columns count Unicode scalar values.
   So does one with a warning that something may break, and its body names the codes: `framework-may-use`, `dynamic-access`, `string-matches-name` and `name-in-string`.
   `visible-outside-workspace` alone leaves the prefix `. r`; the body then says that code outside the workspace may be affected.
   Its trailers are `Refactor:`, with the refactoring, the location and the request's options as JSON, to replay it, and `Refactor-Tool:`, with the tool's version.
+- `--commit` implies `--apply`, then commits with that message; see [committing](#committing).
 - `--selection-pattern REGEX` checks the location against the code you mean to change, and can replace `--at` and `--range` (see below).
 
 An option that a command does not take is a usage error.
+
+## Committing
+
+`--commit` stages and commits only the files that the refactoring edited, as the [specification](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/commit-message-generation.md#committing) says.
+Other changes stay as they were, staged or not.
+It never amends, never pushes, and never skips hooks.
+
+Before it writes anything, it refuses:
+
+- with `not-a-git-repository`, when the workspace is not in a git work tree, or git can't be run;
+- with `uncommitted-changes`, when a file that it would edit has staged or unstaged changes, is not tracked (also in a submodule of the workspace's repository), or git is told to overlook its changes (`assume-unchanged`, `skip-worktree`);
+- with `uncommitted-changes`, when another file that the check may have relied on is changed, untracked or deleted.
+  Without a build file, those are the `.java` files and the files in the workspace that can name declarations, such as `.xml` and `.properties` files.
+  With a Maven or Gradle build, it is any file of the repository, because a build may read any, except documents and images outside `src` directories, hidden files other than `.mvn`, and build output.
+  Files that git ignores don't count;
+- with `uncommitted-changes`, when a merge, cherry-pick or revert is in progress, or files have merge conflicts.
+
+It commits on a detached HEAD, and in a rebase that stopped with nothing left to commit, as git does.
+A workspace in a submodule or a linked worktree is committed there.
+
+When git does not make the commit, for example because a hook rejects it or git has no user name, the change stays applied and staged.
+The result is a success with the warning `commit-failed`, which holds git's output, and the exit code is 3.
+Hooks run as usual, so what a hook itself stages is in the commit too.
 
 ## Selection patterns
 
@@ -176,6 +200,7 @@ It skips the newer-version check when `CI`, `NO_UPDATE_NOTIFIER` or `RIKTIG_NO_U
 Its exit code is 2 when the workspace does not load, and 0 otherwise; a newer version, an unreachable registry, a missing git repository or a missing skill does not change it.
 
 The exit code of the other commands is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
+It is 3 only when `--commit` applied the change but git made no commit.
 For the MCP server, `riktig-java mcp`, see [the MCP server](mcp.md).
 Batch mode is not implemented yet.
 
