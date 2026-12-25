@@ -1,6 +1,7 @@
 package io.github.riktigrefactor.java.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.riktigrefactor.java.Refactoring;
 import java.io.ByteArrayOutputStream;
@@ -12,6 +13,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -48,6 +51,88 @@ class CommitMessageTests {
                 Refactor: rename java Order.java:2:16 {"newName":"sum"}
                 Refactor-Tool: riktig-java unknown
                 """, message("Order.java", "rename", "--at", at("Order.java", "int |total("), "--new-name", "sum"));
+    }
+
+    @Test
+    void aWarningThatSomethingMayBreakIsNamedInsteadOfBehaviorPreserving() throws IOException {
+        write("Order.java", ORDER.replace("static int total", "public static int total"));
+
+        assertEquals(
+                """
+                ! r Rename `Order.total` -> `Order.sum`
+
+                Rename.
+                Behavior may change: warned visible-outside-workspace.
+
+                Refactor: rename java Order.java:2:23 {"newName":"sum"}
+                Refactor-Tool: riktig-java unknown
+                """, message("Order.java", "rename", "--at", at("Order.java", "int |total("), "--new-name", "sum"));
+    }
+
+    @Test
+    void eachWarningCodeIsNamedOnceInAlphabeticalOrder() throws IOException {
+        write("Order.java", """
+                public class Order {
+                    public int total() {
+                        return "total".length() + "total".length();
+                    }
+                }
+                """);
+        write("Special.java", """
+                public class Special extends Order {
+                    @Override
+                    public int total() {
+                        return 1;
+                    }
+                }
+                """);
+
+        assertEquals(
+                "Behavior may change: warned string-matches-name, visible-outside-workspace.",
+                message("Order.java", "rename", "--at", at("Order.java", "int |total("), "--new-name", "sum")
+                        .lines()
+                        .toList()
+                        .get(3));
+    }
+
+    @Test
+    void aWarningAboutACommentLeavesTheRefactoringBehaviorPreserving() throws IOException {
+        write("Order.java", """
+                class Order {
+                    int total() {
+                        return 3;
+                    }
+
+                    /** See {@link #total(String)}. */
+                    int twice() {
+                        return total() * 2;
+                    }
+                }
+                """);
+
+        String message = message("Order.java", "rename", "--at", at("Order.java", "int |total("), "--new-name", "sum");
+
+        assertTrue(
+                message.startsWith(". r Rename `Order.total` -> `Order.sum`\n\nBehavior-preserving Rename."), message);
+    }
+
+    @Test
+    void theJsonResultHasTheSameMessage() throws IOException {
+        write("Order.java", ORDER.replace("static int total", "public static int total"));
+
+        String json = run(
+                        "Order.java",
+                        "rename",
+                        "--at",
+                        at("Order.java", "int |total("),
+                        "--new-name",
+                        "sum",
+                        "--commit-message",
+                        "--json")
+                .out();
+
+        assertTrue(json.contains("\"! r Rename `Order.total` -> `Order.sum`\""), json);
+        assertTrue(json.contains("Rename.\\nBehavior may change: warned visible-outside-workspace."), json);
     }
 
     @Test
@@ -102,7 +187,7 @@ class CommitMessageTests {
                 """);
 
         assertEquals(
-                ". r Rename `Order.total` -> `Order.sum`",
+                "! r Rename `Order.total` -> `Order.sum`",
                 subject(
                         "app/Program.java",
                         "rename",
@@ -400,7 +485,7 @@ class CommitMessageTests {
                 """);
 
         assertEquals(
-                ". r Move `shop.Order.tax` -> `billing.Order.tax`",
+                "! r Move `shop.Order.tax` -> `billing.Order.tax`",
                 subject(
                         "shop/Order.java",
                         "move-static-member",
@@ -659,7 +744,7 @@ class CommitMessageTests {
                 ! r Rename `Order.total` -> `Order.sum`
 
                 Rename.
-                Behavior may change: relied on allowDynamicAccess.
+                Behavior may change: relied on allowDynamicAccess; warned dynamic-access, string-matches-name.
 
                 Refactor: rename java Order.java:2:16 {"allowDynamicAccess":true,"newName":"sum"}
                 Refactor-Tool: riktig-java unknown
@@ -672,7 +757,7 @@ class CommitMessageTests {
         write("beans.xml", "<bean class=\"Order\" init-method=\"total\"/>\n");
 
         assertEquals(
-                "Behavior may change: relied on allowDynamicAccess.",
+                "Behavior may change: relied on allowDynamicAccess; warned dynamic-access.",
                 riskyMessage("Order.java", "int |total(", "sum")
                         .lines()
                         .toList()
@@ -802,7 +887,9 @@ class CommitMessageTests {
         Result result = run(file, command, withMessage.toArray(String[]::new));
         String out = result.out().replace("\r\n", "\n");
         assertEquals(0, result.exitCode(), out);
-        return out.substring(out.indexOf(". r "));
+        Matcher message = Pattern.compile("(?m)^[.!] r ").matcher(out);
+        assertTrue(message.find(), out);
+        return out.substring(message.start());
     }
 
     /** The message of a rename with {@code --allow-dynamic-access} that may change behavior. */
@@ -837,8 +924,9 @@ class CommitMessageTests {
     private void assertSubject(String subject, String refactoring, String command, String... options) {
         String file = Files.exists(workspace.resolve("Order.java")) ? "Order.java" : "Program.java";
         String[] lines = message(file, command, options).split("\n");
-        assertEquals(". r " + subject, lines[0]);
-        assertEquals("Behavior-preserving " + refactoring + ".", lines[2]);
+        assertEquals(lines[0].startsWith(". r "), lines[2].startsWith("Behavior-preserving "), lines[0]);
+        assertEquals(subject, lines[0].substring(". r ".length()));
+        assertEquals(refactoring + ".", lines[2].replaceFirst("^Behavior-preserving ", ""));
     }
 
     /** {@code "int |total"} is the LINE:COLUMN of the {@code t}. */

@@ -108,7 +108,7 @@ A success can carry warnings; tell the user about them.
 ## Commits
 
 Commit refactorings separately from behavior changes, with the whole message, trailers included, that `--commit-message` prints.
-Its prefix is `! r` when the result relied on an `allow...` option, so behavior may change; keep that prefix, and tell the user.
+Its prefix is `! r` when the result relied on an `allow...` option, or warned that something may break, so behavior may change; keep that prefix, and tell the user.
 An MCP result has it as `commit`: its `subject`, `body` and `trailer`.
 
 ## MCP

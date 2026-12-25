@@ -4,6 +4,8 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.Refactoring;
 import io.github.riktigrefactor.java.Request;
 import io.github.riktigrefactor.java.Tool;
+import io.github.riktigrefactor.java.Warning;
+import io.github.riktigrefactor.java.WarningCodes;
 import io.github.riktigrefactor.java.protocol.Json;
 import io.github.riktigrefactor.java.protocol.ProtocolResult.CommitMessage;
 import io.github.riktigrefactor.java.protocol.SourceText;
@@ -62,11 +64,24 @@ public final class CommitMessages {
         String command = target.refactoring().commandName();
         String subject = messages.subject(command);
         String body = titleCase(command) + ".";
-        return reliedOn.isEmpty()
+        List<String> warned = success.warnings().stream()
+                .map(Warning::code)
+                .filter(WarningCodes::saysThatSomethingMayBreak)
+                .distinct()
+                .sorted()
+                .toList();
+        List<String> reasons = new ArrayList<>();
+        if (!reliedOn.isEmpty()) {
+            reasons.add("relied on " + String.join(", ", reliedOn));
+        }
+        if (!warned.isEmpty()) {
+            reasons.add("warned " + String.join(", ", warned));
+        }
+        return reasons.isEmpty()
                 ? new CommitMessage(". r " + subject, "Behavior-preserving " + body, messages.trailer())
                 : new CommitMessage(
                         "! r " + subject,
-                        body + "\nBehavior may change: relied on " + String.join(", ", reliedOn) + ".",
+                        body + "\nBehavior may change: " + String.join("; ", reasons) + ".",
                         messages.trailer());
     }
 

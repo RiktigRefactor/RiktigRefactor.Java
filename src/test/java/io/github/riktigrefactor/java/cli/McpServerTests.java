@@ -156,6 +156,25 @@ class McpServerTests {
     }
 
     @Test
+    void theCommitNamesAWarningThatSomethingMayBreak() throws IOException {
+        Files.writeString(
+                workspace.resolve("Program.java"),
+                "public class Program {\n    public static int twice(int count) {\n        return count * 2;\n    }\n}\n");
+
+        JsonNode commit = call("rename", """
+                {"workspace": %s, "location": {"file": "Program.java", "selectionPattern": "int (twice)"}, \
+                "options": {"newName": "doubled", "experimental": true}}""".formatted(json.writeValueAsString(workspace.toString())))
+                .at("/structuredContent/commit");
+
+        assertEquals(
+                "! r Rename `Program.twice` -> `Program.doubled`",
+                commit.path("subject").asString());
+        assertEquals(
+                "Rename.\nBehavior may change: warned visible-outside-workspace.",
+                commit.path("body").asString());
+    }
+
+    @Test
     void otherRequestsAreAnsweredWhileABuildRuns() throws IOException {
         assumeTrue(File.separatorChar == '/', "The fake build is a shell script");
         Files.writeString(workspace.resolve("pom.xml"), "<project/>");
