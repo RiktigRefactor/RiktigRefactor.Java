@@ -17,7 +17,6 @@
   - Replace Duplicate Method: methods of different classes, with other signatures or modifiers, or that can be overridden.
   - Replace Parameter with Value: constants as arguments, and parameters of constructors, lambdas and interface methods.
   - Everywhere: Unicode escapes outside literals and comments.
-- Batch mode.
 - [docs/hazards.md](docs/hazards.md) answers the hazards for Extract Method only; write the answers of the other refactorings down.
 - Make the tool standalone (see [principles](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone)): bundle a `jlink` runtime that includes `jdk.compiler`.
 - Options of the specification that are not supported yet: `allowFewerEvaluations` for Extract Variable.
