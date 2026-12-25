@@ -102,6 +102,8 @@ Do not make the same change by hand to get around a refusal without telling the 
 A success can carry warnings; tell the user about them.
 `visible-outside-workspace` means that code outside the workspace could be using what was renamed, removed, moved or given another signature, and was not updated.
 `comment-lost` means that a comment was dropped.
+`link-not-updated` means that a reference in a documentation comment, such as `{@link #name()}`, no longer finds its declaration; correct it.
+`framework-may-use` means that the declaration has an annotation of a library, so a framework may no longer find or run it: a test method that becomes static, for example, no longer runs in JUnit.
 
 ## Commits
 
