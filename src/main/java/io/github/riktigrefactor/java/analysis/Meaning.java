@@ -109,7 +109,7 @@ public final class Meaning {
         if (member.matches()) {
             String owner = words(member.group("owner"), sources);
             return "the " + kind(member.group("kind")) + " '" + member.group("name") + "'"
-                    + (owner.equals("nothing") ? "" : " of " + owner);
+                    + ("nothing".equals(owner) ? "" : " of " + owner);
         }
         return "another declaration";
     }
