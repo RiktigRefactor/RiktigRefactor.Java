@@ -10,6 +10,7 @@ import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Meaning;
 import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.analysis.TypeNames;
 import io.github.riktigrefactor.java.analysis.Verification;
 import io.github.riktigrefactor.java.extraction.Selection;
 import java.util.ArrayList;
@@ -21,12 +22,8 @@ import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.TypeParameterElement;
 import javax.lang.model.element.VariableElement;
-import javax.lang.model.type.ArrayType;
-import javax.lang.model.type.DeclaredType;
-import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.type.TypeVariable;
-import javax.lang.model.type.WildcardType;
 
 /**
  * What the re-binding check cannot see in the result of Extract Method, because the trees are new: the call reaches the
@@ -123,15 +120,17 @@ final class ResultCheck {
             return "The new method does not have one parameter for each input.";
         }
         for (int i = 0; i < inputs.size(); i++) {
-            String before = identity(original, inputs.get(i).asType());
-            String after = identity(result, method.getParameters().get(i).asType());
+            String before = TypeNames.identity(original, inputs.get(i).asType());
+            String after =
+                    TypeNames.identity(result, method.getParameters().get(i).asType());
             if (!before.equals(after)) {
                 return "The parameter '" + inputs.get(i).getSimpleName() + "' has the type " + shown(after)
                         + " instead of " + shown(before) + ".";
             }
         }
         if (intended.returnType() != null
-                && !identity(original, intended.returnType()).equals(identity(result, method.getReturnType()))) {
+                && !TypeNames.identity(original, intended.returnType())
+                        .equals(TypeNames.identity(result, method.getReturnType()))) {
             return "The new method returns " + method.getReturnType() + " instead of " + intended.returnType() + ".";
         }
         String problem = problemWithOtherTypes(method, intended);
@@ -140,9 +139,9 @@ final class ResultCheck {
         }
         if (selection.isExpression()) {
             TypeMirror typeBefore = original.trees.getTypeMirror(selection.expression());
-            String before = identity(original, typeBefore);
-            String after = identity(result, result.trees.getTypeMirror(call));
-            String declared = identity(result, method.getReturnType());
+            String before = TypeNames.identity(original, typeBefore);
+            String after = TypeNames.identity(result, result.trees.getTypeMirror(call));
+            String declared = TypeNames.identity(result, method.getReturnType());
             if (!before.equals(after) || !before.equals(declared)) {
                 return "The call has the type " + shown(after) + " instead of " + shown(before) + ".";
             }
@@ -197,7 +196,7 @@ final class ResultCheck {
     }
 
     private static List<String> identities(Compilation compilation, List<? extends TypeMirror> types) {
-        return types.stream().map(t -> identity(compilation, t)).toList();
+        return types.stream().map(t -> TypeNames.identity(compilation, t)).toList();
     }
 
     /**
@@ -230,16 +229,16 @@ final class ResultCheck {
             return "The moved call would reach " + Meaning.words(keyAfter, original.sources) + " instead of "
                     + Meaning.words(keyBefore, original.sources) + ".";
         }
-        String typeBefore = identity(original, original.trees.getTypeMirror(selection.expression()));
+        String typeBefore = TypeNames.identity(original, original.trees.getTypeMirror(selection.expression()));
         TypeMirror movedType = result.trees.getTypeMirror(moved[0]);
         if (movedType.toString().contains("capture#")) {
             // Where the call stood, its type was inferred to fit; after `return`, it can be a captured wildcard, which
             // differs from that only for the compiler when both have one erasure.
-            typeBefore =
-                    identity(original, original.types.erasure(original.trees.getTypeMirror(selection.expression())));
+            typeBefore = TypeNames.identity(
+                    original, original.types.erasure(original.trees.getTypeMirror(selection.expression())));
             movedType = result.types.erasure(movedType);
         }
-        String typeAfter = identity(result, movedType);
+        String typeAfter = TypeNames.identity(result, movedType);
         if (!typeBefore.equals(typeAfter)) {
             return "The moved call has the type " + shown(typeAfter) + " instead of " + shown(typeBefore) + ".";
         }
@@ -256,34 +255,8 @@ final class ResultCheck {
         return count;
     }
 
-    /** The type as written, with the binary name of every class it mentions, so that two classes of one name differ. */
-    private static String identity(Compilation compilation, TypeMirror type) {
-        StringBuilder identity = new StringBuilder(String.valueOf(type));
-        appendClasses(compilation, type, identity);
-        return identity.toString();
-    }
-
-    /** The type of an {@link #identity}, without the names of its classes. */
+    /** The type of an {@link TypeNames#identity}, without the names of its classes. */
     private static String shown(String identity) {
         return identity.split(" \\| ", 2)[0];
-    }
-
-    private static void appendClasses(Compilation compilation, TypeMirror type, StringBuilder identity) {
-        switch (type) {
-            case null -> {}
-            case ArrayType array -> appendClasses(compilation, array.getComponentType(), identity);
-            case DeclaredType declared -> {
-                identity.append(" | ").append(compilation.elements.getBinaryName((TypeElement) declared.asElement()));
-                declared.getTypeArguments().forEach(a -> appendClasses(compilation, a, identity));
-                if (declared.getEnclosingType().getKind() != TypeKind.NONE) {
-                    appendClasses(compilation, declared.getEnclosingType(), identity);
-                }
-            }
-            case WildcardType wildcard -> {
-                appendClasses(compilation, wildcard.getExtendsBound(), identity);
-                appendClasses(compilation, wildcard.getSuperBound(), identity);
-            }
-            default -> {}
-        }
     }
 }

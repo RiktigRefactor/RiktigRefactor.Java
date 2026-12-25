@@ -15,7 +15,6 @@ public class Program {
 
     static class Pricing {
         static final int RATE = 2;
-
     }
 
     public static void main(String[] args) {

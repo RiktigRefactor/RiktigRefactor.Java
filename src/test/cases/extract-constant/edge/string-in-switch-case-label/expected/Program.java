@@ -1,5 +1,5 @@
 public class Program {
-    static final java.lang.String HELLO = "hello";
+    static final String HELLO = "hello";
 
     public static void main(String[] args) {
         String s = "hello";

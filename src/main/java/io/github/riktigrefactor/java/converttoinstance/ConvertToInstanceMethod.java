@@ -32,6 +32,7 @@ import io.github.riktigrefactor.java.analysis.StaticInitialization;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.analysis.TypeNames;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -54,6 +55,7 @@ import javax.lang.model.type.TypeMirror;
 public final class ConvertToInstanceMethod {
     private final Compilation compilation;
     private final Support support;
+    private final TypeNames typeNames;
     private final List<TextEdit> edits = new ArrayList<>();
     private ExecutableElement method;
     private VariableElement receiver;
@@ -71,7 +73,8 @@ public final class ConvertToInstanceMethod {
      */
     private final Set<Range> treesReplaced = new HashSet<>();
 
-    private ConvertToInstanceMethod(Compilation compilation) {
+    private ConvertToInstanceMethod(Compilation compilation, TypeNames typeNames) {
+        this.typeNames = typeNames;
         this.compilation = compilation;
         this.support = new Support(compilation);
     }
@@ -91,7 +94,15 @@ public final class ConvertToInstanceMethod {
         if (prepared.refusal() != null) {
             return prepared.refusal();
         }
-        return new ConvertToInstanceMethod(prepared.compilation()).move(file, cursor, receiverName, naive);
+        Compilation compilation = prepared.compilation();
+        if (naive) {
+            return new ConvertToInstanceMethod(compilation, TypeNames.qualified(compilation))
+                    .move(file, cursor, receiverName, naive);
+        }
+        return TypeNames.shortestThat(
+                compilation,
+                Outcome.Success.class::isInstance,
+                names -> new ConvertToInstanceMethod(compilation, names).move(file, cursor, receiverName, naive));
     }
 
     private void refuse(String code, String message, String file, long start, long end, String suggestion) {
@@ -168,7 +179,7 @@ public final class ConvertToInstanceMethod {
                 return checked;
             }
         }
-        mover = new MemberMove(compilation, method, target);
+        mover = new MemberMove(compilation, method, target, typeNames);
         staysInItsClass = method.getEnclosingElement().equals(target);
         if (!staysInItsClass) {
             mover.qualifySourceScope(path);
@@ -185,6 +196,7 @@ public final class ConvertToInstanceMethod {
         } else {
             mover.moveDeclaration(edits);
         }
+        edits.addAll(typeNames.imports());
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
@@ -435,7 +447,7 @@ public final class ConvertToInstanceMethod {
                                             file,
                                             (int) compilation.start(unit, qualifier),
                                             (int) compilation.end(unit, qualifier),
-                                            support.typeReference(target, file)));
+                                            typeNames.of(target, file)));
                         }
                     }
                     return super.visitMemberReference(tree, unused);

@@ -2,6 +2,7 @@
 
 Move Static Member moves a static method or field to another class or record in the workspace, named by its qualified name (`--target shop.Pricing`, or `Program.Pricing` for a nested class), and rewrites every reference to name the target.
 Names in the moved declaration that resolved through the source's scope are qualified with the source (`Pricing.RATE`), nested types are qualified, and the target's file gains imports the declaration needs.
+Every file that names the target or the source gets an import for it too, or its full name where an import would take the name of another class.
 The member's documentation comment moves along, and so do other comments directly above it or at the end of its last line; its lines are indented for their new place.
 A reference in the documentation that no longer resolves there gets the warning `link-not-updated`.
 Single-static-import declarations are updated; other unqualified uses are qualified with the target.

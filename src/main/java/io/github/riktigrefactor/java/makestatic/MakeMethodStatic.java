@@ -27,6 +27,7 @@ import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.analysis.TypeNames;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +48,7 @@ import javax.lang.model.element.TypeElement;
 public final class MakeMethodStatic {
     private final Compilation compilation;
     private final Support support;
+    private final TypeNames typeNames;
     private final List<TextEdit> edits = new ArrayList<>();
     private ExecutableElement method;
     private TypeElement owner;
@@ -56,7 +58,8 @@ public final class MakeMethodStatic {
     private CompilationUnitTree declarationUnit;
     private Outcome refusal;
 
-    private MakeMethodStatic(Compilation compilation) {
+    private MakeMethodStatic(Compilation compilation, TypeNames typeNames) {
+        this.typeNames = typeNames;
         this.compilation = compilation;
         this.support = new Support(compilation);
     }
@@ -76,7 +79,15 @@ public final class MakeMethodStatic {
         if (prepared.refusal() != null) {
             return prepared.refusal();
         }
-        return new MakeMethodStatic(prepared.compilation()).make(file, cursor, receiverName, naive);
+        Compilation compilation = prepared.compilation();
+        if (naive) {
+            return new MakeMethodStatic(compilation, TypeNames.qualified(compilation))
+                    .make(file, cursor, receiverName, naive);
+        }
+        return TypeNames.shortestThat(
+                compilation,
+                Outcome.Success.class::isInstance,
+                names -> new MakeMethodStatic(compilation, names).make(file, cursor, receiverName, naive));
     }
 
     private void refuse(String code, String message, String atFile, long start, long end, String suggestion) {
@@ -123,7 +134,7 @@ public final class MakeMethodStatic {
                 return checked;
             }
         }
-        String ownerReference = support.typeReference(owner, file);
+        String ownerReference = typeNames.of(owner, file);
         if (ownerReference == null) {
             return Outcome.refuse(
                     RefusalCodes.NOT_RENAMEABLE,
@@ -138,6 +149,7 @@ public final class MakeMethodStatic {
         if (refusal != null && !naive) {
             return refusal;
         }
+        edits.addAll(typeNames.imports());
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
@@ -448,7 +460,7 @@ public final class MakeMethodStatic {
 
                 private void rewriteCall(
                         String callFile, CompilationUnitTree callUnit, TreePath path, MethodInvocationTree call) {
-                    String typeName = support.typeReference(owner, callFile);
+                    String typeName = typeNames.of(owner, callFile);
                     Token open =
                             support.tokenAtOrAfter(callFile, compilation.end(callUnit, call.getMethodSelect()), "(");
                     String separator = call.getArguments().isEmpty() ? "" : ", ";
@@ -525,7 +537,7 @@ public final class MakeMethodStatic {
                     if (innermost) {
                         return "this";
                     }
-                    String reference = support.typeReference(type, callFile);
+                    String reference = typeNames.of(type, callFile);
                     if (reference == null) {
                         refuse(
                                 RefusalCodes.OUTER_INSTANCE_ACCESS,

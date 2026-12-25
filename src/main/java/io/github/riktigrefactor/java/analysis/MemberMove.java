@@ -3,13 +3,10 @@ package io.github.riktigrefactor.java.analysis;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
-import com.sun.source.tree.ImportTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.NestingKind;
@@ -21,7 +18,6 @@ import javax.lang.model.element.TypeElement;
  */
 public final class MemberMove {
     private final Compilation compilation;
-    private final Support support;
     private final Element member;
     private final TypeElement source;
     private final TypeElement target;
@@ -34,11 +30,11 @@ public final class MemberMove {
     /** Edits inside the moved declaration, in the coordinates of the original text. */
     public final List<TextEdit> innerEdits = new ArrayList<>();
 
-    private final Set<String> importsToAdd = new LinkedHashSet<>();
+    private final TypeNames typeNames;
 
-    public MemberMove(Compilation compilation, Element member, TypeElement target) {
+    public MemberMove(Compilation compilation, Element member, TypeElement target, TypeNames typeNames) {
         this.compilation = compilation;
-        this.support = new Support(compilation);
+        this.typeNames = typeNames;
         this.member = member;
         this.source = (TypeElement) member.getEnclosingElement();
         this.target = target;
@@ -65,7 +61,6 @@ public final class MemberMove {
 
     /** Names in the moved declaration that resolved through the source's scope are qualified with the source. */
     public void qualifySourceScope(TreePath path) {
-        String sourceReference = support.typeReference(source, targetFile);
         new TreePathScanner<Void, Void>() {
             @Override
             public Void visitIdentifier(IdentifierTree tree, Void unused) {
@@ -75,16 +70,17 @@ public final class MemberMove {
                     return null;
                 }
                 if (element instanceof TypeElement type) {
-                    if (type.getNestingKind() == NestingKind.TOP_LEVEL) {
-                        if (!sourceFile.equals(targetFile)
-                                && !"java.lang".equals(Support.packageOf(type))
-                                && !Support.packageOf(type).equals(Support.packageOf(target))) {
-                            importsToAdd.add(type.getQualifiedName().toString());
+                    boolean isSeenAsBefore = type.getNestingKind() == NestingKind.TOP_LEVEL
+                            && (sourceFile.equals(targetFile)
+                                    || Support.packageOf(type).equals(Support.packageOf(target)));
+                    if (!isSeenAsBefore
+                            && (type.getNestingKind() == NestingKind.TOP_LEVEL
+                                    || type.getNestingKind() == NestingKind.MEMBER)) {
+                        String reference = typeNames.of(type, targetFile);
+                        if (!reference.contentEquals(tree.getName())) {
+                            innerEdits.add(new TextEdit(
+                                    sourceFile, start, start + tree.getName().length(), reference));
                         }
-                    } else if (type.getNestingKind() == NestingKind.MEMBER) {
-                        String reference = support.typeReference(type, targetFile);
-                        innerEdits.add(new TextEdit(
-                                sourceFile, start, start + tree.getName().length(), reference));
                     }
                     return null;
                 }
@@ -95,7 +91,7 @@ public final class MemberMove {
                         && compilation.types.isSubtype(
                                 compilation.types.erasure(source.asType()), compilation.types.erasure(owner.asType()));
                 if (isStaticMemberOfSourceScope) {
-                    innerEdits.add(TextEdit.insert(sourceFile, start, sourceReference + "."));
+                    innerEdits.add(TextEdit.insert(sourceFile, start, typeNames.of(source, targetFile) + "."));
                 }
                 return null;
             }
@@ -183,6 +179,11 @@ public final class MemberMove {
                 boolean nextEmptyLineGoesToo = previousLine.isEmpty() || previousLine.endsWith("{");
                 if (nextEmptyLineGoesToo && afterBlank < text.length() && text.charAt(afterBlank) == '\n') {
                     deleteEnd = afterBlank + 1;
+                } else if (previousLine.isEmpty()
+                        && deleteStart > 0
+                        && afterBlank < text.length()
+                        && text.charAt(afterBlank) == '}') {
+                    deleteStart = text.lastIndexOf('\n', deleteStart - 2) + 1;
                 }
             } else {
                 deleteStart = movedStart;
@@ -226,9 +227,6 @@ public final class MemberMove {
                 prefix,
                 suffix,
                 innerEdits));
-        if (!importsToAdd.isEmpty()) {
-            addImports(targetUnit, edits);
-        }
     }
 
     /** Gives the lines after the first the indentation of the target, but for those inside a text block. */
@@ -259,32 +257,5 @@ public final class MemberMove {
             end++;
         }
         return text.substring(lineStart, end);
-    }
-
-    private void addImports(CompilationUnitTree targetUnit, List<TextEdit> edits) {
-        Set<String> existing = new LinkedHashSet<>();
-        for (ImportTree importTree : targetUnit.getImports()) {
-            existing.add(importTree.getQualifiedIdentifier().toString());
-        }
-        StringBuilder text = new StringBuilder();
-        for (String name : importsToAdd) {
-            if (!existing.contains(name)) {
-                text.append("import ").append(name).append(";\n");
-            }
-        }
-        if (text.isEmpty()) {
-            return;
-        }
-        int at;
-        if (!targetUnit.getImports().isEmpty()) {
-            at = (int) compilation.end(targetUnit, targetUnit.getImports().getLast()) + 1;
-        } else if (targetUnit.getPackage() != null) {
-            at = (int) compilation.end(targetUnit, targetUnit.getPackage()) + 1;
-            text.insert(0, "\n");
-        } else {
-            at = 0;
-            text.append("\n");
-        }
-        edits.add(TextEdit.insert(targetFile, at, text.toString()));
     }
 }

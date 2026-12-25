@@ -28,6 +28,7 @@ import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.StaticInitialization;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.analysis.TypeNames;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +45,7 @@ import javax.lang.model.element.VariableElement;
 public final class MoveStaticMember {
     private final Compilation compilation;
     private final Support support;
+    private final TypeNames typeNames;
     private final List<TextEdit> edits = new ArrayList<>();
     private MemberMove mover;
     private Element member;
@@ -57,7 +59,8 @@ public final class MoveStaticMember {
     private int declarationEnd;
     private Outcome refusal;
 
-    private MoveStaticMember(Compilation compilation) {
+    private MoveStaticMember(Compilation compilation, TypeNames typeNames) {
+        this.typeNames = typeNames;
         this.compilation = compilation;
         this.support = new Support(compilation);
     }
@@ -76,7 +79,15 @@ public final class MoveStaticMember {
         if (prepared.refusal() != null) {
             return prepared.refusal();
         }
-        return new MoveStaticMember(prepared.compilation()).move(file, cursor, target, naive);
+        Compilation compilation = prepared.compilation();
+        if (naive) {
+            return new MoveStaticMember(compilation, TypeNames.qualified(compilation))
+                    .move(file, cursor, target, naive);
+        }
+        return TypeNames.shortestThat(
+                compilation,
+                Outcome.Success.class::isInstance,
+                names -> new MoveStaticMember(compilation, names).move(file, cursor, target, naive));
     }
 
     private void refuse(String code, String message, String file, long start, long end, String suggestion) {
@@ -147,13 +158,14 @@ public final class MoveStaticMember {
                 return checked;
             }
         }
-        mover = new MemberMove(compilation, member, target);
+        mover = new MemberMove(compilation, member, target, typeNames);
         mover.qualifySourceScope(path);
         rewriteReferences();
         if (refusal != null && !naive) {
             return refusal;
         }
         mover.moveDeclaration(edits);
+        edits.addAll(typeNames.imports());
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
@@ -276,7 +288,6 @@ public final class MoveStaticMember {
         for (var entry : compilation.unitsByFile.entrySet()) {
             String file = entry.getKey();
             CompilationUnitTree unit = entry.getValue();
-            String targetReference = support.typeReference(target, file);
             for (ImportTree importTree : unit.getImports()) {
                 rewriteStaticImport(file, unit, importTree);
             }
@@ -291,7 +302,7 @@ public final class MoveStaticMember {
                     if (member.equals(compilation.trees.getElement(getCurrentPath()))
                             && !(isThroughSingleStaticImport(getCurrentPath()) && hasSingleStaticImport(unit))) {
                         int start = (int) compilation.start(unit, tree);
-                        add(file, TextEdit.insert(file, start, targetReference + "."));
+                        add(file, TextEdit.insert(file, start, typeNames.of(target, file) + "."));
                     }
                     return null;
                 }
@@ -299,8 +310,7 @@ public final class MoveStaticMember {
                 @Override
                 public Void visitMemberSelect(MemberSelectTree tree, Void unused) {
                     if (member.equals(compilation.trees.getElement(getCurrentPath()))) {
-                        rewriteQualifier(
-                                file, unit, new TreePath(getCurrentPath(), tree.getExpression()), targetReference);
+                        rewriteQualifier(file, unit, new TreePath(getCurrentPath(), tree.getExpression()));
                         return null;
                     }
                     return super.visitMemberSelect(tree, unused);
@@ -309,11 +319,7 @@ public final class MoveStaticMember {
                 @Override
                 public Void visitMemberReference(MemberReferenceTree tree, Void unused) {
                     if (member.equals(compilation.trees.getElement(getCurrentPath()))) {
-                        rewriteQualifier(
-                                file,
-                                unit,
-                                new TreePath(getCurrentPath(), tree.getQualifierExpression()),
-                                targetReference);
+                        rewriteQualifier(file, unit, new TreePath(getCurrentPath(), tree.getQualifierExpression()));
                         return null;
                     }
                     return super.visitMemberReference(tree, unused);
@@ -360,7 +366,7 @@ public final class MoveStaticMember {
         return false;
     }
 
-    private void rewriteQualifier(String file, CompilationUnitTree unit, TreePath qualifier, String targetReference) {
+    private void rewriteQualifier(String file, CompilationUnitTree unit, TreePath qualifier) {
         Element element = compilation.trees.getElement(qualifier);
         int start = (int) compilation.start(unit, qualifier.getLeaf());
         int end = (int) compilation.end(unit, qualifier.getLeaf());
@@ -374,7 +380,7 @@ public final class MoveStaticMember {
                     "Store the expression in a local first.");
             return;
         }
-        add(file, new TextEdit(file, start, end, targetReference));
+        add(file, new TextEdit(file, start, end, typeNames.of(target, file)));
     }
 
     private void rewriteStaticImport(String file, CompilationUnitTree unit, ImportTree importTree) {

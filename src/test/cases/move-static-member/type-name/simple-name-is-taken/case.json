@@ -1,0 +1,9 @@
+{
+  "options": {
+    "target": "helper.internal.Counts"
+  },
+  "spec": [
+    "Java §7.5.1 Single-Type-Import Declarations",
+    "Java §6.4.1 Shadowing"
+  ]
+}

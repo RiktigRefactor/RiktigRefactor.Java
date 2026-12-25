@@ -11,7 +11,8 @@ int subtotal = price * qty;
 return subtotal + shipping;
 ```
 
-The variable's type is the expression's type, written out in full (for example `java.lang.String`).
+The variable's type is the expression's type, written with simple names, such as `Set<String>`.
+A type that is not imported gets an import, unless another class has that name in the file; then the full name is written, such as `java.util.Set<String>`.
 The new statement evaluates the expression before everything else in its statement, so the tool accepts the selection only when that cannot be observed: nothing is evaluated before it in its statement, or everything evaluated before it has no effect and is not assigned in the statement, or the selection is a plain local, parameter or literal that nothing in the statement assigns.
 
 It refuses, for example, when:

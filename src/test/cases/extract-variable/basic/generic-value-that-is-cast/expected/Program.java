@@ -2,7 +2,7 @@ import java.util.List;
 
 public class Program {
     static int length(List<String> list) {
-        java.lang.String head = list.get(0);
+        String head = list.get(0);
         return head.length();
     }
 

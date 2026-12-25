@@ -11,6 +11,7 @@ import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.TypeCastTree;
 import com.sun.source.tree.UnaryTree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
@@ -25,6 +26,7 @@ import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.SerialVersion;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.analysis.TypeNames;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -33,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 
@@ -68,8 +71,26 @@ public final class ExtractConstant {
             return prepared.refusal();
         }
         Compilation compilation = prepared.compilation();
+        if (naive) {
+            return extract(compilation, file, start, end, name, additional, true, TypeNames.qualified(compilation));
+        }
+        return TypeNames.shortestThat(
+                compilation,
+                Outcome.Success.class::isInstance,
+                names -> extract(compilation, file, start, end, name, additional, false, names));
+    }
+
+    private static Outcome extract(
+            Compilation compilation,
+            String file,
+            int start,
+            int end,
+            String name,
+            List<Place> additional,
+            boolean naive,
+            TypeNames typeNames) {
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
-        String text = sources.get(file);
+        String text = compilation.sources.get(file);
         TreePath literal = literalAt(compilation, file, start, end);
         if (literal == null) {
             return refuse(
@@ -161,7 +182,7 @@ public final class ExtractConstant {
                     end);
         }
         TypeMirror type = compilation.trees.getTypeMirror(literal);
-        String typeName = type.getKind().isPrimitive() ? type.toString() : "java.lang.String";
+        String typeName = typeNames.of(type, file, classPath);
         // A private static field is not part of a computed serialVersionUID; any other field is.
         String access = !naive
                         && compilation.trees.getElement(classPath) instanceof TypeElement classElement
@@ -185,7 +206,33 @@ public final class ExtractConstant {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
+        if (!hasTheType(verification.edited, name, type, compilation)) {
+            return refuse(
+                    RefusalCodes.BINDING_WOULD_CHANGE,
+                    "The constant would not have the type of the literal, " + type + ".",
+                    file,
+                    start,
+                    end);
+        }
         return Results.success(compilation, edits);
+    }
+
+    /** Nothing else in the workspace has the name of the constant. */
+    private static boolean hasTheType(Compilation edited, String name, TypeMirror type, Compilation original) {
+        boolean[] isRight = new boolean[1];
+        for (CompilationUnitTree unit : edited.unitsByFile.values()) {
+            new TreePathScanner<Void, Void>() {
+                @Override
+                public Void visitVariable(VariableTree variable, Void unused) {
+                    if (variable.getName().contentEquals(name)
+                            && edited.trees.getElement(getCurrentPath()) instanceof VariableElement constant) {
+                        isRight[0] = TypeNames.isDeclaredAs(type, original, constant, edited);
+                    }
+                    return super.visitVariable(variable, unused);
+                }
+            }.scan(new TreePath(unit), null);
+        }
+        return isRight[0];
     }
 
     private static boolean holdsAll(TreePath classPath, List<TreePath> literals) {

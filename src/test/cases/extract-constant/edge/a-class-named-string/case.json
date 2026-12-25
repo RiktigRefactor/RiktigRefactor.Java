@@ -1,0 +1,8 @@
+{
+  "options": {
+    "newName": "GREETING"
+  },
+  "spec": [
+    "Java §6.4.1 Shadowing"
+  ]
+}

@@ -20,12 +20,15 @@ import com.sun.source.tree.SwitchExpressionTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.TypeCastTree;
 import com.sun.source.tree.UnaryTree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
+import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.Place;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.ClassFiles;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.EditMap;
 import io.github.riktigrefactor.java.analysis.EvaluationOrder;
 import io.github.riktigrefactor.java.analysis.Expressions;
 import io.github.riktigrefactor.java.analysis.Names;
@@ -33,6 +36,7 @@ import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.analysis.TypeNames;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -46,6 +50,7 @@ import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
 
 /**
  * Assigns a selected expression to a new local variable declared just before its statement, and uses the variable in
@@ -78,13 +83,31 @@ public final class ExtractVariable {
             return prepared.refusal();
         }
         Compilation compilation = prepared.compilation();
+        if (naive) {
+            return extract(compilation, file, start, end, name, additional, true, TypeNames.qualified(compilation));
+        }
+        return TypeNames.shortestThat(
+                compilation,
+                Outcome.Success.class::isInstance,
+                names -> extract(compilation, file, start, end, name, additional, false, names));
+    }
+
+    private static Outcome extract(
+            Compilation compilation,
+            String file,
+            int start,
+            int end,
+            String name,
+            List<Place> additional,
+            boolean naive,
+            TypeNames typeNames) {
         TreePath expression = Expressions.find(compilation, file, start, end);
         if (expression == null) {
             return refuse(
                     RefusalCodes.INVALID_SELECTION, "The selection is not exactly one expression.", file, start, end);
         }
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
-        String text = sources.get(file);
+        String text = compilation.sources.get(file);
         int selectionStart = (int) compilation.start(unit, expression.getLeaf());
         int selectionEnd = (int) compilation.end(unit, expression.getLeaf());
         TreePath statement;
@@ -147,6 +170,7 @@ public final class ExtractVariable {
                         selectionStart,
                         selectionEnd);
             }
+            typeText = typeNames.of(compilation.trees.getTypeMirror(expression), file, statement);
         }
         int statementStart = (int) compilation.start(unit, statement.getLeaf());
         String indentation = Names.indentationBefore(text, statementStart);
@@ -166,7 +190,7 @@ public final class ExtractVariable {
         final int selectionStartFinal = selectionStart;
         final int selectionEndFinal = selectionEnd;
         TextEdit declaration = TextEdit.copy(
-                sources,
+                compilation.sources,
                 file,
                 statementStart,
                 statementStart,
@@ -199,6 +223,7 @@ public final class ExtractVariable {
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
+        edits.addAll(typeNames.imports());
         Verification verification = Verification.verify(
                 compilation,
                 edits,
@@ -220,6 +245,16 @@ public final class ExtractVariable {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
+        if (!hasTheType(
+                verification, file, name, selectionStart, compilation.trees.getTypeMirror(expression), compilation)) {
+            return refuse(
+                    RefusalCodes.BINDING_WOULD_CHANGE,
+                    "The variable would not have the type of the expression, "
+                            + compilation.trees.getTypeMirror(expression) + ".",
+                    file,
+                    selectionStart,
+                    selectionEnd);
+        }
         if (mayBeOfAnotherType(compilation, expression)
                 && !ClassFiles.of(compilation)
                         .casts()
@@ -233,6 +268,37 @@ public final class ExtractVariable {
                     selectionEnd);
         }
         return Results.success(compilation, edits);
+    }
+
+    /** The new variable is the one whose initializer is the copy of the selection. */
+    private static boolean hasTheType(
+            Verification verification,
+            String file,
+            String name,
+            int selectionStart,
+            TypeMirror type,
+            Compilation original) {
+        Compilation edited = verification.edited;
+        CompilationUnitTree unit = edited.unitsByFile.get(file);
+        EditMap map = EditMap.of(file, verification.editsByFile);
+        boolean[] isRight = new boolean[1];
+        new TreePathScanner<Void, Void>() {
+            @Override
+            public Void visitVariable(VariableTree variable, Void unused) {
+                if (variable.getName().contentEquals(name) && variable.getInitializer() != null) {
+                    EditMap.Span origin = map.map(
+                            edited.start(unit, variable.getInitializer()), edited.end(unit, variable.getInitializer()));
+                    if (origin != null
+                            && origin.viaCopy()
+                            && origin.start() == selectionStart
+                            && edited.trees.getElement(getCurrentPath()) instanceof VariableElement declared) {
+                        isRight[0] = TypeNames.isDeclaredAs(type, original, declared, edited);
+                    }
+                }
+                return super.visitVariable(variable, unused);
+            }
+        }.scan(new TreePath(unit), null);
+        return isRight[0];
     }
 
     /**
