@@ -192,6 +192,14 @@ public record Workspace(Path root, Map<String, String> sources, List<String> oth
         return false;
     }
 
+    /** Whether a directory is hidden, for build output, or for packages of Node.js. */
+    static boolean isNotOfTheProgram(Path directory) {
+        String name = directory.getFileName().toString();
+        return isHidden(directory)
+                || PACKAGES_OF_NODE.equals(name)
+                || BUILD_OUTPUT_DIRECTORIES.contains(name) && holdsABuildFile(directory.getParent());
+    }
+
     private static boolean holdsABuildFile(Path directory) {
         return BUILD_FILES.stream().anyMatch(name -> Files.exists(directory.resolve(name)));
     }
@@ -214,7 +222,7 @@ public record Workspace(Path root, Map<String, String> sources, List<String> oth
         return true;
     }
 
-    private static List<String> packageOf(String text) {
+    static List<String> packageOf(String text) {
         List<String> names = new ArrayList<>();
         boolean isInDeclaration = false;
         for (Token token : Lexer.tokenize(text)) {

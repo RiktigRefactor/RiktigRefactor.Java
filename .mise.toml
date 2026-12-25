@@ -11,7 +11,6 @@ run = "bash ./mvnw --batch-mode --no-transfer-progress verify"
 [tasks.tidy-code]
 description = "Format the code"
 run = [
-  "bash ./mvnw --batch-mode --no-transfer-progress rewrite:run",
   "bash ./mvnw --batch-mode --no-transfer-progress spotless:apply",
   "npm ci --no-audit --no-fund",
   "npx --no-install markdownlint-cli2 --fix",

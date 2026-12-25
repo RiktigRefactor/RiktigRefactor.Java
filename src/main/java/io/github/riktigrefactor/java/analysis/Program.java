@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
 import javax.tools.JavaFileObject;
@@ -31,6 +32,7 @@ public final class Program extends AbstractMap<String, String> {
     private final CompilerSettings settings;
     private Compilation compilation;
     private Program edited;
+    private Predicate<String> isPackageAlsoOutside = packageName -> false;
 
     private Program(Map<String, String> sources, CompilerSettings settings) {
         this.sources = Collections.unmodifiableMap(new LinkedHashMap<>(sources));
@@ -41,6 +43,17 @@ public final class Program extends AbstractMap<String, String> {
         return new Program(sources, settings);
     }
 
+    /** The same program, of a workspace around which the packages that the test holds for have files too. */
+    public Program withPackagesAlsoOutside(Predicate<String> isAlsoOutside) {
+        Program result = new Program(sources, settings);
+        result.isPackageAlsoOutside = isAlsoOutside;
+        return result;
+    }
+
+    boolean isPackageAlsoOutside(String packageName) {
+        return isPackageAlsoOutside.test(packageName);
+    }
+
     static Program of(Map<String, String> sources) {
         return sources instanceof Program program ? program : new Program(sources, CompilerSettings.JDK_ALONE);
     }
@@ -49,6 +62,7 @@ public final class Program extends AbstractMap<String, String> {
     Program with(Map<String, String> changedSources) {
         if (edited == null || !edited.sources.equals(changedSources)) {
             edited = new Program(changedSources, settings);
+            edited.isPackageAlsoOutside = isPackageAlsoOutside;
         }
         return edited;
     }

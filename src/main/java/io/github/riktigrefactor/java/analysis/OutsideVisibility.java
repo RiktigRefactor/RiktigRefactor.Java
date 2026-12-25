@@ -73,6 +73,14 @@ public final class OutsideVisibility {
     }
 
     private static boolean isVisible(Compilation compilation, Element declaration) {
+        if (canBeUsedFromItsPackage(declaration)
+                && compilation.program.isPackageAlsoOutside(compilation
+                        .elements
+                        .getPackageOf(declaration)
+                        .getQualifiedName()
+                        .toString())) {
+            return true;
+        }
         Element current = declaration;
         while (!(current instanceof PackageElement)) {
             boolean isType = current instanceof TypeElement;
@@ -89,6 +97,30 @@ public final class OutsideVisibility {
             current = current.getEnclosingElement();
         }
         return isExported(compilation, declaration);
+    }
+
+    /** Whether it is a type or a member, and neither it nor anything around it is private or local. */
+    private static boolean canBeUsedFromItsPackage(Element declaration) {
+        ElementKind kind = declaration.getKind();
+        if (!(kind.isDeclaredType()
+                || kind.isField()
+                || kind == ElementKind.METHOD
+                || kind == ElementKind.CONSTRUCTOR)) {
+            return false;
+        }
+        for (Element current = declaration;
+                !(current instanceof PackageElement);
+                current = current.getEnclosingElement()) {
+            if (current == null || current.getModifiers().contains(Modifier.PRIVATE)) {
+                return false;
+            }
+            if (current instanceof TypeElement type
+                    && type.getNestingKind() != NestingKind.TOP_LEVEL
+                    && type.getNestingKind() != NestingKind.MEMBER) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isInheritedByAPublicType(Compilation compilation, TypeElement hidden) {
