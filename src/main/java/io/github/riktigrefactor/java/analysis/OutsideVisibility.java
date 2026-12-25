@@ -51,7 +51,7 @@ public final class OutsideVisibility {
             String annotation = Libraries.annotationThatCanFind(compilation, declaration, isRenamed);
             if (annotation != null) {
                 warnings.add(new Warning(
-                        WarningCodes.DYNAMIC_ACCESS,
+                        WarningCodes.FRAMEWORK_MAY_USE,
                         "The framework that reads the annotation @" + annotation + " could be using '"
                                 + declaration.getSimpleName() + "', " + whatOutsideCodeSees,
                         compilation.fileOfUnit.get(unit),

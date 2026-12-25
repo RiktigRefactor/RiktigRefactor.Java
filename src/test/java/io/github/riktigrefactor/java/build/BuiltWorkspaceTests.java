@@ -467,7 +467,8 @@ class BuiltWorkspaceTests {
 
         assertEquals(List.of(), warnings(rename("src/main/java/shop/Price.java", "int (cents);", "pennies")));
         assertEquals(
-                List.of("dynamic-access"), warnings(rename("src/main/java/shop/Price.java", "int (pounds);", "quids")));
+                List.of("framework-may-use"),
+                warnings(rename("src/main/java/shop/Price.java", "int (pounds);", "quids")));
         assertEquals(List.of(), warnings(rename("src/test/java/shop/PriceTest.java", "@Test\\s+void (\\w+)", "works")));
     }
 
@@ -476,7 +477,7 @@ class BuiltWorkspaceTests {
         copy("maven-single");
 
         assertEquals(
-                List.of("dynamic-access"),
+                List.of("framework-may-use"),
                 warnings(Refactorings.run(new Request(
                         "make-method-static",
                         project.toString(),
