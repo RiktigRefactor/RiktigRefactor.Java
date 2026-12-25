@@ -80,7 +80,6 @@ public final class RefusalCodes {
     public static final String ASSIGNS_FINAL_FIELD = "assigns-final-field";
     public static final String USES_LOCAL_TYPE = "uses-local-type";
     public static final String SEPARATE_AT_EACH_PLACE = "separate-at-each-place";
-    public static final String NAME_IN_STRING = "name-in-string";
     public static final String SERIAL_VERSION_WOULD_CHANGE = "serial-version-would-change";
     public static final String SELECTION_PATTERN_MISMATCH = "selection-pattern-mismatch";
     public static final String INVALID_SELECTION_PATTERN = "invalid-selection-pattern";

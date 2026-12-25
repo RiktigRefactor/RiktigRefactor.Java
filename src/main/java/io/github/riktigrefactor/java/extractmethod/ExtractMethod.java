@@ -19,6 +19,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.Refusal;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.Warning;
+import io.github.riktigrefactor.java.WarningCodes;
 import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
@@ -487,7 +488,7 @@ public final class ExtractMethod {
             for (Token token : entry.getValue()) {
                 if (token.kind() == Token.Kind.LITERAL && token.text().equals("\"" + name + "\"")) {
                     warnings.add(new Warning(
-                            RefusalCodes.NAME_IN_STRING,
+                            WarningCodes.NAME_IN_STRING,
                             "This string spells the new name '" + name
                                     + "'; if reflection looks a member up by it, it now finds the new one.",
                             entry.getKey(),

@@ -8,6 +8,7 @@ public final class WarningCodes {
     public static final String DYNAMIC_ACCESS = "dynamic-access";
 
     public static final String FRAMEWORK_MAY_USE = "framework-may-use";
+    public static final String NAME_IN_STRING = "name-in-string";
     public static final String LINK_NOT_UPDATED = "link-not-updated";
 
     private WarningCodes() {}

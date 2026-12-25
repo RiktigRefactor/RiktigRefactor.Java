@@ -23,7 +23,6 @@ class ExplanationsTests {
     void everyCodeThatTheToolCanReturnHasAnExplanation() throws IllegalAccessException {
         List<String> codes = constantsOf(RefusalCodes.class);
         codes.addAll(constantsOf(WarningCodes.class));
-        codes.add("name-in-string");
 
         for (String code : codes) {
             var explanation = Explanations.of(code);
