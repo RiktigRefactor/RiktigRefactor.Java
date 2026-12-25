@@ -32,7 +32,8 @@ public final class Results {
         List<Warning> warnings = new ArrayList<>();
         for (var entry : original.sources.entrySet()) {
             for (Comments.Comment comment : Comments.in(entry.getValue())) {
-                if (remaining.merge(comment.text(), -1, Integer::sum) < 0) {
+                if (remaining.merge(editedText(comment, entry.getKey(), entry.getValue(), edits), -1, Integer::sum)
+                        < 0) {
                     warnings.add(new Warning(
                             WarningCodes.COMMENT_LOST,
                             "This comment is dropped: " + comment.text().strip(),
@@ -43,5 +44,20 @@ public final class Results {
             }
         }
         return warnings;
+    }
+
+    /** The comment as it is after the edits inside it, such as of a reference to a renamed declaration. */
+    private static String editedText(Comments.Comment comment, String file, String text, List<TextEdit> edits) {
+        List<TextEdit> inside = edits.stream()
+                .filter(edit -> edit.file().equals(file)
+                        && edit.end() > edit.start()
+                        && comment.start() < edit.start()
+                        && edit.end() <= comment.end())
+                .toList();
+        return inside.isEmpty()
+                ? comment.text()
+                : Comments.in(TextEdit.applyWithin(text, comment.start(), comment.end(), inside))
+                        .getFirst()
+                        .text();
     }
 }

@@ -52,6 +52,13 @@ class ChecksOfDocumentationTests {
     }
 
     @Test
+    void aCommentWithAnUpdatedLinkIsNotLost() {
+        Outcome outcome = Rename.run(checkedWith(), "Shop.java", total(), "sum");
+
+        assertEquals(List.of(), assertInstanceOf(Outcome.Success.class, outcome).warnings());
+    }
+
+    @Test
     void aRefusalNamesTheLinkOnWhichTheBuildWouldFail() {
         assertEquals(
                 "The result would not compile: reference not found, in the documentation at" + " '#total(int)}. */'",
