@@ -4,9 +4,11 @@ public class Program {
         return Program.Target.twice(1) - 1;
     }
 
-    static class Target { static int twice(int value) {
-        return value * 2;
-    } }
+    static class Target {
+        static int twice(int value) {
+            return value * 2;
+        }
+    }
 
     public static void main(String[] args) {
         if (new Program().any() != 1) {

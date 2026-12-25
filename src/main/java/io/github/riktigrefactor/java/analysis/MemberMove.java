@@ -102,14 +102,67 @@ public final class MemberMove {
         }.scan(path, null);
     }
 
-    /** Deletes the declaration (with its line) and inserts its edited copy at the end of the target's body. */
+    /**
+     * The start of the comments that go with the declaration: its documentation comment, and those above it, or in
+     * front of it, without an empty line between. One that ends a line of other code stays with that.
+     */
+    private int startWithComments(String text, List<Comments.Comment> comments) {
+        int start = declarationStart;
+        boolean hasDocumentation = false;
+        for (Comments.Comment comment : comments.reversed()) {
+            if (comment.end() > start || !text.substring(comment.end(), start).isBlank()) {
+                continue;
+            }
+            boolean isNext = text.substring(comment.end(), start)
+                            .chars()
+                            .filter(c -> c == '\n')
+                            .count()
+                    <= 1;
+            String source = text.substring(comment.start(), comment.end());
+            boolean isDocumentation = source.startsWith("/**") || source.startsWith("///");
+            int line = text.lastIndexOf('\n', comment.start() - 1) + 1;
+            boolean beginsItsLine = text.substring(line, comment.start()).isBlank();
+            boolean isInFront = line == text.lastIndexOf('\n', declarationStart - 1) + 1;
+            if (!beginsItsLine && !isInFront || !isNext && !(isDocumentation && !hasDocumentation)) {
+                break;
+            }
+            hasDocumentation |= isDocumentation;
+            start = comment.start();
+        }
+        return start;
+    }
+
+    /** The end of a comment that ends the declaration's last line, or of the declaration. */
+    private int endWithComment(String text, List<Comments.Comment> comments) {
+        for (Comments.Comment comment : comments) {
+            if (comment.start() >= declarationEnd) {
+                int lineEnd = text.indexOf('\n', comment.end());
+                boolean isAlone =
+                        text.substring(declarationEnd, comment.start()).isBlank()
+                                && text.substring(comment.end(), lineEnd < 0 ? text.length() : lineEnd)
+                                        .isBlank();
+                boolean isOnTheLine =
+                        text.substring(declarationEnd, comment.start()).indexOf('\n') < 0;
+                return isAlone && isOnTheLine ? comment.end() : declarationEnd;
+            }
+        }
+        return declarationEnd;
+    }
+
+    /**
+     * Deletes the declaration (with its line and its comments) and inserts its edited copy at the end of the target's
+     * body.
+     */
     public void moveDeclaration(List<TextEdit> edits) {
         String text = compilation.sources.get(sourceFile);
-        int deleteStart = declarationStart;
+        List<Comments.Comment> comments = Comments.in(text);
+        int movedStart = startWithComments(text, comments);
+        int movedEnd = endWithComment(text, comments);
+        int deleteStart = movedStart;
         while (deleteStart > 0 && (text.charAt(deleteStart - 1) == ' ' || text.charAt(deleteStart - 1) == '\t')) {
             deleteStart--;
         }
-        int deleteEnd = declarationEnd;
+        int deleteEnd = movedEnd;
         boolean wholeLine = deleteStart == 0 || text.charAt(deleteStart - 1) == '\n';
         if (wholeLine) {
             int lineEnd = deleteEnd;
@@ -123,17 +176,19 @@ public final class MemberMove {
                         && (text.charAt(afterBlank) == ' ' || text.charAt(afterBlank) == '\t')) {
                     afterBlank++;
                 }
-                boolean previousLineBlank = deleteStart >= 1
-                        && text.substring(text.lastIndexOf('\n', deleteStart - 2) + 1, deleteStart - 1)
-                                .isBlank();
-                if (previousLineBlank && afterBlank < text.length() && text.charAt(afterBlank) == '\n') {
+                String previousLine = deleteStart == 0
+                        ? ""
+                        : text.substring(text.lastIndexOf('\n', deleteStart - 2) + 1, deleteStart - 1)
+                                .strip();
+                boolean nextEmptyLineGoesToo = previousLine.isEmpty() || previousLine.endsWith("{");
+                if (nextEmptyLineGoesToo && afterBlank < text.length() && text.charAt(afterBlank) == '\n') {
                     deleteEnd = afterBlank + 1;
                 }
             } else {
-                deleteStart = declarationStart;
+                deleteStart = movedStart;
             }
         } else {
-            deleteStart = declarationStart;
+            deleteStart = movedStart;
         }
         edits.add(new TextEdit(sourceFile, deleteStart, deleteEnd, ""));
 
@@ -142,33 +197,68 @@ public final class MemberMove {
         int closingBrace = (int) compilation.end(targetUnit, targetTree) - 1;
         String targetText = compilation.sources.get(targetFile);
         int lineStart = targetText.lastIndexOf('\n', closingBrace - 1) + 1;
-        String closingIndent = targetText.substring(lineStart, closingBrace).isBlank()
-                ? targetText.substring(lineStart, closingBrace)
-                : "";
+        String closingIndent = indentationAt(targetText, lineStart);
         String memberIndent = closingIndent + "    ";
         boolean emptyBody = targetTree.getMembers().stream().allMatch(m -> compilation.end(targetUnit, m) < 0);
         boolean braceOnOwnLine = targetText.substring(lineStart, closingBrace).isBlank();
-        int insertAt = braceOnOwnLine ? lineStart : closingBrace;
+        int insertAt = lineStart;
+        int replacedTo = lineStart;
         String prefix = (emptyBody ? "" : "\n") + memberIndent;
         String suffix = "\n";
         if (!braceOnOwnLine) {
-            prefix = " ";
-            suffix = " ";
+            insertAt = closingBrace;
+            replacedTo = closingBrace;
+            while (Character.isWhitespace(targetText.charAt(insertAt - 1))) {
+                insertAt--;
+            }
+            prefix = "\n" + prefix;
+            suffix = "\n" + closingIndent;
         }
+        indent(text, movedStart, movedEnd, memberIndent);
         edits.add(TextEdit.copy(
                 compilation.sources,
                 targetFile,
                 insertAt,
-                insertAt,
+                replacedTo,
                 sourceFile,
-                declarationStart,
-                declarationEnd,
+                movedStart,
+                movedEnd,
                 prefix,
                 suffix,
                 innerEdits));
         if (!importsToAdd.isEmpty()) {
             addImports(targetUnit, edits);
         }
+    }
+
+    /** Gives the lines after the first the indentation of the target, but for those inside a text block. */
+    private void indent(String text, int movedStart, int movedEnd, String memberIndent) {
+        String sourceIndent = indentationAt(text, text.lastIndexOf('\n', declarationStart - 1) + 1);
+        if (sourceIndent.equals(memberIndent)) {
+            return;
+        }
+        List<TextEdit> indentation = new ArrayList<>();
+        for (int line = text.indexOf('\n', movedStart) + 1;
+                line > 0 && line < movedEnd;
+                line = text.indexOf('\n', line) + 1) {
+            int start = line;
+            int end = line + sourceIndent.length();
+            boolean isInsideAToken = compilation.tokensByFile.get(sourceFile).stream()
+                    .anyMatch(token -> token.start() < start && start < token.end());
+            boolean isInsideAnEdit = innerEdits.stream().anyMatch(edit -> edit.start() < end && start < edit.end());
+            if (text.startsWith(sourceIndent, line) && !isInsideAToken && !isInsideAnEdit) {
+                indentation.add(new TextEdit(sourceFile, start, end, memberIndent));
+            }
+        }
+        innerEdits.addAll(indentation);
+    }
+
+    private static String indentationAt(String text, int lineStart) {
+        int end = lineStart;
+        while (end < text.length() && (text.charAt(end) == ' ' || text.charAt(end) == '\t')) {
+            end++;
+        }
+        return text.substring(lineStart, end);
     }
 
     private void addImports(CompilationUnitTree targetUnit, List<TextEdit> edits) {

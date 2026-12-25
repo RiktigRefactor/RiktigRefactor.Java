@@ -1,0 +1,8 @@
+{
+  "options": {
+    "target": "Program.Target"
+  },
+  "spec": [
+    "Java §3.10.6 Text Blocks"
+  ]
+}
