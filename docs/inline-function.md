@@ -2,6 +2,7 @@
 
 Inline Function replaces a call of a static method with the method's body.
 The arguments are assigned to new locals named after the parameters, the statements before the final `return` run before the call's statement, and the returned expression takes the call's place.
+An argument that is a local of the caller with the name and type of the parameter needs no new local, when neither the body nor another argument assigns it.
 The method's definition stays, and other calls are not changed.
 
 ```java
@@ -25,7 +26,7 @@ It refuses, for example, when:
 - the body returns before its end, creates a lambda, a method reference, or a class, declares a class, or contains a text block;
 - the returned expression's type differs from the method's return type, or it is a lambda, a method reference, a conditional, or a `switch` expression;
 - with the returned value in the call's place, a string expression or the initializer of a `final` variable would become a compile-time constant;
-- a parameter or local of the body has a name the calling method already uses;
+- a parameter or local of the body has a name that the calling method already uses for something else;
 - the body uses a name of its own class that is not visible, or might mean something else, at the call (such as a private field when the call is in another class);
 - the call would initialize the method's class, or a supertype, and that may have observable effects;
 - the call is qualified by an expression rather than a type;

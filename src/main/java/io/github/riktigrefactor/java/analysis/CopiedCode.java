@@ -20,8 +20,14 @@ public final class CopiedCode {
     private final Compilation compilation;
     private final Bindings bindings;
     private final Predicate<Element> isCopiedDeclaration;
+    private final Map<Element, Element> replacements;
 
-    private CopiedCode(Compilation compilation, Bindings bindings, Predicate<Element> isCopiedDeclaration) {
+    private CopiedCode(
+            Compilation compilation,
+            Bindings bindings,
+            Predicate<Element> isCopiedDeclaration,
+            Map<Element, Element> replacements) {
+        this.replacements = replacements;
         this.compilation = compilation;
         this.bindings = bindings;
         this.isCopiedDeclaration = isCopiedDeclaration;
@@ -29,14 +35,25 @@ public final class CopiedCode {
 
     /** The code before the edits; {@code isCopiedDeclaration} tells what the edits declare again with the copy. */
     public static CopiedCode original(Compilation original, Predicate<Element> isCopiedDeclaration) {
-        return new CopiedCode(original, Bindings.of(original, Map.of()), isCopiedDeclaration);
+        return original(original, isCopiedDeclaration, Map.of());
+    }
+
+    /**
+     * The code before the edits.
+     *
+     * @param isCopiedDeclaration tells what the edits declare again with the copy
+     * @param replacements what the copy uses in place of declarations of the original
+     */
+    public static CopiedCode original(
+            Compilation original, Predicate<Element> isCopiedDeclaration, Map<Element, Element> replacements) {
+        return new CopiedCode(original, Bindings.of(original, Map.of()), isCopiedDeclaration, replacements);
     }
 
     /** The code after the edits. */
     public static CopiedCode edited(Verification verification) {
         Bindings bindings = Bindings.of(verification.edited, verification.editsByFile);
         return new CopiedCode(
-                verification.edited, bindings, e -> bindings.elementKey(e).startsWith("inserted "));
+                verification.edited, bindings, e -> bindings.elementKey(e).startsWith("inserted "), Map.of());
     }
 
     /** The meaning of every tree that lies in [start, end) of the file. */
@@ -64,6 +81,9 @@ public final class CopiedCode {
     }
 
     private String key(Element element) {
+        if (replacements.containsKey(element)) {
+            return bindings.elementKey(replacements.get(element));
+        }
         if (isCopiedDeclaration.test(element)) {
             // A parameter of a method becomes a local where the method's body is copied.
             String kind = element.getKind().name().replace("LOCAL_VARIABLE", "PARAMETER");

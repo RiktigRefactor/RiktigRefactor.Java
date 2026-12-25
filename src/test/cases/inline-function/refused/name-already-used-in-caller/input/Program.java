@@ -7,7 +7,7 @@ public class Program {
 
     public static void main(String[] args) {
         int a = 10;
-        int result = /*|*/sum(a, 4);
+        int result = /*|*/sum(4, a);
         if (result != 14) {
             throw new AssertionError(result);
         }

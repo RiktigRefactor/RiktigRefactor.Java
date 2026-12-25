@@ -33,9 +33,12 @@ import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.StaticInitialization;
+import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.analysis.TypeNames;
 import io.github.riktigrefactor.java.analysis.Verification;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.lang.model.element.Element;
@@ -69,8 +72,19 @@ public final class InlineFunction {
             return prepared.refusal();
         }
         Compilation compilation = prepared.compilation();
+        if (naive) {
+            return inline(compilation, file, cursor, true, TypeNames.qualified(compilation));
+        }
+        return TypeNames.shortestThat(
+                compilation,
+                Outcome.Success.class::isInstance,
+                names -> inline(compilation, file, cursor, false, names));
+    }
+
+    private static Outcome inline(
+            Compilation compilation, String file, int cursor, boolean naive, TypeNames typeNames) {
         CompilationUnitTree unit = compilation.unitsByFile.get(file);
-        String text = sources.get(file);
+        String text = compilation.sources.get(file);
         TreePath[] found = new TreePath[1];
         new TreePathScanner<Void, Void>() {
             @Override
@@ -108,7 +122,7 @@ public final class InlineFunction {
         TreePath methodPath = compilation.trees.getPath(method);
         CompilationUnitTree methodUnit = methodPath.getCompilationUnit();
         String methodFile = compilation.fileOfUnit.get(methodUnit);
-        String methodText = sources.get(methodFile);
+        String methodText = compilation.sources.get(methodFile);
         List<? extends StatementTree> statements = methodTree.getBody().getStatements();
         boolean isVoid = method.getReturnType().getKind() == TypeKind.VOID;
         if (!method.getModifiers().contains(Modifier.STATIC)
@@ -213,9 +227,13 @@ public final class InlineFunction {
                     file,
                     callStart);
         }
+        Map<Element, Element> callersOwnVariables =
+                naive ? Map.of() : callersOwnVariables(compilation, method, callPath);
         if (!naive) {
             List<String> newNames = new ArrayList<>();
-            method.getParameters().forEach(p -> newNames.add(p.getSimpleName().toString()));
+            method.getParameters().stream()
+                    .filter(parameter -> !callersOwnVariables.containsKey(parameter))
+                    .forEach(p -> newNames.add(p.getSimpleName().toString()));
             new TreePathScanner<Void, Void>() {
                 @Override
                 public Void visitVariable(VariableTree node, Void unused) {
@@ -247,6 +265,9 @@ public final class InlineFunction {
         StringBuilder before = new StringBuilder();
         for (int i = 0; i < method.getParameters().size(); i++) {
             VariableElement parameter = method.getParameters().get(i);
+            if (callersOwnVariables.containsKey(parameter)) {
+                continue;
+            }
             String type = Expressions.writableType(parameter.asType());
             if (type == null || parameter.asType().getKind() == TypeKind.TYPEVAR) {
                 return refuse(
@@ -256,7 +277,7 @@ public final class InlineFunction {
                         callStart);
             }
             ExpressionTree argument = call.getArguments().get(i);
-            before.append(type)
+            before.append(typeNames.of(parameter.asType(), file, callPath))
                     .append(' ')
                     .append(parameter.getSimpleName())
                     .append(" = ")
@@ -370,6 +391,12 @@ public final class InlineFunction {
         if (naive) {
             return new Outcome.Success(edits, List.of());
         }
+        List<TextEdit> imports = typeNames.imports();
+        edits.addAll(imports);
+        int importsLength =
+                imports.stream().mapToInt(edit -> edit.newText().length()).sum();
+        bodyStartInResult += importsLength;
+        returnedStartInResult += importsLength;
         Verification verification = Verification.verify(
                 compilation,
                 edits,
@@ -380,7 +407,7 @@ public final class InlineFunction {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        CopiedCode original = CopiedCode.original(compilation, e -> isDeclaredIn(e, method));
+        CopiedCode original = CopiedCode.original(compilation, e -> isDeclaredIn(e, method), callersOwnVariables);
         CopiedCode edited = CopiedCode.edited(verification);
         List<String> meaning = new ArrayList<>();
         if (!leading.isEmpty()) {
@@ -428,6 +455,37 @@ public final class InlineFunction {
                                 + "; the inlined body might not.",
                         file,
                         callStart);
+    }
+
+    /**
+     * The parameters that need no new local, because the argument is a local of the caller with the same name and type,
+     * whose value the body can use as it is: nothing changes it from where the arguments are evaluated to the end of
+     * the body.
+     */
+    private static Map<Element, Element> callersOwnVariables(
+            Compilation compilation, ExecutableElement method, TreePath callPath) {
+        Support support = new Support(compilation);
+        List<? extends ExpressionTree> arguments = ((MethodInvocationTree) callPath.getLeaf()).getArguments();
+        List<Element> assigned = arguments.stream()
+                .flatMap(argument -> support.assignedLocals(new TreePath(callPath, argument)).stream())
+                .toList();
+        Map<Element, Element> variables = new HashMap<>();
+        for (int i = 0; i < Math.min(arguments.size(), method.getParameters().size()); i++) {
+            VariableElement parameter = method.getParameters().get(i);
+            if (arguments.get(i) instanceof IdentifierTree name
+                    && name.getName().contentEquals(parameter.getSimpleName())
+                    && compilation.trees.getElement(new TreePath(callPath, name)) instanceof VariableElement variable
+                    && variable.getKind() != ElementKind.FIELD
+                    && variable.getKind() != ElementKind.ENUM_CONSTANT
+                    // In the body, a constant could make a larger expression one, which the parameter does not.
+                    && variable.getConstantValue() == null
+                    && compilation.types.isSameType(variable.asType(), parameter.asType())
+                    && !assigned.contains(variable)
+                    && support.isNeverReassigned(parameter)) {
+                variables.put(parameter, variable);
+            }
+        }
+        return variables;
     }
 
     /** Whether the value of the call goes to a variable of its type, or a member of that type is used. */
