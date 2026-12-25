@@ -109,6 +109,7 @@ A success can carry warnings; tell the user about them.
 
 Commit refactorings separately from behavior changes, with the whole message, trailers included, that `--commit-message` prints.
 Its prefix is `! r` when the result relied on an `allow...` option, or warned that something may break, so behavior may change; keep that prefix, and tell the user.
+With `. r` and the line `Code outside the workspace may be affected`, the change is safe in the workspace; keep the line, and tell the user.
 An MCP result has it as `commit`: its `subject`, `body` and `trailer`.
 
 ## MCP

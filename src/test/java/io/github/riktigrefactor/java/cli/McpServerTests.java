@@ -156,7 +156,7 @@ class McpServerTests {
     }
 
     @Test
-    void theCommitNamesAWarningThatSomethingMayBreak() throws IOException {
+    void theCommitNamesAWarningAboutCodeOutsideTheWorkspace() throws IOException {
         Files.writeString(
                 workspace.resolve("Program.java"),
                 "public class Program {\n    public static int twice(int count) {\n        return count * 2;\n    }\n}\n");
@@ -167,10 +167,10 @@ class McpServerTests {
                 .at("/structuredContent/commit");
 
         assertEquals(
-                "! r Rename `Program.twice` -> `Program.doubled`",
+                ". r Rename `Program.twice` -> `Program.doubled`",
                 commit.path("subject").asString());
         assertEquals(
-                "Rename.\nBehavior may change: warned visible-outside-workspace.",
+                "Behavior-preserving Rename.\nCode outside the workspace may be affected: warned visible-outside-workspace.",
                 commit.path("body").asString());
     }
 

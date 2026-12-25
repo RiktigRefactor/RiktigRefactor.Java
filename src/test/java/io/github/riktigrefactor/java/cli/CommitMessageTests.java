@@ -54,15 +54,15 @@ class CommitMessageTests {
     }
 
     @Test
-    void aWarningThatSomethingMayBreakIsNamedInsteadOfBehaviorPreserving() throws IOException {
+    void aWarningAboutCodeOutsideTheWorkspaceIsNamedAfterBehaviorPreserving() throws IOException {
         write("Order.java", ORDER.replace("static int total", "public static int total"));
 
         assertEquals(
                 """
-                ! r Rename `Order.total` -> `Order.sum`
+                . r Rename `Order.total` -> `Order.sum`
 
-                Rename.
-                Behavior may change: warned visible-outside-workspace.
+                Behavior-preserving Rename.
+                Code outside the workspace may be affected: warned visible-outside-workspace.
 
                 Refactor: rename java Order.java:2:23 {"newName":"sum"}
                 Refactor-Tool: riktig-java unknown
@@ -90,6 +90,19 @@ class CommitMessageTests {
         assertEquals(
                 "Behavior may change: warned string-matches-name, visible-outside-workspace.",
                 message("Order.java", "rename", "--at", at("Order.java", "int |total("), "--new-name", "sum")
+                        .lines()
+                        .toList()
+                        .get(3));
+    }
+
+    @Test
+    void anAllowOptionThatWasReliedOnTakesTheOutsideWarningIntoItsLine() throws IOException {
+        write("Order.java", ORDER.replace("static int total", "public static int total"));
+        write("beans.xml", "<bean class=\"Order\" init-method=\"total\"/>\n");
+
+        assertEquals(
+                "Behavior may change: relied on allowDynamicAccess; warned dynamic-access, visible-outside-workspace.",
+                riskyMessage("Order.java", "int |total(", "sum")
                         .lines()
                         .toList()
                         .get(3));
@@ -131,8 +144,11 @@ class CommitMessageTests {
                         "--json")
                 .out();
 
-        assertTrue(json.contains("\"! r Rename `Order.total` -> `Order.sum`\""), json);
-        assertTrue(json.contains("Rename.\\nBehavior may change: warned visible-outside-workspace."), json);
+        assertTrue(json.contains("\". r Rename `Order.total` -> `Order.sum`\""), json);
+        assertTrue(
+                json.contains(
+                        "Behavior-preserving Rename.\\nCode outside the workspace may be affected: warned visible-outside-workspace."),
+                json);
     }
 
     @Test
@@ -187,7 +203,7 @@ class CommitMessageTests {
                 """);
 
         assertEquals(
-                "! r Rename `Order.total` -> `Order.sum`",
+                ". r Rename `Order.total` -> `Order.sum`",
                 subject(
                         "app/Program.java",
                         "rename",
@@ -485,7 +501,7 @@ class CommitMessageTests {
                 """);
 
         assertEquals(
-                "! r Move `shop.Order.tax` -> `billing.Order.tax`",
+                ". r Move `shop.Order.tax` -> `billing.Order.tax`",
                 subject(
                         "shop/Order.java",
                         "move-static-member",

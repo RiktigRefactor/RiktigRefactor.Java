@@ -68,7 +68,8 @@ Positions are 1-based, and columns count Unicode scalar values.
 - `--json` prints the result using the shared protocol, without the diff.
 - `--commit-message` prints a suggested commit message in Arlo's Commit Notation; with `--json`, it is the result's `commit`, which is left out otherwise.
   A result that relied on an `allow…` option has the prefix `! r` instead of `. r`, and its body names the option.
-  So does one with a warning that something may break, and its body names the codes: `visible-outside-workspace`, `framework-may-use`, `dynamic-access`, `string-matches-name` and `name-in-string`.
+  So does one with a warning that something may break, and its body names the codes: `framework-may-use`, `dynamic-access`, `string-matches-name` and `name-in-string`.
+  `visible-outside-workspace` alone leaves the prefix `. r`; the body then says that code outside the workspace may be affected.
   Its trailers are `Refactor:`, with the refactoring, the location and the request's options as JSON, to replay it, and `Refactor-Tool:`, with the tool's version.
 - `--selection-pattern REGEX` checks the location against the code you mean to change, and can replace `--at` and `--range` (see below).
 

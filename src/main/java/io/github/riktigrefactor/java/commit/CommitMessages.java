@@ -66,10 +66,19 @@ public final class CommitMessages {
         String body = titleCase(command) + ".";
         List<String> warned = success.warnings().stream()
                 .map(Warning::code)
-                .filter(WarningCodes::saysThatSomethingMayBreak)
+                .filter(code -> WarningCodes.kindOf(code) != WarningCodes.Kind.NOTHING_BREAKS)
                 .distinct()
                 .sorted()
                 .toList();
+        boolean isProven = reliedOn.isEmpty()
+                && warned.stream()
+                        .allMatch(code -> WarningCodes.kindOf(code) == WarningCodes.Kind.OUTSIDE_THE_WORKSPACE);
+        if (isProven) {
+            String outside = warned.isEmpty()
+                    ? ""
+                    : "\nCode outside the workspace may be affected: warned " + String.join(", ", warned) + ".";
+            return new CommitMessage(". r " + subject, "Behavior-preserving " + body + outside, messages.trailer());
+        }
         List<String> reasons = new ArrayList<>();
         if (!reliedOn.isEmpty()) {
             reasons.add("relied on " + String.join(", ", reliedOn));
@@ -77,12 +86,10 @@ public final class CommitMessages {
         if (!warned.isEmpty()) {
             reasons.add("warned " + String.join(", ", warned));
         }
-        return reasons.isEmpty()
-                ? new CommitMessage(". r " + subject, "Behavior-preserving " + body, messages.trailer())
-                : new CommitMessage(
-                        "! r " + subject,
-                        body + "\nBehavior may change: " + String.join("; ", reasons) + ".",
-                        messages.trailer());
+        return new CommitMessage(
+                "! r " + subject,
+                body + "\nBehavior may change: " + String.join("; ", reasons) + ".",
+                messages.trailer());
     }
 
     /**

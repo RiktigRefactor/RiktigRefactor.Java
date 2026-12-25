@@ -1,6 +1,6 @@
 package io.github.riktigrefactor.java;
 
-import java.util.Set;
+import java.util.Map;
 
 /** The stable warning codes. */
 public final class WarningCodes {
@@ -8,22 +8,33 @@ public final class WarningCodes {
     public static final String VISIBLE_OUTSIDE_WORKSPACE = "visible-outside-workspace";
     public static final String STRING_MATCHES_NAME = "string-matches-name";
     public static final String DYNAMIC_ACCESS = "dynamic-access";
-
     public static final String FRAMEWORK_MAY_USE = "framework-may-use";
     public static final String NAME_IN_STRING = "name-in-string";
     public static final String LINK_NOT_UPDATED = "link-not-updated";
 
-    /** The tool could not check everything that may use the changed code, so the change is not proven safe. */
-    static final Set<String> SOMETHING_MAY_BREAK =
-            Set.of(VISIBLE_OUTSIDE_WORKSPACE, FRAMEWORK_MAY_USE, DYNAMIC_ACCESS, STRING_MATCHES_NAME, NAME_IN_STRING);
+    /** What a warning says about the change, which decides what its commit message says. */
+    public enum Kind {
+        /** The tool could not check everything that may use the changed code, so the change is not proven safe. */
+        SOMETHING_MAY_BREAK,
+        /** The change is safe in the workspace, and only code outside it may have to change too. */
+        OUTSIDE_THE_WORKSPACE,
+        /** It is about comments and documentation, which the program does not have. */
+        NOTHING_BREAKS
+    }
 
-    /** About comments and documentation, which the program does not have. */
-    static final Set<String> NOTHING_BREAKS = Set.of(COMMENT_LOST, LINK_NOT_UPDATED);
+    static final Map<String, Kind> KINDS = Map.of(
+            FRAMEWORK_MAY_USE, Kind.SOMETHING_MAY_BREAK,
+            DYNAMIC_ACCESS, Kind.SOMETHING_MAY_BREAK,
+            STRING_MATCHES_NAME, Kind.SOMETHING_MAY_BREAK,
+            NAME_IN_STRING, Kind.SOMETHING_MAY_BREAK,
+            VISIBLE_OUTSIDE_WORKSPACE, Kind.OUTSIDE_THE_WORKSPACE,
+            COMMENT_LOST, Kind.NOTHING_BREAKS,
+            LINK_NOT_UPDATED, Kind.NOTHING_BREAKS);
 
     private WarningCodes() {}
 
-    /** Whether a result with the warning is not proven to preserve behavior, as its commit message has to say. */
-    public static boolean saysThatSomethingMayBreak(String code) {
-        return !NOTHING_BREAKS.contains(code);
+    /** A code that nobody has classified counts as the worst. */
+    public static Kind kindOf(String code) {
+        return KINDS.getOrDefault(code, Kind.SOMETHING_MAY_BREAK);
     }
 }

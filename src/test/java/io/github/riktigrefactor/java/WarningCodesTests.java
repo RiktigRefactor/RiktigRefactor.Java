@@ -18,12 +18,10 @@ class WarningCodesTests {
     private static final Pattern NEW_WARNING = Pattern.compile("new Warning\\(\\s*(\\S+)");
 
     @Test
-    void everyCodeIsClassifiedOnce() throws IllegalAccessException {
+    void everyCodeIsClassified() throws IllegalAccessException {
         for (Field field : WarningCodes.class.getFields()) {
             String code = (String) field.get(null);
-            assertTrue(
-                    WarningCodes.SOMETHING_MAY_BREAK.contains(code) != WarningCodes.NOTHING_BREAKS.contains(code),
-                    code + " has to be in one of the two sets of WarningCodes");
+            assertTrue(WarningCodes.KINDS.containsKey(code), code + " has to be in WarningCodes.KINDS");
         }
     }
 
@@ -46,6 +44,6 @@ class WarningCodesTests {
 
     @Test
     void aCodeThatNobodyClassifiedCountsAsABreak() {
-        assertEquals(true, WarningCodes.saysThatSomethingMayBreak("a-new-code"));
+        assertEquals(WarningCodes.Kind.SOMETHING_MAY_BREAK, WarningCodes.kindOf("a-new-code"));
     }
 }
