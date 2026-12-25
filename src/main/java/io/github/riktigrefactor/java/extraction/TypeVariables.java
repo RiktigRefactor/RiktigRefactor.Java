@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java.extraction;
 
+import io.github.riktigrefactor.java.analysis.TypeText;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,7 +21,7 @@ public final class TypeVariables {
 
     /** The declaration of the type variables the types mention, with their bounds, such as {@code <T extends Number>}; empty when they mention none. */
     public static String declaration(List<TypeMirror> types) {
-        return declarationOf(mentionedIn(types), TypeMirror::toString);
+        return declarationOf(mentionedIn(types), TypeText::qualified);
     }
 
     /** The declaration of the given type variables, with their bounds written by {@code typeText}; empty when there are none. */
@@ -34,9 +35,14 @@ public final class TypeVariables {
                     String bounds = bound instanceof IntersectionType intersection
                             ? intersection.getBounds().stream().map(typeText).collect(Collectors.joining(" & "))
                             : typeText.apply(bound);
-                    return "java.lang.Object".equals(bound.toString()) ? v.toString() : v + " extends " + bounds;
+                    return "java.lang.Object".equals(bound.toString()) ? nameOf(v) : nameOf(v) + " extends " + bounds;
                 })
                 .collect(Collectors.joining(", ", "<", ">"));
+    }
+
+    /** Without the annotations that a use of it can have. */
+    public static String nameOf(TypeVariable variable) {
+        return variable.asElement().getSimpleName().toString();
     }
 
     /** The type variables the types mention, and those their bounds mention, in order of first mention. */
@@ -53,7 +59,7 @@ public final class TypeVariables {
         switch (type) {
             case null -> {}
             case TypeVariable variable -> {
-                if (seen.add(variable.toString())) {
+                if (seen.add(nameOf(variable))) {
                     into.add(variable);
                     collectTypeVariables(variable.getUpperBound(), seen, into);
                 }

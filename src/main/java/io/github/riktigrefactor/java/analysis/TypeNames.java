@@ -99,34 +99,13 @@ public final class TypeNames {
 
     /** The type as the new code at the place can write it. */
     public String of(TypeMirror type, String file, TreePath place) {
-        if (!shortens || !type.getAnnotationMirrors().isEmpty()) {
-            return type.toString();
-        }
-        return switch (type) {
-            case ArrayType array -> of(array.getComponentType(), file, place) + "[]";
-            case DeclaredType declared -> {
-                TypeElement element = (TypeElement) declared.asElement();
-                String name = declared.getEnclosingType().getKind() == TypeKind.DECLARED
-                                && !((DeclaredType) declared.getEnclosingType())
-                                        .getTypeArguments()
-                                        .isEmpty()
-                        ? of(declared.getEnclosingType(), file, place) + "." + element.getSimpleName()
-                        : of(element, file, place);
-                yield declared.getTypeArguments().isEmpty()
-                        ? name
-                        : name
-                                + declared.getTypeArguments().stream()
-                                        .map(argument -> of(argument, file, place))
-                                        .collect(Collectors.joining(", ", "<", ">"));
-            }
-            case WildcardType wildcard -> {
-                if (wildcard.getExtendsBound() != null) {
-                    yield "? extends " + of(wildcard.getExtendsBound(), file, place);
-                }
-                yield wildcard.getSuperBound() == null ? "?" : "? super " + of(wildcard.getSuperBound(), file, place);
-            }
-            default -> type.toString();
-        };
+        return shortens
+                ? TypeText.with(
+                        type,
+                        element -> element.getNestingKind() == NestingKind.LOCAL
+                                ? element.getSimpleName().toString()
+                                : of(element, file, place))
+                : TypeText.qualified(type);
     }
 
     /** The class that the simple name means in the class at the place, or null. */

@@ -14,6 +14,7 @@ import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.analysis.TypeText;
 import io.github.riktigrefactor.java.analysis.Verification;
 import io.github.riktigrefactor.java.extraction.Captures;
 import io.github.riktigrefactor.java.extraction.Selection;
@@ -95,7 +96,7 @@ final class IifeWriter {
                         RefusalCodes.TYPE_NOT_NAMEABLE, "The receiver's class (" + selfType + ") can't be named.");
             }
             selfName = fresh("self");
-            parameterTypes.add(selfType.toString());
+            parameterTypes.add(TypeText.qualified(selfType));
             parameterNamesInOrder.add(selfName);
             arguments.add("this");
             signatureTypes.add(selfType);
@@ -113,7 +114,7 @@ final class IifeWriter {
             }
             String name = fresh(local.getSimpleName() + "Arg");
             parameterNames.put(local, name);
-            parameterTypes.add(type.toString());
+            parameterTypes.add(TypeText.qualified(type));
             parameterNamesInOrder.add(name);
             arguments.add(local.getSimpleName().toString());
             signatureTypes.add(type);
@@ -127,7 +128,7 @@ final class IifeWriter {
         String recordName = null;
         if (selection.isExpression()) {
             returnType = compilation.trees.getTypeMirror(selection.expression());
-            returnTypeText = returnType.toString();
+            returnTypeText = TypeText.qualified(returnType);
         } else if (tailReturn != null) {
             returnType = tailReturn.returnType();
             if (tailReturn.returnsAValue() && !SelectionPreconditions.isNameable(returnType)) {
@@ -135,13 +136,13 @@ final class IifeWriter {
                         RefusalCodes.TYPE_NOT_NAMEABLE,
                         "The enclosing function's return type (" + returnType + ") can't be written.");
             }
-            returnTypeText = returnType.toString();
+            returnTypeText = TypeText.qualified(returnType);
         } else if (written.isEmpty()) {
             returnType = compilation.types.getNoType(TypeKind.VOID);
             returnTypeText = "void";
         } else if (written.size() == 1) {
             returnType = written.getFirst().asType();
-            returnTypeText = returnType.toString();
+            returnTypeText = TypeText.qualified(returnType);
         } else {
             returnType = null;
             recordName = fresh("ExtractedResult");
@@ -179,7 +180,7 @@ final class IifeWriter {
                 ? ""
                 : "<"
                         + TypeVariables.mentionedIn(signatureTypes).stream()
-                                .map(TypeMirror::toString)
+                                .map(TypeVariables::nameOf)
                                 .collect(Collectors.joining(", "))
                         + ">";
         String recordType = recordName == null ? null : recordName + typeArguments;
@@ -212,7 +213,7 @@ final class IifeWriter {
             if (!exceptions.isEmpty()) {
                 declaration
                         .append(" throws ")
-                        .append(exceptions.stream().map(TypeMirror::toString).collect(Collectors.joining(", ")));
+                        .append(exceptions.stream().map(TypeText::qualified).collect(Collectors.joining(", ")));
             }
             declaration.append("; }");
             declarations.add(declaration.toString());
@@ -223,7 +224,7 @@ final class IifeWriter {
                     0,
                     "record " + recordName + typeParameters + "("
                             + written.stream()
-                                    .map(v -> v.asType() + " " + v.getSimpleName())
+                                    .map(v -> TypeText.qualified(v.asType()) + " " + v.getSimpleName())
                                     .collect(Collectors.joining(", "))
                             + ") {}");
         }
@@ -390,9 +391,9 @@ final class IifeWriter {
         String[] parts = entry.split("\\|");
         String type = parts[0];
         for (int i = 0; i < parameters.size(); i++) {
-            type = type.replace("%" + (i + 1), parameters.get(i).toString());
+            type = type.replace("%" + (i + 1), TypeText.qualified(parameters.get(i)));
         }
-        type = type.replace("%R", returnType.toString());
+        type = type.replace("%R", TypeText.qualified(returnType));
         String packageName = "Runnable".equals(type) ? "java.lang." : "java.util.function.";
         return new String[] {packageName + type, parts[1]};
     }

@@ -29,6 +29,7 @@ import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Support;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
+import io.github.riktigrefactor.java.analysis.TypeText;
 import io.github.riktigrefactor.java.analysis.Verification;
 import io.github.riktigrefactor.java.extraction.Captures;
 import io.github.riktigrefactor.java.extraction.Selection;
@@ -520,7 +521,7 @@ public final class ExtractMethod {
         if (naive || !(withShortTypes instanceof Outcome.Refused) || isRefusedWith(withShortTypes, NEEDS_INSTANCE)) {
             return withShortTypes;
         }
-        return attempt(instanceMethod, false, TypeMirror::toString);
+        return attempt(instanceMethod, false, TypeText::qualified);
     }
 
     private Outcome attempt(boolean instanceMethod, boolean naive, Function<TypeMirror, String> typeText) {
@@ -662,7 +663,7 @@ public final class ExtractMethod {
             if (isOfAMethod || !instanceMethod) {
                 ownTypeVariables.add(variable);
                 expectedElementByOriginalKey.put(
-                        originalKeys.elementKey(variable.asElement()), "inserted TYPE_PARAMETER " + variable);
+                        originalKeys.elementKey(variable.asElement()), "inserted TYPE_PARAMETER " + TypeVariables.nameOf(variable));
             }
         }
         if (!naive) {
@@ -680,7 +681,7 @@ public final class ExtractMethod {
         String typeParameters = TypeVariables.declarationOf(ownTypeVariables, typeText);
         String typeArguments = ownTypeVariables.isEmpty()
                 ? ""
-                : ownTypeVariables.stream().map(TypeMirror::toString).collect(Collectors.joining(", ", "<", ">"));
+                : ownTypeVariables.stream().map(TypeVariables::nameOf).collect(Collectors.joining(", ", "<", ">"));
 
         String resultRecord = null;
         String returnTypeText;
@@ -699,7 +700,7 @@ public final class ExtractMethod {
                     + (recordTypeVariables.isEmpty()
                             ? ""
                             : recordTypeVariables.stream()
-                                    .map(TypeMirror::toString)
+                                    .map(TypeVariables::nameOf)
                                     .collect(Collectors.joining(", ", "<", ">")));
             returnTypeText = resultRecordType;
             resultRecord = "private record " + resultRecordName
