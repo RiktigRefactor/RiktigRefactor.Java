@@ -199,7 +199,7 @@ public final class MemberMove {
         String targetText = compilation.sources.get(targetFile);
         int lineStart = targetText.lastIndexOf('\n', closingBrace - 1) + 1;
         String closingIndent = indentationAt(targetText, lineStart);
-        String memberIndent = closingIndent + "    ";
+        String memberIndent = indentationInTheTarget();
         boolean emptyBody = targetTree.getMembers().stream().allMatch(m -> compilation.end(targetUnit, m) < 0);
         boolean braceOnOwnLine = targetText.substring(lineStart, closingBrace).isBlank();
         int insertAt = lineStart;
@@ -227,6 +227,14 @@ public final class MemberMove {
                 prefix,
                 suffix,
                 innerEdits));
+    }
+
+    /** The indentation that members of the target get. */
+    public String indentationInTheTarget() {
+        ClassTree targetTree = (ClassTree) compilation.pathTo(target).getLeaf();
+        int closingBrace = (int) compilation.end(compilation.unitsByFile.get(targetFile), targetTree) - 1;
+        String text = compilation.sources.get(targetFile);
+        return indentationAt(text, text.lastIndexOf('\n', closingBrace - 1) + 1) + "    ";
     }
 
     /** Gives the lines after the first the indentation of the target, but for those inside a text block. */

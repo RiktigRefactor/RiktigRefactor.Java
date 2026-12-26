@@ -57,6 +57,7 @@ A selection in an instance method that declares an anonymous or local class beco
 Type variables of the enclosing method that the selection mentions become the new method's own, and so do those of the class when the method is static; the call then names them (`Order.<T>subtotal(...)`).
 The `throws` clause lists the checked exceptions the selection can throw.
 The method suppresses the warnings that the enclosing method, or a local declaration around the selection, suppresses with `@SuppressWarnings`, and the deprecation warnings when the enclosing method is `@Deprecated`, so a build that treats warnings as errors still compiles.
+It also suppresses a warning of `-Xlint:all` that only the new signature brings, such as for a parameter of a deprecated or raw type, when the enclosing method gives none of that kind.
 Types are written without their packages when those names mean the same types at the new place, and fully qualified otherwise.
 
 It refuses, for example, when:
