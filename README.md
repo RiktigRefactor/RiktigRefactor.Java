@@ -18,6 +18,7 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
 <!-- toc -->
 ## Contents
 
+  * [Install](#install)
   * [What it can do](#what-it-can-do)
     * [Rename](#rename)
     * [Extract Non-capturing Lambda / IIFE](#extract-non-capturing-lambda--iife)
@@ -41,6 +42,21 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
   * [Java version](#java-version)
   * [Reporting issues](#reporting-issues)
   * [Building and testing](#building-and-testing)<!-- endToc -->
+
+## Install
+
+```shell
+npm install --global riktig-java
+riktig-java skill
+```
+
+Or run it without installing: `npx -y riktig-java skill`.
+
+No JDK is needed: npm installs a Java runtime for Linux (glibc), macOS or Windows, on x64 or arm64.
+Set `RIKTIG_JAVA` to the `java` program of a JDK 25 or later to run it on that one instead.
+
+`riktig-java` is not on npm yet.
+Until it is, download the jar from the [releases page](https://github.com/RiktigRefactor/RiktigRefactor.Java/releases) and run it with Java 25, as `java -jar riktigrefactor-java-VERSION.jar`; the examples call that `riktig-java`.
 
 ## What it can do
 
@@ -559,8 +575,7 @@ See more details in [docs/extract-object-from-arguments.md](docs/extract-object-
 
 ## Using it
 
-This is an early preview.
-Download the jar from the [releases page](https://github.com/RiktigRefactor/RiktigRefactor.Java/releases) and run it with Java 25, as `java -jar riktigrefactor-java-VERSION.jar`; the example below calls that `riktig-java`.
+This is an early preview. See [Install](#install) for how to get it.
 Opening a workspace runs its Maven or Gradle build, also for a preview and for `doctor`.
 A build runs code that the project and its plugins choose, with your permissions, so use the tool only on code that you would build.
 The build tells the tool how the code is compiled; it runs in a copy, so what it writes and commits there does not change your project (see [the workspace](docs/command-line.md#the-workspace)).
@@ -573,10 +588,10 @@ riktig-java rename --experimental --workspace . --file src/main/java/shop/Order.
 The skill runs `riktig-java skill`, which prints the instructions for AI agents (`SKILL.md`) that match the installed version.
 
 `riktig-java mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server.
-To set it up, add this to your MCP client's configuration, with the path of the jar; see [the MCP server](docs/mcp.md) for more.
+To set it up, add this to your MCP client's configuration, as below; see [the MCP server](docs/mcp.md) for more.
 
 ```json
-{ "mcpServers": { "riktig-java": { "command": "java", "args": ["-jar", "/path/to/riktigrefactor-java-VERSION.jar", "mcp"] } } }
+{ "mcpServers": { "riktig-java": { "command": "npx", "args": ["-y", "riktig-java", "mcp"] } } }
 ```
 
 `riktig-java doctor --workspace .` checks that the tool can refactor in a workspace, and tells you what is missing.
@@ -604,7 +619,7 @@ An AI agent should show you the complete text and file it only with your approva
 
 For more information, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-`./release` starts a publishing workflow on GitHub, which publishes what `main` on `origin` holds, not your local commits:
+`./release` starts a publishing workflow on GitHub, which publishes what `main` on `origin` holds, not your local commits (see [publishing to npm](CONTRIBUTING.md#publishing-to-npm)):
 
 ```shell
 ./release 1.2.3       # a release

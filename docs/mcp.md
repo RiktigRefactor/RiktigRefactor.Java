@@ -11,8 +11,8 @@ Download the jar from the [releases page](https://github.com/RiktigRefactor/Rikt
 {
   "mcpServers": {
     "riktig-java": {
-      "command": "java",
-      "args": ["-jar", "/path/to/riktigrefactor-java-VERSION.jar", "mcp"]
+      "command": "npx",
+      "args": ["-y", "riktig-java", "mcp"]
     }
   }
 }
@@ -21,10 +21,10 @@ Download the jar from the [releases page](https://github.com/RiktigRefactor/Rikt
 In Claude Code:
 
 ```shell
-claude mcp add riktig-java -- java -jar /path/to/riktigrefactor-java-VERSION.jar mcp
+claude mcp add riktig-java -- npx -y riktig-java mcp
 ```
 
-`java` must be Java 25.
+Until `riktig-java` is [on npm](../README.md#install), use `java` as the command, with `-jar /path/to/riktigrefactor-java-VERSION.jar mcp`; `java` must be Java 25.
 
 ## Tools
 

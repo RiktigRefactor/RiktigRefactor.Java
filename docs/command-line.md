@@ -3,7 +3,7 @@
 Each refusal has a code, listed in [refusal-codes.md](../refusal-codes.md).
 
 The tool needs Java 25.
-Download the jar from the [releases page](https://github.com/RiktigRefactor/RiktigRefactor.Java/releases); until version 1.0, expect preview releases.
+Install it with npm, or download the jar from the releases page, as [Install](../README.md#install) says; until version 1.0, expect prereleases.
 Run it with `java -jar riktigrefactor-java-VERSION.jar`; the examples below call that `riktig-java`.
 To build it from source instead, run `./mvnw package -DskipTests`, which puts the jar in `target/`.
 

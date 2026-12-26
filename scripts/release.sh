@@ -15,7 +15,7 @@ if [[ "$1" != prerelease && ! "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 
 if [[ "$1" == prerelease ]]; then
-    gh workflow run prerelease.yml --ref main
+    gh workflow run release.yml --ref main
 else
     gh workflow run release.yml --ref main -f "version=$1"
 fi

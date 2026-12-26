@@ -308,16 +308,15 @@ class DoctorTests {
 
     @Test
     void aPrereleaseComparesWithLatestAndNextAndNamesTheNewer() {
-        NewerVersion.Result result = check("0.2.0-preview.3", Map.of("latest", "0.2.0", "next", "0.3.0-preview.1"));
-        assertEquals("0.3.0-preview.1", result.newerVersion());
+        NewerVersion.Result result = check("0.2.0-ci.3", Map.of("latest", "0.2.0", "next", "0.3.0-ci.1"));
+        assertEquals("0.3.0-ci.1", result.newerVersion());
     }
 
     @Test
     void aReleaseDoesNotCompareWithNext() {
         assertEquals(
                 "up-to-date",
-                check("0.2.0", Map.of("latest", "0.2.0", "next", "0.3.0-preview.1"))
-                        .status());
+                check("0.2.0", Map.of("latest", "0.2.0", "next", "0.3.0-ci.1")).status());
     }
 
     @Test
