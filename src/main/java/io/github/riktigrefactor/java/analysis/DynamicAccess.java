@@ -14,6 +14,7 @@ import io.github.riktigrefactor.java.RefusalCodes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.lang.model.element.Element;
@@ -50,6 +51,18 @@ public final class DynamicAccess {
             "newUpdater",
             "staticFieldVarHandle");
 
+    /** Methods that find a file on the class path, which can be the class file of a type of the program. */
+    private static final Set<String> RESOURCE_METHODS = Set.of(
+            "findResource",
+            "findResources",
+            "getResource",
+            "getResourceAsStream",
+            "getResources",
+            "getSystemResource",
+            "getSystemResourceAsStream",
+            "getSystemResources",
+            "resources");
+
     /** Types whose methods and constructors all take the names of members, or of properties made from them. */
     private static final List<String> OWNERS_THAT_TAKE_NAMES = List.of(
             "java.beans.",
@@ -84,6 +97,32 @@ public final class DynamicAccess {
             return qualifiedNameIn(text);
         }
 
+        /** A bundle is also found by the name of its base, as Texts_de is by Texts. */
+        private String bundleFoundBy(String baseName) {
+            return qualified.stream()
+                    .filter(name -> name.startsWith(baseName + "_"))
+                    .findFirst()
+                    .orElseGet(() -> spelledBy(baseName, false));
+        }
+
+        /** The type whose class file, or that of a type nested in it, has this path, which can be a relative one. */
+        private String classFileAt(String path) {
+            if (!path.endsWith(".class")) {
+                return null;
+            }
+            String type = path.substring(path.startsWith("/") ? 1 : 0, path.length() - ".class".length())
+                    .replace('/', '.');
+            for (int end = type.length(); end > 0; end = type.lastIndexOf('$', end - 1)) {
+                String outer = type.substring(0, end);
+                for (String name : qualified) {
+                    if (name.equals(outer) || name.endsWith("." + outer)) {
+                        return name;
+                    }
+                }
+            }
+            return null;
+        }
+
         /** The full name that the text is, or starts with, also as the name of an array class. */
         public String qualifiedNameIn(String text) {
             String type = text.startsWith("[") ? text.replaceFirst("^\\[+L?", "") : text;
@@ -112,7 +151,12 @@ public final class DynamicAccess {
                 public Void visitMethodInvocation(MethodInvocationTree call, Void unused) {
                     Element method = compilation.trees.getElement(getCurrentPath());
                     if (isReflective(method)) {
-                        call.getArguments().forEach(argument -> find(argument, takesNames(method)));
+                        Function<String, String> nameIn = method.getSimpleName().contentEquals("getBundle")
+                                ? names::bundleFoundBy
+                                : text -> names.spelledBy(text, takesNames(method));
+                        call.getArguments().forEach(argument -> find(argument, nameIn));
+                    } else if (findsAResource(method)) {
+                        call.getArguments().forEach(argument -> find(argument, names::classFileAt));
                     }
                     return super.visitMethodInvocation(call, unused);
                 }
@@ -121,7 +165,8 @@ public final class DynamicAccess {
                 public Void visitNewClass(NewClassTree creation, Void unused) {
                     Element constructor = compilation.trees.getElement(getCurrentPath());
                     if (constructor != null && takesNames(constructor)) {
-                        creation.getArguments().forEach(argument -> find(argument, true));
+                        creation.getArguments()
+                                .forEach(argument -> find(argument, text -> names.spelledBy(text, true)));
                     }
                     return super.visitNewClass(creation, unused);
                 }
@@ -133,12 +178,16 @@ public final class DynamicAccess {
                     if (type != null
                             && !type.toString().startsWith("java.lang.")
                             && !Libraries.isOfALibrary(compilation, type)) {
-                        annotation.getArguments().forEach(argument -> find(argument, false));
+                        // Such as java.beans.ConstructorProperties, whose names are those of properties.
+                        boolean namesProperties = isNamedAsOneThatTakesNames(type.toString());
+                        annotation
+                                .getArguments()
+                                .forEach(argument -> find(argument, text -> names.spelledBy(text, namesProperties)));
                     }
                     return super.visitAnnotation(annotation, unused);
                 }
 
-                private void find(ExpressionTree argument, boolean mayBeAProperty) {
+                private void find(ExpressionTree argument, Function<String, String> nameIn) {
                     new TreeScanner<Void, Void>() {
                         @Override
                         public Void scan(Tree tree, Void unused) {
@@ -152,7 +201,7 @@ public final class DynamicAccess {
                                             ? variable.getConstantValue()
                                             : null;
                             if (value instanceof String text) {
-                                String name = names.spelledBy(text, mayBeAProperty);
+                                String name = nameIn.apply(text);
                                 if (name != null) {
                                     uses.add(new Use(
                                             entry.getKey(),
@@ -186,8 +235,18 @@ public final class DynamicAccess {
     }
 
     private static boolean takesNames(Element methodOrConstructor) {
-        String owner = methodOrConstructor.getEnclosingElement().toString();
-        return OWNERS_THAT_TAKE_NAMES.stream().anyMatch(owner::startsWith);
+        return isNamedAsOneThatTakesNames(
+                methodOrConstructor.getEnclosingElement().toString());
+    }
+
+    private static boolean isNamedAsOneThatTakesNames(String type) {
+        return OWNERS_THAT_TAKE_NAMES.stream().anyMatch(type::startsWith);
+    }
+
+    private static boolean findsAResource(Element method) {
+        return method != null
+                && RESOURCE_METHODS.contains(method.getSimpleName().toString())
+                && method.getEnclosingElement().toString().startsWith("java.");
     }
 
     /** The refusal of a change to a declaration that code may look up by one of the names, or null. */

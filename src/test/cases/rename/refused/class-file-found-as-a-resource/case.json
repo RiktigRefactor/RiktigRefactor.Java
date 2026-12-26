@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "Agent"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a713.1 The Form of a Binary"
+  ],
+  "notes": "The class file has the name of the class."
+}
