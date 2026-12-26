@@ -24,6 +24,8 @@ import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Libraries;
+import io.github.riktigrefactor.java.analysis.LintWarnings;
+import io.github.riktigrefactor.java.analysis.LintWarnings.Range;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Support;
@@ -105,6 +107,8 @@ public final class ExtractMethod {
     private final String lineBreak;
     private final Captures captures;
     private final TreePath enclosingMethod;
+    private final Set<String> warningsOfMethod = new LinkedHashSet<>();
+    private final List<String> warningsOfRecord = new ArrayList<>();
 
     private ExtractMethod(Compilation compilation, String file, Selection selection, String newName) {
         this.compilation = compilation;
@@ -555,12 +559,37 @@ public final class ExtractMethod {
                     RefusalCodes.INTERNAL_VERIFICATION_FAILED,
                     "The tool's check of its own result failed: " + problem + " This is a bug in the tool.");
         }
+        if (suppressesWhatIsNew(result, verification)) {
+            return attempt(instanceMethod, false, typeText);
+        }
         List<Warning> warnings = new ArrayList<>(result.warnings());
         warnings.addAll(warningsForStringsThatSpell(newName));
         if (result.intended().hasResultRecord()) {
             warnings.addAll(warningsForStringsThatSpell(resultRecordName));
         }
         return Results.success(compilation, result.edits(), warnings);
+    }
+
+    /**
+     * Finds the warnings that the new members would give, though the enclosing method gives none of the kind, and has
+     * the members suppress them. Returns whether there are any, so that the members have to be written again.
+     */
+    private boolean suppressesWhatIsNew(Written result, Verification verification) {
+        TextEdit declaration = result.edits().getLast();
+        Range added = LintWarnings.placeOf(declaration, result.edits());
+        int recordLength = result.intended().hasResultRecord()
+                ? declaration.newText().length() - declaration.newText().lastIndexOf("private record ")
+                : 0;
+        Range method = new Range(file, added.start(), added.end() - recordLength);
+        Range resultRecord = new Range(file, method.end(), added.end());
+        Range replaced = new Range(
+                file,
+                compilation.start(unit, enclosingMethod.getLeaf()),
+                compilation.end(unit, enclosingMethod.getLeaf()));
+        List<String> ofMethod = LintWarnings.added(compilation, replaced, verification.edited.sources, List.of(method));
+        List<String> ofRecord =
+                LintWarnings.added(compilation, replaced, verification.edited.sources, List.of(resultRecord));
+        return warningsOfMethod.addAll(ofMethod) | warningsOfRecord.addAll(ofRecord);
     }
 
     /** What a tree in the selection is expected to bind to: outer locals become parameters, and type variables the new method's own. */
@@ -703,7 +732,12 @@ public final class ExtractMethod {
                                     .map(TypeVariables::nameOf)
                                     .collect(Collectors.joining(", ", "<", ">")));
             returnTypeText = resultRecordType;
-            resultRecord = "private record " + resultRecordName
+            resultRecord = (warningsOfRecord.isEmpty()
+                            ? ""
+                            : LintWarnings.suppressing(warningsOfRecord)
+                                    + lineBreak
+                                    + indentationOfLineAt((int) compilation.start(unit, enclosingMethod.getLeaf())))
+                    + "private record " + resultRecordName
                     + TypeVariables.declarationOf(recordTypeVariables, typeText) + "("
                     + writtenLocals.stream()
                             .map(v -> typeText.apply(v.asType()) + " " + v.getSimpleName())
@@ -719,13 +753,7 @@ public final class ExtractMethod {
         StringBuilder header = new StringBuilder(memberIndentation);
         List<String> suppressedWarnings = warningsSuppressedAtTheSelection();
         if (!suppressedWarnings.isEmpty()) {
-            header.append("@SuppressWarnings(")
-                    .append(suppressedWarnings.size() == 1 ? "" : "{")
-                    .append(suppressedWarnings.stream()
-                            .map(w -> '"' + w.replace("\\", "\\\\").replace("\"", "\\\"") + '"')
-                            .collect(Collectors.joining(", ")))
-                    .append(suppressedWarnings.size() == 1 ? "" : "}")
-                    .append(')')
+            header.append(LintWarnings.suppressing(suppressedWarnings))
                     .append(lineBreak)
                     .append(memberIndentation);
         }
@@ -953,6 +981,7 @@ public final class ExtractMethod {
                 }
             }
         }
+        warnings.addAll(warningsOfMethod);
         return new ArrayList<>(warnings);
     }
 

@@ -1,7 +1,9 @@
 package io.github.riktigrefactor.java.analysis;
 
+import com.sun.source.util.JavacTask;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +33,7 @@ public final class Program extends AbstractMap<String, String> {
     private final Map<String, String> sources;
     private final CompilerSettings settings;
     private Compilation compilation;
+    private List<LintWarnings.Warning> lintWarnings;
     private Program edited;
     private Predicate<String> isPackageAlsoOutside = packageName -> false;
 
@@ -87,6 +90,41 @@ public final class Program extends AbstractMap<String, String> {
             compilation = new Compilation(this);
         }
         return compilation;
+    }
+
+    /** What {@code -Xlint:all} warns about. */
+    List<LintWarnings.Warning> lintWarnings() {
+        if (lintWarnings == null) {
+            var compiler = ToolProvider.getSystemJavaCompiler();
+            var diagnostics = new DiagnosticCollector<JavaFileObject>();
+            List<String> options = new ArrayList<>(settings.options());
+            options.addAll(List.of("-Xlint:all", "-Xmaxwarns", String.valueOf(Integer.MAX_VALUE)));
+            options.addAll(List.of("-implicit:none", "-proc:none"));
+            try (StandardJavaFileManager fileManager =
+                    compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
+                clearClassPath(fileManager);
+                Map<JavaFileObject, String> files = files(fileManager);
+                Map<URI, String> names = new HashMap<>();
+                files.forEach((file, name) -> names.put(file.toUri(), name));
+                var task = (JavacTask) compiler.getTask(null, fileManager, diagnostics, options, null, files.keySet());
+                task.analyze();
+                lintWarnings = new ArrayList<>();
+                for (var diagnostic : diagnostics.getDiagnostics()) {
+                    String category = LintWarnings.categoryOf(diagnostic.toString());
+                    if (category != null && diagnostic.getSource() != null) {
+                        lintWarnings.add(new LintWarnings.Warning(
+                                category,
+                                new LintWarnings.Range(
+                                        names.get(diagnostic.getSource().toUri()),
+                                        diagnostic.getPosition(),
+                                        diagnostic.getPosition())));
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return lintWarnings;
     }
 
     CompilerSettings settings() {

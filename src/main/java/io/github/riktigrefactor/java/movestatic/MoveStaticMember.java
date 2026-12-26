@@ -7,6 +7,7 @@ import com.sun.source.tree.ImportTree;
 import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
@@ -18,6 +19,7 @@ import io.github.riktigrefactor.java.analysis.ClassDependentCode;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Expressions;
+import io.github.riktigrefactor.java.analysis.LintWarnings;
 import io.github.riktigrefactor.java.analysis.MemberMove;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.OutsideVisibility;
@@ -58,8 +60,10 @@ public final class MoveStaticMember {
     private int declarationStart;
     private int declarationEnd;
     private Outcome refusal;
+    private final List<String> suppressed;
 
-    private MoveStaticMember(Compilation compilation, TypeNames typeNames) {
+    private MoveStaticMember(Compilation compilation, TypeNames typeNames, List<String> suppressed) {
+        this.suppressed = suppressed;
         this.typeNames = typeNames;
         this.compilation = compilation;
         this.support = new Support(compilation);
@@ -81,13 +85,27 @@ public final class MoveStaticMember {
         }
         Compilation compilation = prepared.compilation();
         if (naive) {
-            return new MoveStaticMember(compilation, TypeNames.qualified(compilation))
+            return new MoveStaticMember(compilation, TypeNames.qualified(compilation), List.of())
                     .move(file, cursor, target, naive);
         }
-        return TypeNames.shortestThat(
+        return TypeNames.shortestThat(compilation, Outcome.Success.class::isInstance, names -> {
+            var move = new MoveStaticMember(compilation, names, List.of());
+            Outcome outcome = move.move(file, cursor, target, naive);
+            List<String> added = outcome instanceof Outcome.Success ? move.addedWarnings() : List.of();
+            return added.isEmpty()
+                    ? outcome
+                    : new MoveStaticMember(compilation, names, added).move(file, cursor, target, naive);
+        });
+    }
+
+    /** The warnings that the member gives in the target, though it gave none of the kind where it was. */
+    private List<String> addedWarnings() {
+        TextEdit moved = edits.stream().filter(TextEdit::isCopy).findFirst().orElseThrow();
+        return LintWarnings.added(
                 compilation,
-                Outcome.Success.class::isInstance,
-                names -> new MoveStaticMember(compilation, names).move(file, cursor, target, naive));
+                new LintWarnings.Range(sourceFile, declarationStart, declarationEnd),
+                TextEdit.apply(compilation.sources, edits),
+                List.of(LintWarnings.placeOf(moved, edits)));
     }
 
     private void refuse(String code, String message, String file, long start, long end, String suggestion) {
@@ -163,6 +181,18 @@ public final class MoveStaticMember {
         rewriteReferences();
         if (refusal != null && !naive) {
             return refusal;
+        }
+        if (!suppressed.isEmpty()) {
+            var modifiers = declaration instanceof MethodTree method
+                    ? method.getModifiers()
+                    : ((VariableTree) declaration).getModifiers();
+            mover.innerEdits.addAll(LintWarnings.suppress(
+                    compilation,
+                    sourceUnit,
+                    modifiers,
+                    declarationStart,
+                    suppressed,
+                    "\n" + mover.indentationInTheTarget()));
         }
         mover.moveDeclaration(edits);
         edits.addAll(typeNames.imports());
