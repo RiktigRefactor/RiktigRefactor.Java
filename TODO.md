@@ -21,7 +21,7 @@
 - Publish to npm for the first time (see [publishing to npm](CONTRIBUTING.md#publishing-to-npm)); then add the npm badge to the README, and take out what says it is not on npm yet.
 - Options of the specification that are not supported yet: `allowFewerEvaluations` for Extract Variable.
 - Extract IIFE writes the full names of types, such as `java.lang.String`; the other refactorings write simple names, with an import where that captures nothing (`TypeNames`).
-- MCP server and `explain-refusal`: no `batch` tool until the tool has batch mode; `explain_refusal` gives no `example`.
+- MCP server and `explain-refusal`: `explain_refusal` gives no `example`.
 - Decide whether these belong in the specification's limitations; the tool accepts them, some with the warning `string-matches-name`:
   a name compared with `Method.getName()`, as in a `Proxy` handler or a `switch`; a constant of a non-Java file that names a member alone, or that code matches with a listing (`getFields`, `Introspector`); the names `Main$1`, `Main$2` of anonymous classes, which Extract Method can swap; and code that walks the stack to find its class.
 - `class-dependent-code` refuses every `Method.invoke`, `Field.get` and similar call in code that moves to another class.

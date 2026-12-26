@@ -202,7 +202,6 @@ Its exit code is 2 when the workspace does not load, and 0 otherwise; a newer ve
 The exit code of the other commands is 0 on success, 1 when the refactoring is refused, and 2 on an error such as an unknown file.
 It is 3 only when `--commit` applied the change but git made no commit.
 For the MCP server, `riktig-java mcp`, see [the MCP server](mcp.md).
-Batch mode is not implemented yet.
 
 ## Java version
 
