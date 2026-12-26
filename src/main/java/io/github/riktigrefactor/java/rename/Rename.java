@@ -17,6 +17,7 @@ import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.NameLocator;
 import io.github.riktigrefactor.java.analysis.Names;
+import io.github.riktigrefactor.java.analysis.NewerPlatform;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Occurrences.Occurrence;
 import io.github.riktigrefactor.java.analysis.OutsideVisibility;
@@ -200,6 +201,18 @@ public final class Rename {
                     file,
                     at.start(),
                     at.end());
+        }
+        for (String name : List.of(oldName, newName)) {
+            String overridden = NewerPlatform.methodOverriddenBy(compilation, targets, name);
+            if (overridden != null) {
+                return Outcome.refuse(
+                        RefusalCodes.OVERRIDING_WOULD_CHANGE,
+                        "The code is compiled for an older Java, but on a newer one a method named '" + name
+                                + "' overrides " + overridden + ", so the rename would change which method runs.",
+                        file,
+                        at.start(),
+                        at.end());
+            }
         }
         // A type gives its name to what is serialized anyway, as reflection does.
         String classOfLostLambdas =

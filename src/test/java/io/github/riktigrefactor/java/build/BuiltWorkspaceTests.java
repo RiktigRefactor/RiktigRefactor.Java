@@ -421,6 +421,35 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void refusesANameWithWhichANewerJavaWouldMakeAMethodAnOverride() throws IOException, InputException {
+        copy("maven-single");
+        // List.getFirst is new in Java 21, and the project is compiled for Java 17.
+        write("src/main/java/shop/Orders.java", """
+                package shop;
+
+                public class Orders extends java.util.ArrayList<Order> {
+                    private static final long serialVersionUID = 1;
+
+                    public Object cheapest() {
+                        return null;
+                    }
+
+                    public Object getLast() {
+                        return null;
+                    }
+                }
+                """);
+
+        Refusal added = refusal(rename("src/main/java/shop/Orders.java", "Object (cheapest)", "getFirst"));
+        assertEquals("overriding-would-change", added.code());
+        assertTrue(added.message().contains("getFirst"), added.message());
+        Refusal removed = refusal(rename("src/main/java/shop/Orders.java", "Object (getLast)", "newest"));
+        assertEquals("overriding-would-change", removed.code());
+        assertTrue(removed.message().contains("getLast"), removed.message());
+        changedLines(rename("src/main/java/shop/Orders.java", "Object (cheapest)", "leastExpensive"));
+    }
+
+    @Test
     void refusesWhereTheChangeIsWrongInOnePart() throws IOException, InputException {
         copy("maven-multi");
         // The class is in the same package, but in a module that this one does not depend on.
@@ -685,6 +714,10 @@ class BuiltWorkspaceTests {
                     + success.warnings().stream().map(Warning::message).toList());
         }
         return ((Outcome.Refused) result.outcome()).reason();
+    }
+
+    private void write(String file, String text) throws IOException {
+        Files.writeString(project.resolve(file), text);
     }
 
     private void replace(String file, String old, String replacement) throws IOException {
