@@ -4,6 +4,7 @@
 
 [![Build and test](https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/workflows/build-and-test.yml)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
+[![npm](https://img.shields.io/npm/v/riktig-java)](https://www.npmjs.com/package/riktig-java)
 
 Built on the JDK's compiler API (`javax.tools` and `com.sun.source`).
 *Riktig* (Swedish/Norwegian) means correct.
@@ -55,8 +56,9 @@ Or run it without installing: `npx -y riktig-java skill`.
 No JDK is needed: npm installs a Java runtime for Linux (glibc), macOS or Windows, on x64 or arm64.
 Set `RIKTIG_JAVA` to the `java` program of a JDK 25 or later to run it on that one instead.
 
-`riktig-java` is not on npm yet.
-Until it is, download the jar from the [releases page](https://github.com/RiktigRefactor/RiktigRefactor.Java/releases) and run it with Java 25, as `java -jar riktigrefactor-java-VERSION.jar`; the examples call that `riktig-java`.
+The releases so far are all prereleases.
+
+You can also install without npm: download the jar from the [releases page](https://github.com/RiktigRefactor/RiktigRefactor.Java/releases) and run it with Java 25, as `java -jar riktigrefactor-java-VERSION.jar`; the examples call that `riktig-java`.
 
 ## What it can do
 
