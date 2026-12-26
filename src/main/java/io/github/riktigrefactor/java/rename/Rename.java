@@ -24,6 +24,7 @@ import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Roles;
+import io.github.riktigrefactor.java.analysis.SerializedLambdas;
 import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
@@ -199,6 +200,23 @@ public final class Rename {
                     file,
                     at.start(),
                     at.end());
+        }
+        // A type gives its name to what is serialized anyway, as reflection does.
+        String classOfLostLambdas =
+                target instanceof TypeElement ? null : SerializedLambdas.lostIn(compilation, verification.edited);
+        if (classOfLostLambdas != null) {
+            String message = "Serialized lambdas and method references of " + classOfLostLambdas
+                    + " are found by a name that the rename would change, so those serialized before it could no longer be read.";
+            if (!allowDynamicAccess) {
+                return Outcome.refuse(
+                        RefusalCodes.DYNAMIC_ACCESS,
+                        message,
+                        file,
+                        at.start(),
+                        at.end(),
+                        "If none are stored or sent to another version of the program, pass allowDynamicAccess (--allow-dynamic-access) to rename anyway.");
+            }
+            warnings.add(new Warning(WarningCodes.DYNAMIC_ACCESS, message, file, at.start(), at.end()));
         }
         if (!isLocal(target)) {
             for (DynamicAccess.Use use : DynamicAccess.of(compilation, spellings(target, oldName))) {

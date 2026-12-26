@@ -7,6 +7,7 @@ import java.lang.classfile.ClassModel;
 import java.lang.classfile.CodeModel;
 import java.lang.classfile.MethodModel;
 import java.lang.classfile.Opcode;
+import java.lang.classfile.instruction.ConstantInstruction;
 import java.lang.classfile.instruction.TypeCheckInstruction;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -71,6 +73,30 @@ public final class ClassFiles {
     /** The class with this binary name, or null. */
     ClassModel named(String binaryName) {
         return classes.get(binaryName);
+    }
+
+    /**
+     * What the method that finds a serializable lambda or method reference again compares, by the class that has it: the
+     * names of the methods that the lambdas were compiled to, or that the references name.
+     */
+    Map<String, Set<String>> namesOfSerializedLambdas() {
+        Map<String, Set<String>> names = new TreeMap<>();
+        for (ClassModel type : classes.values()) {
+            for (MethodModel method : type.methods()) {
+                if (method.methodName().equalsString("$deserializeLambda$")) {
+                    names.put(
+                            type.thisClass().asInternalName(),
+                            method.code().stream()
+                                    .flatMap(CodeModel::elementStream)
+                                    .filter(ConstantInstruction.class::isInstance)
+                                    .map(element -> ((ConstantInstruction) element).constantValue())
+                                    .filter(String.class::isInstance)
+                                    .map(String.class::cast)
+                                    .collect(Collectors.toSet()));
+                }
+            }
+        }
+        return names;
     }
 
     /** How many casts to each type the code of the program has. */

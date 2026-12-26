@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "words"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a715.13.3 Run-Time Evaluation of Method References"
+  ],
+  "notes": "A method reference that was serialized before is found by the name of the method."
+}
