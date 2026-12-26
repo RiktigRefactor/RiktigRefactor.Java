@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "OrderDescription"
+  },
+  "refuse": "name-used-by-runtime",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a713.1 The Form of a Binary"
+  ],
+  "notes": "The Introspector finds the class by the name of the bean."
+}

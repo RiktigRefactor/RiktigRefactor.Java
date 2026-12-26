@@ -373,6 +373,15 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
+        if (target instanceof TypeElement launched && Roles.canBeLaunched(compilation, launched)) {
+            return Outcome.refuse(
+                    RefusalCodes.ENTRY_POINT,
+                    "The java launcher finds '" + oldName
+                            + "', or a class in it, by its name, because it has a main method.",
+                    file,
+                    at.start(),
+                    at.end());
+        }
         return null;
     }
 

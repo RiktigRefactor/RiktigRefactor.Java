@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "create"
+  },
+  "refuse": "name-used-by-runtime",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a78.4.8.2 Hiding (by Class Methods)"
+  ],
+  "notes": "Swing calls the method by its name; without it, that of the superclass."
+}
