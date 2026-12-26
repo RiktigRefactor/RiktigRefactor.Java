@@ -450,6 +450,18 @@ class BuiltWorkspaceTests {
     }
 
     @Test
+    void refusesANameThatTheEncodingOfTheBuildReadsInAnotherWay() throws IOException, InputException {
+        copy("maven-single");
+        replace("pom.xml", ">UTF-8</project.build.sourceEncoding>", ">ISO-8859-1</project.build.sourceEncoding>");
+
+        Refusal refusal = refusal(rename("src/main/java/shop/Order.java", "int (total)", "größe"));
+
+        assertEquals("input-has-errors", refusal.code());
+        assertTrue(refusal.message().contains("ISO-8859-1"), refusal.message());
+        changedLines(rename("src/main/java/shop/Order.java", "int (total)", "sum"));
+    }
+
+    @Test
     void refusesWhereTheChangeIsWrongInOnePart() throws IOException, InputException {
         copy("maven-multi");
         // The class is in the same package, but in a module that this one does not depend on.
