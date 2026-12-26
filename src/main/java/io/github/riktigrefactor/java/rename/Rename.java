@@ -24,6 +24,7 @@ import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Roles;
+import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
@@ -333,6 +334,16 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
+        String generatedAlike = memberNamedAsTheCompilerCouldFor(newName);
+        if (generatedAlike != null) {
+            return Outcome.refuse(
+                    RefusalCodes.CONFLICTING_DECLARATION,
+                    "The compiler can generate a member for '" + newName + "' with the name of the existing '"
+                            + generatedAlike + "'.",
+                    file,
+                    at.start(),
+                    at.end());
+        }
         if (!isLocal(target) && Names.mayClashWithGeneratedName(newName)) {
             return Outcome.refuse(
                     RefusalCodes.NAME_USED_BY_RUNTIME,
@@ -383,6 +394,22 @@ public final class Rename {
                     at.end());
         }
         return null;
+    }
+
+    /**
+     * A member such as {@code val$total}, which is what the compiler names the field that keeps a captured local
+     * {@code total}, or {@code lambda$total$0}. It finds such a clash only when it writes class files.
+     */
+    private String memberNamedAsTheCompilerCouldFor(String name) {
+        return new SourceTypes(compilation)
+                .all.stream()
+                        .flatMap(type -> type.getEnclosedElements().stream())
+                        .filter(member -> member.getKind().isField() || member.getKind() == ElementKind.METHOD)
+                        .map(member -> member.getSimpleName().toString())
+                        .filter(existing -> existing.contains("$")
+                                && List.of(existing.split("\\$")).contains(name))
+                        .findFirst()
+                        .orElse(null);
     }
 
     private boolean isRecordComponentOrItsParts(Element target) {
