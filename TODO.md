@@ -13,8 +13,12 @@ Extract Method, Extract IIFE and Move Static Member stay 🟡 until they are fix
 
 ## Remaining work
 
-- Rename is marked ✅, but the tool still treats it as experimental: stop requiring `--experimental` for it, and update the help, `doctor`, the MCP descriptions and the docs that say it is needed.
-- [docs/hazards.md](docs/hazards.md) has no answers for Rename, which the specification asks of a ✅ refactoring.
+- Rename is marked ✅ in the README, but still needs `--experimental`, because it lacks two of the [requirements](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#experimental-refactorings):
+  - Its preconditions are not all allow-lists.
+    `Rename.checkRenameable` accepts every kind of symbol that it does not name, and `Roles` and `DynamicAccess` list the names and lookups of the JDK that are known to matter.
+    They missed 11 (see [Adversarial passes](docs/hazards.md#adversarial-passes)).
+  - An adversarial pass by another model has to find nothing on the version that has those fixes.
+  When both are met, stop requiring the option, and update the help, `doctor`, the MCP descriptions, the docs, and the specification's sentence about the core set.
 - Needless refusals of common code, from the adversarial pass:
   - A selection that only assigns a local declared before it without a value (`String s;`, then extract `s = f();`): `would-introduce-errors`, "variable s might not have been initialized".
   - Every refactoring in a project that uses Lombok: `annotation-processor` (documented).
@@ -23,7 +27,7 @@ Extract Method, Extract IIFE and Move Static Member stay 🟡 until they are fix
   - Extract Method in an enum constant body, an interface default method or a field initializer: `unsupported-place` (documented), though Extract IIFE works there.
   - Move Static Member into a class whose name a local variable obscures at a call: `would-introduce-errors` instead of using the qualified name.
 - Not covered by the adversarial pass:
-  - `--commit`, the MCP server, `request`, and the refactorings other than Rename, Extract Method, Extract IIFE and Move Static Member.
+  - `--commit`, the MCP server and `request` (tried only a little, with Rename), and the refactorings other than Rename, Extract Method, Extract IIFE and Move Static Member.
   - Spring and other real frameworks, annotation processors of others than Lombok, Kotlin or Groovy sources beside Java, and Gradle with generated sources.
   - `--release` 8, 11 and 17 projects, Windows, Javadoc under `-Xdoclint`, and real projects other than JSON-java.
 
@@ -42,7 +46,7 @@ Extract Method, Extract IIFE and Move Static Member stay 🟡 until they are fix
   - Replace Duplicate Method: methods of different classes, with other signatures or modifiers, or that can be overridden.
   - Replace Parameter with Value: constants as arguments, and parameters of constructors, lambdas and interface methods.
   - Everywhere: Unicode escapes outside literals and comments.
-- [docs/hazards.md](docs/hazards.md) answers the hazards for Extract Method only; write the answers of the other refactorings down.
+- [docs/hazards.md](docs/hazards.md) answers the hazards for Rename and Extract Method only; write the answers of the other refactorings down.
 - Options of the specification that are not supported yet: `allowFewerEvaluations` for Extract Variable.
 - Extract IIFE writes the full names of types, such as `java.lang.String`; the other refactorings write simple names, with an import where that captures nothing (`TypeNames`).
 - MCP server and `explain-refusal`: `explain_refusal` gives no `example`.
