@@ -11,6 +11,8 @@ Every refactoring is experimental: it might change behavior in cases that nobody
 So every command needs `--experimental`; without it the tool refuses with `experimental-refactoring`.
 Review the diff and run the tests after using one.
 
+Where `riktig-java` is not installed but npm is, run it as `npx -y riktig-java`.
+
 ## Refactorings
 
 | Command | Location | What it does |
