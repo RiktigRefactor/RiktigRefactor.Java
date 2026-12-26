@@ -1,14 +1,23 @@
 package io.github.riktigrefactor.java.extractiife;
 
+import com.sun.source.tree.BlockTree;
+import com.sun.source.tree.ClassTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.ModifiersTree;
+import com.sun.source.tree.VariableTree;
+import com.sun.source.util.TreePath;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import io.github.riktigrefactor.java.analysis.Compilation;
+import io.github.riktigrefactor.java.analysis.LintWarnings;
+import io.github.riktigrefactor.java.analysis.LintWarnings.Range;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Verification;
 import io.github.riktigrefactor.java.extraction.Captures;
 import io.github.riktigrefactor.java.extraction.Selection;
 import io.github.riktigrefactor.java.extraction.SelectionPreconditions;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -76,15 +85,29 @@ public final class ExtractIife {
                                 + "', a member of an enclosing instance, which can't be passed in as a parameter.");
             }
         }
+        Outcome outcome = write(captures, naive, List.of());
+        if (naive || !(outcome instanceof Outcome.Success success)) {
+            return outcome;
+        }
+        List<TextEdit> suppressing = editsThatSuppressNewWarnings(success.edits());
+        if (suppressing.isEmpty()) {
+            return outcome;
+        }
+        Outcome withoutNewWarnings = write(captures, false, suppressing);
+        return withoutNewWarnings instanceof Outcome.Success ? withoutNewWarnings : outcome;
+    }
+
+    private Outcome write(Captures captures, boolean naive, List<TextEdit> suppressing) {
         IifeWriter writer = new IifeWriter(compilation, file, selection, captures, naive);
         Outcome generated = writer.write();
         if (generated instanceof Outcome.Refused refused) {
             return naive ? generated : refused;
         }
-        List<TextEdit> edits = ((Outcome.Success) generated).edits();
         if (naive) {
             return generated;
         }
+        List<TextEdit> edits = new ArrayList<>(((Outcome.Success) generated).edits());
+        edits.addAll(suppressing);
         Verification verification = Verification.verify(
                 compilation,
                 edits,
@@ -99,7 +122,65 @@ public final class ExtractIife {
         if (verification.refusal != null) {
             return new Outcome.Refused(verification.refusal);
         }
-        return generated;
+        return new Outcome.Success(edits, ((Outcome.Success) generated).warnings());
+    }
+
+    /**
+     * The lambda's signature can name a type, such as a deprecated or raw one, whose warning a declaration elsewhere
+     * suppresses. The smallest declaration around the new code then suppresses it too.
+     */
+    private List<TextEdit> editsThatSuppressNewWarnings(List<TextEdit> edits) {
+        TreePath member = selection.roots().getFirst();
+        while (!(member.getLeaf() instanceof MethodTree) && !isAField(member)) {
+            member = member.getParentPath();
+            if (member == null || member.getLeaf() instanceof ClassTree) {
+                // An initializer block has no place for an annotation.
+                return List.of();
+            }
+        }
+        Range before = rangeOf(member);
+        List<String> added = LintWarnings.added(
+                compilation,
+                before,
+                TextEdit.apply(compilation.sources, edits),
+                List.of(LintWarnings.placeOfCodeAround(before, edits)));
+        if (added.isEmpty()) {
+            return List.of();
+        }
+        TreePath declaration = selection.roots().getFirst();
+        while (declaration != member) {
+            boolean isALocal = declaration.getLeaf() instanceof VariableTree
+                    && declaration.getParentPath().getLeaf() instanceof BlockTree;
+            if (isALocal && hasAllNewWarnings(rangeOf(declaration), before, edits, added)) {
+                break;
+            }
+            declaration = declaration.getParentPath();
+        }
+        var unit = declaration.getCompilationUnit();
+        int start = (int) rangeOf(declaration).start();
+        String text = compilation.sources.get(file);
+        String line = text.substring(text.lastIndexOf('\n', start - 1) + 1, start);
+        ModifiersTree modifiers = declaration.getLeaf() instanceof MethodTree method
+                ? method.getModifiers()
+                : ((VariableTree) declaration.getLeaf()).getModifiers();
+        return LintWarnings.suppress(compilation, unit, modifiers, start, added, line.isBlank() ? "\n" + line : " ");
+    }
+
+    private boolean hasAllNewWarnings(Range declaration, Range member, List<TextEdit> edits, List<String> categories) {
+        return LintWarnings.areAllIn(
+                TextEdit.apply(compilation.sources, edits),
+                LintWarnings.placeOfCodeAround(member, edits),
+                LintWarnings.placeOfCodeAround(declaration, edits),
+                categories);
+    }
+
+    private static boolean isAField(TreePath path) {
+        return path.getLeaf() instanceof VariableTree && path.getParentPath().getLeaf() instanceof ClassTree;
+    }
+
+    private Range rangeOf(TreePath path) {
+        var unit = path.getCompilationUnit();
+        return new Range(file, compilation.start(unit, path.getLeaf()), compilation.end(unit, path.getLeaf()));
     }
 
     private Outcome refuse(String code, String message) {

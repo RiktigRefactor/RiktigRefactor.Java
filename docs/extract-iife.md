@@ -18,6 +18,7 @@ Every local the selection uses is passed in as a parameter, and so is `this` (as
 A Java lambda parameter can't have the name of a local in scope, so parameters are named after the local with an `Arg` suffix.
 The functional interface is a `java.util.function` type when one matches the exact parameter and return types without boxing; otherwise, and when the selection throws checked exceptions, a local interface is declared before the enclosing statement, with the method's type variables as its own and a `throws` clause.
 A local the statements assign is returned and assigned back; several are returned in a local record.
+When the lambda's type brings a warning of `-Xlint:all` of a kind that the code around it does not give, such as for a deprecated or raw type, the declaration of the local around it, or else the enclosing method or field, gets a `@SuppressWarnings` for it, so a build that treats warnings as errors still compiles.
 
 ## A selection that returns
 

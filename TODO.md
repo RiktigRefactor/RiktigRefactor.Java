@@ -2,14 +2,9 @@
 
 ## Bugs
 
-Both break a build with `-Xlint:all -Werror` that passed before.
-Extract Method, Extract IIFE and Move Static Member stay 🟡 until they are fixed.
-
-- Extract Method and Extract IIFE repeat a deprecated, for-removal or raw type in the new signature or cast without the `@SuppressWarnings` that covered it.
-  Example: with a `@Deprecated class OldType`, extract the second statement of `@SuppressWarnings("deprecation") OldType o = new OldType(); System.out.println(o.v);`.
-  The same with `"removal"` and `@Deprecated(forRemoval = true)`, and with `"rawtypes"` on `Map m = new HashMap<String, String>();`.
-- Move Static Member drops what the source class's `@SuppressWarnings` suppressed for the moved member.
-  Example: move `static String usesOld() { return Legacy.old(); }`, where `old` is `@Deprecated`, out of a `@SuppressWarnings("deprecation") class Source`; likewise with `"removal"`, and with `"rawtypes"` and `"unchecked"` for raw `List` code.
+- Convert to Instance Method drops what the source class's `@SuppressWarnings` suppressed for the moved method, which breaks a build with `-Xlint:all -Werror` that passed before.
+  Example: move `static String old(Target t) { return Legacy.old(); }`, where `old` is `@Deprecated`, out of a `@SuppressWarnings("deprecation") class Source`.
+  Move Static Member had the same bug; `LintWarnings` is the fix.
 
 ## Remaining work
 
