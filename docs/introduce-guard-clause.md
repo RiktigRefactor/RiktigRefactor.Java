@@ -2,14 +2,18 @@
 
 Introduce Guard Clause turns an `if` that ends a void method, constructor or loop body into an early exit followed by the old body:
 
+## Before
+
 ```java
-// Before
 if (polite) {
     greet();
     welcome();
 }
+```
 
-// After
+## After
+
+```java
 if (!polite) {
     return;
 }

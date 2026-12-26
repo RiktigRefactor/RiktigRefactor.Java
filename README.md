@@ -352,12 +352,16 @@ See more details in [docs/convert-static-method-to-instance-method.md](docs/conv
 
 Remove Unused Import deletes an import declaration that nothing depends on, and refuses when it is in use or a documentation comment may refer to it.
 
+#### Before
+
 ```java
-// Before
 import java.util.ArrayList;
 import lib.Util;
+```
 
-// After
+#### After
+
+```java
 import java.util.ArrayList;
 ```
 
@@ -367,11 +371,15 @@ See more details in [docs/remove-unused-import.md](docs/remove-unused-import.md)
 
 Extract Constant moves a number, character, boolean or string literal to a `static final` field in the innermost class, and names the field in place of the literal.
 
-```java
-// Before
-int total = qty * 25;
+#### Before
 
-// After
+```java
+int total = qty * 25;
+```
+
+#### After
+
+```java
 static final int PRICE = 25;
 // ...
 int total = qty * PRICE;
@@ -384,8 +392,9 @@ See more details in [docs/extract-constant.md](docs/extract-constant.md).
 
 Return from Each Branch replaces `x = v;` at the end of each `if` / `else` branch with `return v;`, when `return x;` follows.
 
+#### Before
+
 ```java
-// Before
 int result = 0;
 if (flag) {
     result = 1;
@@ -393,8 +402,11 @@ if (flag) {
     result = 2;
 }
 return result;
+```
 
-// After
+#### After
+
+```java
 int result = 0;
 if (flag) {
     return 1;
@@ -409,12 +421,16 @@ See more details in [docs/return-from-each-branch.md](docs/return-from-each-bran
 
 Remove Dead Assignment deletes an assignment or declaration of a local that is never read, when the value has no effect.
 
+#### Before
+
 ```java
-// Before
 int used = 2;
 int unused = used + 40;
+```
 
-// After
+#### After
+
+```java
 int used = 2;
 ```
 
@@ -424,13 +440,17 @@ See more details in [docs/remove-dead-assignment.md](docs/remove-dead-assignment
 
 Introduce Guard Clause turns `if (c) { A }` that ends a void method, constructor or loop body into `if (!c) { return; } A` (`continue` in a loop).
 
+#### Before
+
 ```java
-// Before
 if (polite) {
     greet();
 }
+```
 
-// After
+#### After
+
+```java
 if (!polite) {
     return;
 }
@@ -443,11 +463,15 @@ See more details in [docs/introduce-guard-clause.md](docs/introduce-guard-clause
 
 Extract Variable assigns a selected expression to a new local variable declared just before its statement, when evaluating it earlier cannot be observed.
 
-```java
-// Before
-return price * qty + shipping;
+#### Before
 
-// After
+```java
+return price * qty + shipping;
+```
+
+#### After
+
+```java
 int subtotal = price * qty;
 return subtotal + shipping;
 ```
@@ -459,12 +483,16 @@ See more details in [docs/extract-variable.md](docs/extract-variable.md).
 
 Replace Parameter with Value drops a parameter that every call passes the same literal for, and assigns the literal to a local of the same name at the start of the method.
 
+#### Before
+
 ```java
-// Before
 static int shift(int value, int offset) { return value + offset; }
 // ... shift(10, -3) ... shift(1, -3)
+```
 
-// After
+#### After
+
+```java
 static int shift(int value) {
     int offset = -3;
     return value + offset;
@@ -479,12 +507,16 @@ See more details in [docs/replace-parameter-with-value.md](docs/replace-paramete
 
 Inline Variable replaces every use of a local variable with its initializer, and deletes the declaration, when the initializer is a literal or an expression of literals and never-reassigned locals that cannot throw.
 
+#### Before
+
 ```java
-// Before
 int base = 2 + 3;
 int scaled = base * 4;
+```
 
-// After
+#### After
+
+```java
 int scaled = (2 + 3) * 4;
 ```
 
@@ -494,13 +526,17 @@ See more details in [docs/inline-variable.md](docs/inline-variable.md).
 
 Unroll Loop replaces a counting `for` loop over integer literals, or an enhanced `for` over an array creation of literals, by one block per iteration.
 
+#### Before
+
 ```java
-// Before
 for (String word : new String[] {"a", "b"}) {
     out.add(word);
 }
+```
 
-// After
+#### After
+
+```java
 {
     String word = "a";
     out.add(word);
@@ -517,11 +553,15 @@ See more details in [docs/unroll-loop.md](docs/unroll-loop.md).
 
 Inline Function replaces a call of a static method with the method's body, assigning the arguments to locals named after the parameters.
 
-```java
-// Before
-int result = sum(3, 4) * 2;
+#### Before
 
-// After
+```java
+int result = sum(3, 4) * 2;
+```
+
+#### After
+
+```java
 int a = 3;
 int b = 4;
 int result = (a + b) * 2;
@@ -534,13 +574,17 @@ See more details in [docs/inline-function.md](docs/inline-function.md).
 
 Replace Duplicate Method points every reference to a duplicate method at an identical method of the same class, and deletes the duplicate.
 
+#### Before
+
 ```java
-// Before
 static int factorial(int n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 static int fact(int k) { return k <= 1 ? 1 : k * fact(k - 1); }
 // ... fact(4) ...
+```
 
-// After
+#### After
+
+```java
 static int factorial(int n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 // ... factorial(4) ...
 ```
@@ -553,14 +597,18 @@ See more details in [docs/replace-duplicate-method.md](docs/replace-duplicate-me
 Extract Object from Arguments groups some parameters of a method into a new nested record, declared after the method.
 The method gets a record parameter and copies its components into locals of the old parameter names, and every call builds the record.
 
+#### Before
+
 ```java
-// Before
 static int area(int scale, int width, int height) {
     return scale * width * height;
 }
 // call: area(2, 3, 4)
+```
 
-// After
+#### After
+
+```java
 static int area(int scale, Size size) {
     int width = size.width();
     int height = size.height();

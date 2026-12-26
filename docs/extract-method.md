@@ -2,11 +2,15 @@
 
 Extract Method moves a selected expression, or whole statements of one block, into a new private method, and replaces the selection with a call of it, in the specification's Java form:
 
-```java
-// Before
-int total = price * qty + 1;
+**Before**:
 
-// After
+```java
+int total = price * qty + 1;
+```
+
+**After**:
+
+```java
 int total = subtotal(price, qty) + 1;
 ...
 private static int subtotal(int price, int qty) {
@@ -21,16 +25,20 @@ A local the statements assign is returned and assigned back; several are returne
 A selection that is the tail of its method, constructor or lambda may contain `return`, as [in Extract IIFE](extract-iife.md#a-selection-that-returns).
 The call is then `return total(price, qty);`, or `total(price, qty);` where the function returns no value, and the new method returns what the function returns:
 
+**Before**:
+
 ```java
-// Before
 static int sign(int x) {
     if (x > 0) {
         return 1;
     }
     return -1;
 }
+```
 
-// After
+**After**:
+
+```java
 static int sign(int x) {
     return signOf(x);
 }

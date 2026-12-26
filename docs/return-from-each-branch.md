@@ -3,8 +3,9 @@
 Return from Each Branch replaces `x = value;` at the end of each branch of an `if` / `else if` / `else` chain with `return value;`, when `return x;` follows the chain, and deletes that final `return x;`.
 The cursor is on the `if` statement.
 
+## Before
+
 ```java
-// Before
 int result = 0;
 if (flag) {
     result = 1;
@@ -12,8 +13,11 @@ if (flag) {
     result = 2;
 }
 return result;
+```
 
-// After
+## After
+
+```java
 int result = 0;
 if (flag) {
     return 1;

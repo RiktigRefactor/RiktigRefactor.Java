@@ -5,13 +5,17 @@ The arguments are assigned to new locals named after the parameters, the stateme
 An argument that is a local of the caller with the name and type of the parameter needs no new local, when neither the body nor another argument assigns it.
 The method's definition stays, and other calls are not changed.
 
+## Before
+
 ```java
-// Before
 static int sum(int a, int b) { return a + b; }
 // ...
 int result = sum(3, 4) * 2;
+```
 
-// After
+## After
+
+```java
 int a = 3;
 int b = 4;
 int result = (a + b) * 2;

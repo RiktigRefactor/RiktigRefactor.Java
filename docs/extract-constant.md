@@ -2,11 +2,15 @@
 
 Extract Constant moves a selected number, character, boolean or string literal to a `static final` field at the top of the innermost class that contains it, and names the field in place of the literal:
 
-```java
-// Before
-int total = qty * 25;
+## Before
 
-// After (in the class)
+```java
+int total = qty * 25;
+```
+
+## After (in the class)
+
+```java
 static final int PRICE = 25;
 // ...
 int total = qty * PRICE;

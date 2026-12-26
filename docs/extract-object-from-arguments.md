@@ -3,14 +3,18 @@
 Extract Object from Arguments groups some parameters of a method into a new nested record.
 The cursor is on the method's name, and the options name the parameters to group, the record type, and the new parameter.
 
+## Before
+
 ```java
-// Before
 static int area(int scale, int width, int height) {
     return scale * width * height;
 }
 // call: area(2, 3, 4)
+```
 
-// After
+## After
+
+```java
 static int area(int scale, Size size) {
     int width = size.width();
     int height = size.height();
