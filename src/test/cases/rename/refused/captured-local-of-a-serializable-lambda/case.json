@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "kept"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a715.27.4 Run-Time Evaluation of Lambda Expressions"
+  ],
+  "notes": "The name of the method for the lambda has a hash of the names of what it captures."
+}

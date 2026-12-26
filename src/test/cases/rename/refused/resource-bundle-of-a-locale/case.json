@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "Texts_nl"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a713.1 The Form of a Binary"
+  ],
+  "notes": "The string names the base; the locale gives the rest of the name."
+}

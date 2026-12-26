@@ -297,6 +297,19 @@ public final class BuiltWorkspace implements AutoCloseable {
                         "Change what the file is made from, or do this refactoring by hand."));
             }
         }
+        for (TextEdit edit : success.edits()) {
+            for (Part part : parts.compiling(Set.of(edit.file()))) {
+                if (!part.arguments().readsAsUtf8() && edit.newText().chars().anyMatch(c -> c > 127)) {
+                    return refusal(new BuildProblem(
+                            RefusalCodes.INPUT_HAS_ERRORS,
+                            "The build reads the source files as " + part.arguments().encoding
+                                    + ", which reads '" + edit.newText()
+                                    + "' in another way than UTF-8, the only encoding that the tool writes.",
+                            edit.file(),
+                            "Set the encoding of the build to UTF-8, or choose a name of ASCII characters."));
+                }
+            }
+        }
         return success;
     }
 

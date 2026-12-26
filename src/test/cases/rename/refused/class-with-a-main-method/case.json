@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "Starter"
+  },
+  "refuse": "entry-point",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a712.1.4 Invoke a main Method"
+  ],
+  "notes": "The launcher finds the class by a name that no code spells, which the program does here."
+}

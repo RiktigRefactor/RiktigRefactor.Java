@@ -2,12 +2,15 @@ package io.github.riktigrefactor.java.analysis;
 
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.ModuleElement;
+import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.util.ElementFilter;
 
@@ -24,6 +27,10 @@ public final class Roles {
             "java.lang.SuppressWarnings",
             "java.lang.SafeVarargs",
             "java.lang.FunctionalInterface");
+
+    /** What java.beans adds to the name of a bean, and the type that a class of such a name then has. */
+    private static final Map<String, String> BEAN_COMPANIONS =
+            Map.of("BeanInfo", "java.beans.BeanInfo", "Editor", "java.beans.PropertyEditor");
 
     private Roles() {}
 
@@ -78,6 +85,12 @@ public final class Roles {
 
     /** What finds the member when it has this name, by a convention that depends on its class; or null. */
     public static String roleOfName(Element member, String name) {
+        if ("createUI".equals(name) && isStaticWithParameter(member, "javax.swing.JComponent")) {
+            return "Swing calls a static method named 'createUI' of the class of a look and feel.";
+        }
+        if ("from".equals(name) && isStaticWithParameter(member, "javax.management.openmbean.CompositeData")) {
+            return "JMX calls a static method named 'from' to make an object of the class for an MXBean.";
+        }
         if (member.getKind() == ElementKind.METHOD && "provider".equals(name)) {
             for (Element e = member; e != null; e = e.getEnclosingElement()) {
                 if (e instanceof ModuleElement module
@@ -103,6 +116,9 @@ public final class Roles {
             }
         }
         String oldName = type.getSimpleName().toString();
+        if (Stream.of(oldName, newName).anyMatch(name -> isFoundAsABeanCompanion(sourceTypes, type, name))) {
+            return "java.beans finds a class by the name of a bean, such as OrderBeanInfo or OrderEditor for Order.";
+        }
         boolean isManagementInterface = type.getKind().isInterface()
                 && Stream.of(oldName, newName).anyMatch(name -> name.endsWith("MBean") || name.endsWith("MXBean"));
         boolean hasManagementInterface = sourceTypes.supertypes(type).stream()
@@ -111,6 +127,51 @@ public final class Roles {
         return isManagementInterface || hasManagementInterface
                 ? "JMX finds the interface of a managed class by the names of both, such as HelloMBean for Hello."
                 : null;
+    }
+
+    /** Whether the type would be one that java.beans looks up for a bean, or be a bean that has one, with this name. */
+    private static boolean isFoundAsABeanCompanion(SourceTypes sourceTypes, TypeElement type, String name) {
+        return BEAN_COMPANIONS.entrySet().stream().anyMatch(companion -> {
+            boolean isOne = name.endsWith(companion.getKey()) && inherits(sourceTypes, type, companion.getValue());
+            return isOne
+                    || sourceTypes.all.stream()
+                            .anyMatch(other -> other.getSimpleName().contentEquals(name + companion.getKey())
+                                    && inherits(sourceTypes, other, companion.getValue()));
+        });
+    }
+
+    private static boolean inherits(SourceTypes sourceTypes, TypeElement type, String supertypeName) {
+        return sourceTypes.supertypes(type).stream()
+                .anyMatch(supertype -> supertype.getQualifiedName().contentEquals(supertypeName));
+    }
+
+    private static boolean isStaticWithParameter(Element member, String type) {
+        return member instanceof ExecutableElement method
+                && Support.isStatic(method)
+                && method.getParameters().size() == 1
+                && type.equals(method.getParameters().getFirst().asType().toString());
+    }
+
+    /**
+     * Whether the java launcher can start the type, or one nested in it, by its name: it has a main method, perhaps an
+     * inherited one.
+     */
+    public static boolean canBeLaunched(Compilation compilation, TypeElement type) {
+        return new SourceTypes(compilation)
+                .all.stream()
+                        .filter(launched -> isInOrIs(launched, type))
+                        .filter(launched -> launched.getNestingKind() == NestingKind.TOP_LEVEL
+                                || launched.getNestingKind() == NestingKind.MEMBER)
+                        .flatMap(launched ->
+                                ElementFilter.methodsIn(compilation.elements.getAllMembers(launched)).stream())
+                        .anyMatch(method -> !method.getModifiers().contains(Modifier.PRIVATE)
+                                && ENTRY_POINTS.contains(method.getSimpleName().toString())
+                                && hasParametersOfAnEntryPoint(method));
+    }
+
+    private static boolean hasParametersOfAnEntryPoint(ExecutableElement method) {
+        return method.getParameters().isEmpty()
+                || method.getParameters().getFirst().asType().toString().startsWith("java.lang.String");
     }
 
     private static boolean isInOrIs(Element inner, Element outer) {

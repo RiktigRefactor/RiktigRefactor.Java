@@ -1,0 +1,13 @@
+{
+  "options": {
+    "newName": "kept",
+    "allowDynamicAccess": true
+  },
+  "warnings": [
+    "dynamic-access"
+  ],
+  "spec": [
+    "Java \u00a715.27.4 Run-Time Evaluation of Lambda Expressions"
+  ],
+  "notes": "With the option, only lambdas that were serialized before are lost."
+}

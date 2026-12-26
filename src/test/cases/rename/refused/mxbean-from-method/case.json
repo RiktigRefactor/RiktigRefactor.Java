@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "of"
+  },
+  "refuse": "name-used-by-runtime",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java \u00a78.4 Method Declarations"
+  ],
+  "notes": "JMX calls the method to make the argument of the setter."
+}

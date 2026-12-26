@@ -17,6 +17,7 @@ import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.NameLocator;
 import io.github.riktigrefactor.java.analysis.Names;
+import io.github.riktigrefactor.java.analysis.NewerPlatform;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.Occurrences.Occurrence;
 import io.github.riktigrefactor.java.analysis.OutsideVisibility;
@@ -24,6 +25,8 @@ import io.github.riktigrefactor.java.analysis.Overriding;
 import io.github.riktigrefactor.java.analysis.Prepared;
 import io.github.riktigrefactor.java.analysis.Results;
 import io.github.riktigrefactor.java.analysis.Roles;
+import io.github.riktigrefactor.java.analysis.SerializedLambdas;
+import io.github.riktigrefactor.java.analysis.SourceTypes;
 import io.github.riktigrefactor.java.analysis.TextEdit;
 import io.github.riktigrefactor.java.analysis.Token;
 import io.github.riktigrefactor.java.analysis.Verification;
@@ -199,6 +202,35 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
+        for (String name : List.of(oldName, newName)) {
+            String overridden = NewerPlatform.methodOverriddenBy(compilation, targets, name);
+            if (overridden != null) {
+                return Outcome.refuse(
+                        RefusalCodes.OVERRIDING_WOULD_CHANGE,
+                        "The code is compiled for an older Java, but on a newer one a method named '" + name
+                                + "' overrides " + overridden + ", so the rename would change which method runs.",
+                        file,
+                        at.start(),
+                        at.end());
+            }
+        }
+        // A type gives its name to what is serialized anyway, as reflection does.
+        String classOfLostLambdas =
+                target instanceof TypeElement ? null : SerializedLambdas.lostIn(compilation, verification.edited);
+        if (classOfLostLambdas != null) {
+            String message = "Serialized lambdas and method references of " + classOfLostLambdas
+                    + " are found by a name that the rename would change, so those serialized before it could no longer be read.";
+            if (!allowDynamicAccess) {
+                return Outcome.refuse(
+                        RefusalCodes.DYNAMIC_ACCESS,
+                        message,
+                        file,
+                        at.start(),
+                        at.end(),
+                        "If none are stored or sent to another version of the program, pass allowDynamicAccess (--allow-dynamic-access) to rename anyway.");
+            }
+            warnings.add(new Warning(WarningCodes.DYNAMIC_ACCESS, message, file, at.start(), at.end()));
+        }
         if (!isLocal(target)) {
             for (DynamicAccess.Use use : DynamicAccess.of(compilation, spellings(target, oldName))) {
                 if (!allowDynamicAccess) {
@@ -333,6 +365,16 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
+        String generatedAlike = memberNamedAsTheCompilerCouldFor(newName);
+        if (generatedAlike != null) {
+            return Outcome.refuse(
+                    RefusalCodes.CONFLICTING_DECLARATION,
+                    "The compiler can generate a member for '" + newName + "' with the name of the existing '"
+                            + generatedAlike + "'.",
+                    file,
+                    at.start(),
+                    at.end());
+        }
         if (!isLocal(target) && Names.mayClashWithGeneratedName(newName)) {
             return Outcome.refuse(
                     RefusalCodes.NAME_USED_BY_RUNTIME,
@@ -373,7 +415,32 @@ public final class Rename {
                     at.start(),
                     at.end());
         }
+        if (target instanceof TypeElement launched && Roles.canBeLaunched(compilation, launched)) {
+            return Outcome.refuse(
+                    RefusalCodes.ENTRY_POINT,
+                    "The java launcher finds '" + oldName
+                            + "', or a class in it, by its name, because it has a main method.",
+                    file,
+                    at.start(),
+                    at.end());
+        }
         return null;
+    }
+
+    /**
+     * A member such as {@code val$total}, which is what the compiler names the field that keeps a captured local
+     * {@code total}, or {@code lambda$total$0}. It finds such a clash only when it writes class files.
+     */
+    private String memberNamedAsTheCompilerCouldFor(String name) {
+        return new SourceTypes(compilation)
+                .all.stream()
+                        .flatMap(type -> type.getEnclosedElements().stream())
+                        .filter(member -> member.getKind().isField() || member.getKind() == ElementKind.METHOD)
+                        .map(member -> member.getSimpleName().toString())
+                        .filter(existing -> existing.contains("$")
+                                && List.of(existing.split("\\$")).contains(name))
+                        .findFirst()
+                        .orElse(null);
     }
 
     private boolean isRecordComponentOrItsParts(Element target) {
