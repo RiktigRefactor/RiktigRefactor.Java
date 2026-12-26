@@ -66,7 +66,7 @@ The tool has these refactorings:
 
 | Refactoring | Status |
 | --- | :-: |
-| [Rename](docs/rename.md) | 🟡 |
+| [Rename](docs/rename.md) | ✅ |
 | [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | 🟡 |
 | [Extract Method](docs/extract-method.md) | 🟡 |
 | [Make Method Static](docs/make-method-static.md) | 🟡 |
@@ -90,7 +90,7 @@ The tool has these refactorings:
 
 ✅ available · 🚧 in development · 🟡 experimental: may change behavior of your program · ❌ not yet · N/A does not apply to Java
 
-Every refactoring is experimental, so each command needs `--experimental`.
+Every command needs `--experimental`, for now that of Rename too.
 
 ### Rename
 

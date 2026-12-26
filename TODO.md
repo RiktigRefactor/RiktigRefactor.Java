@@ -13,6 +13,8 @@ Extract Method, Extract IIFE and Move Static Member stay 🟡 until they are fix
 
 ## Remaining work
 
+- Rename is marked ✅, but the tool still treats it as experimental: stop requiring `--experimental` for it, and update the help, `doctor`, the MCP descriptions and the docs that say it is needed.
+- [docs/hazards.md](docs/hazards.md) has no answers for Rename, which the specification asks of a ✅ refactoring.
 - Needless refusals of common code, from the adversarial pass:
   - A selection that only assigns a local declared before it without a value (`String s;`, then extract `s = f();`): `would-introduce-errors`, "variable s might not have been initialized".
   - Every refactoring in a project that uses Lombok: `annotation-processor` (documented).

@@ -2,7 +2,7 @@
 
 Behavior-preserving refactorings for Java, built for AI agents.
 When it cannot prove that a change is safe, it refuses with a reason.
-Every refactoring is still experimental.
+Every refactoring but Rename is still experimental, and for now Rename needs `--experimental` too.
 The releases so far are all prereleases.
 
 ```shell
