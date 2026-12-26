@@ -18,7 +18,6 @@
   - Replace Parameter with Value: constants as arguments, and parameters of constructors, lambdas and interface methods.
   - Everywhere: Unicode escapes outside literals and comments.
 - [docs/hazards.md](docs/hazards.md) answers the hazards for Extract Method only; write the answers of the other refactorings down.
-- Publish to npm for the first time (see [publishing to npm](CONTRIBUTING.md#publishing-to-npm)); then add the npm badge to the README, and take out what says it is not on npm yet.
 - Options of the specification that are not supported yet: `allowFewerEvaluations` for Extract Variable.
 - Extract IIFE writes the full names of types, such as `java.lang.String`; the other refactorings write simple names, with an import where that captures nothing (`TypeNames`).
 - MCP server and `explain-refusal`: no `batch` tool until the tool has batch mode; `explain_refusal` gives no `example`.

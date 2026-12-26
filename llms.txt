@@ -3,7 +3,7 @@
 > riktig-java refactors Java code without changing its behavior, and refuses when it cannot prove a change safe.
 
 Install: `npm install --global riktig-java`, which brings its own Java runtime, or run it as `npx -y riktig-java`.
-It is not on npm yet: until it is, download the jar from <https://github.com/RiktigRefactor/RiktigRefactor.Java/releases>, and run it with Java 25 as `java -jar riktigrefactor-java-VERSION.jar`.
+The releases so far are all prereleases. Without npm, download the jar from <https://github.com/RiktigRefactor/RiktigRefactor.Java/releases>, and run it with Java 25 as `java -jar riktigrefactor-java-VERSION.jar`.
 Run `riktig-java skill` for instructions for AI agents.
 Opening a workspace runs its Maven or Gradle build, also for a preview: use the tool only on code that you would build.
 Start the MCP server with `riktig-java mcp`.

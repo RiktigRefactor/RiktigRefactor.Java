@@ -2,9 +2,8 @@
 
 Each refusal has a code, listed in [refusal-codes.md](../refusal-codes.md).
 
-The tool needs Java 25.
-Install it with npm, or download the jar from the releases page, as [Install](../README.md#install) says; until version 1.0, expect prereleases.
-Run it with `java -jar riktigrefactor-java-VERSION.jar`; the examples below call that `riktig-java`.
+Install it with npm, which brings its own Java runtime, or download the jar from the releases page, as [Install](../README.md#install) says; until version 1.0, expect prereleases.
+The jar needs Java 25: run it with `java -jar riktigrefactor-java-VERSION.jar`, which the examples below call `riktig-java`.
 To build it from source instead, run `./mvnw package -DskipTests`, which puts the jar in `target/`.
 
 Every refactoring is experimental, so each command needs `--experimental`; without it the tool refuses with `experimental-refactoring`, before reading the workspace.
