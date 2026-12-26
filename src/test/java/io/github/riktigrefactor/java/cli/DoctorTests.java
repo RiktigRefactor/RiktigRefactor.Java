@@ -316,8 +316,7 @@ class DoctorTests {
     void aReleaseDoesNotCompareWithNext() {
         assertEquals(
                 "up-to-date",
-                check("0.2.0", Map.of("latest", "0.2.0", "next", "0.3.0-ci.1"))
-                        .status());
+                check("0.2.0", Map.of("latest", "0.2.0", "next", "0.3.0-ci.1")).status());
     }
 
     @Test
