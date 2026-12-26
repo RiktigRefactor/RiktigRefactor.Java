@@ -2,11 +2,15 @@
 
 Extract Variable assigns a selected expression to a new local variable, declared in a statement inserted immediately before the statement that contains the expression, and uses the variable in the expression's place:
 
-```java
-// Before
-return price * qty + shipping;
+## Before
 
-// After
+```java
+return price * qty + shipping;
+```
+
+## After
+
+```java
 int subtotal = price * qty;
 return subtotal + shipping;
 ```

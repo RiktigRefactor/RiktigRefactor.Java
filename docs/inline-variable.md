@@ -3,12 +3,16 @@
 Inline Variable replaces every use of a local variable with its initializer and deletes the declaration.
 The cursor is on the variable's name, at its declaration or at a use.
 
+## Before
+
 ```java
-// Before
 int base = 2 + 3;
 int scaled = base * 4;
+```
 
-// After
+## After
+
+```java
 int scaled = (2 + 3) * 4;
 ```
 

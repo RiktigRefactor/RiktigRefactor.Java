@@ -4,13 +4,17 @@ Replace Duplicate Method points every reference to a duplicate method at an iden
 The cursor (`--at`) is on the duplicate to delete, and `--keep-at` is a position inside the method to keep.
 The method to keep is in the same file unless `--keep-file` says otherwise; both methods must be in the same class.
 
+## Before
+
 ```java
-// Before
 static int sumOfSquares(int first, int second) { int a = first * first; int b = second * second; return a + b; }
 static int squaresAdded(int left, int right) { int x = left * left; int y = right * right; return x + y; }
 // ... squaresAdded(3, 4) ...
+```
 
-// After
+## After
+
+```java
 static int sumOfSquares(int first, int second) { int a = first * first; int b = second * second; return a + b; }
 // ... sumOfSquares(3, 4) ...
 ```

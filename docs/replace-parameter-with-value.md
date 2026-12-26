@@ -3,14 +3,18 @@
 Replace Parameter with Value removes a parameter that every call of the method passes the same literal for.
 The arguments are deleted from all calls, and the parameter becomes a local variable of the same name, assigned the literal at the start of the body.
 
+## Before
+
 ```java
-// Before
 static String greet(String greeting, String name) {
     return greeting + ", " + name;
 }
 // ... greet("Hello", "Ann") ... greet("Hello", "Bo")
+```
 
-// After
+## After
+
+```java
 static String greet(String name) {
     String greeting = "Hello";
     return greeting + ", " + name;

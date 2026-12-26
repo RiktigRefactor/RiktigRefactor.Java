@@ -2,12 +2,16 @@
 
 Remove Unused Import deletes the import declaration at the cursor when nothing depends on it:
 
+## Before
+
 ```java
-// Before
 import java.util.ArrayList;
 import lib.Util;
+```
 
-// After
+## After
+
+```java
 import java.util.ArrayList;
 ```
 

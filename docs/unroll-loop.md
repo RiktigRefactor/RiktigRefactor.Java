@@ -3,13 +3,17 @@
 Unroll Loop replaces a loop whose iterations are known from its header by one block per iteration.
 The cursor is on the loop.
 
+## Before
+
 ```java
-// Before
 for (int i = 0; i < 3; i++) {
     sum += i;
 }
+```
 
-// After
+## After
+
+```java
 {
     int i = 0;
     sum += i;

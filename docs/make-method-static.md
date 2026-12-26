@@ -2,12 +2,16 @@
 
 Make Method Static turns an instance method into a static method of the same class that takes the receiver as its first parameter (named after the class, `order` for `Order`, unless `--receiver-name` says otherwise), and rewrites every call `recv.total(3)` to `Order.total(recv, 3)`:
 
+## Before
+
 ```java
-// Before
 int total(int qty) { return price * qty; }
 int t = order.total(3);
+```
 
-// After
+## After
+
+```java
 static int total(Order order, int qty) { return order.price * qty; }
 int t = Order.total(order, 3);
 ```

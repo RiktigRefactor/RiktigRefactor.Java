@@ -3,12 +3,16 @@
 Remove Dead Assignment deletes `x = value;` or `T x = value;` when the local variable `x` is never read anywhere and evaluating the value has no effect.
 The cursor goes on the statement.
 
+## Before
+
 ```java
-// Before
 int used = 2;
 int unused = used + 40;
+```
 
-// After
+## After
+
+```java
 int used = 2;
 ```
 

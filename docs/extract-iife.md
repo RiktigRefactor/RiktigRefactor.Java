@@ -2,11 +2,15 @@
 
 Extract Non-capturing Lambda / IIFE wraps a selected expression, or whole statements of one block, in an immediately-invoked lambda, in the specification's Java form:
 
-```java
-// Before
-int total = price * qty + 1;
+## Before
 
-// After
+```java
+int total = price * qty + 1;
+```
+
+## After
+
+```java
 int total = ((java.util.function.IntBinaryOperator) (priceArg, qtyArg) -> priceArg * qtyArg).applyAsInt(price, qty) + 1;
 ```
 
@@ -20,16 +24,20 @@ A local the statements assign is returned and assigned back; several are returne
 A selection may contain `return` when it is the tail of its function: statements directly in the body of a method, constructor or lambda, up to and including the last one.
 The function then returns what the lambda returns:
 
+### Before
+
 ```java
-// Before
 static int sign(int x) {
     if (x > 0) {
         return 1;
     }
     return -1;
 }
+```
 
-// After
+### After
+
+```java
 static int sign(int x) {
     return ((java.util.function.IntUnaryOperator) (xArg) -> { if (xArg > 0) {
         return 1;
