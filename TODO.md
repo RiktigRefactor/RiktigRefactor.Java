@@ -1,6 +1,29 @@
 # To do
 
+## Bugs
+
+Both break a build with `-Xlint:all -Werror` that passed before.
+Extract Method, Extract IIFE and Move Static Member stay 🟡 until they are fixed.
+
+- Extract Method and Extract IIFE repeat a deprecated, for-removal or raw type in the new signature or cast without the `@SuppressWarnings` that covered it.
+  Example: with a `@Deprecated class OldType`, extract the second statement of `@SuppressWarnings("deprecation") OldType o = new OldType(); System.out.println(o.v);`.
+  The same with `"removal"` and `@Deprecated(forRemoval = true)`, and with `"rawtypes"` on `Map m = new HashMap<String, String>();`.
+- Move Static Member drops what the source class's `@SuppressWarnings` suppressed for the moved member.
+  Example: move `static String usesOld() { return Legacy.old(); }`, where `old` is `@Deprecated`, out of a `@SuppressWarnings("deprecation") class Source`; likewise with `"removal"`, and with `"rawtypes"` and `"unchecked"` for raw `List` code.
+
 ## Remaining work
+
+- Needless refusals of common code, from the adversarial pass:
+  - A selection that only assigns a local declared before it without a value (`String s;`, then extract `s = f();`): `would-introduce-errors`, "variable s might not have been initialized".
+  - Every refactoring in a project that uses Lombok: `annotation-processor` (documented).
+  - Renaming an enum constant that has a body: `binding-would-change`.
+  - A file with a Unicode escape in an identifier: every refactoring in it (`unicode-escape`).
+  - Extract Method in an enum constant body, an interface default method or a field initializer: `unsupported-place` (documented), though Extract IIFE works there.
+  - Move Static Member into a class whose name a local variable obscures at a call: `would-introduce-errors` instead of using the qualified name.
+- Not covered by the adversarial pass:
+  - `--commit`, the MCP server, `request`, and the refactorings other than Rename, Extract Method, Extract IIFE and Move Static Member.
+  - Spring and other real frameworks, annotation processors of others than Lombok, Kotlin or Groovy sources beside Java, and Gradle with generated sources.
+  - `--release` 8, 11 and 17 projects, Windows, Javadoc under `-Xdoclint`, and real projects other than JSON-java.
 
 - Rename limits found while choosing the performance projects (`perf/config.json`):
   - `would-rename-file`: a public top-level class cannot be renamed yet, so the performance projects rename a method.
