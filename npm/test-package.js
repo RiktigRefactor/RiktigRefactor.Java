@@ -25,7 +25,8 @@ delete environment.RIKTIG_JAVA;
 
 // Through a shell, because npm and the commands it installs are .cmd files on Windows.
 function run(words, options = {}) {
-    const command = words.map((word) => `"${word}"`).join(" ");
+    // Not "npm" in quotes: npm.cmd, found on the PATH by a quoted name, looks for npm in the current directory.
+    const command = words.map((word) => (word === "npm" ? word : `"${word}"`)).join(" ");
     const result = spawnSync(command, { shell: true, encoding: "utf8", env: environment, ...options });
     process.stdout.write(`$ ${command}\n  exit ${result.status}\n`);
     return result;
