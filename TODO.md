@@ -13,12 +13,12 @@ Extract Method, Extract IIFE and Move Static Member stay 🟡 until they are fix
 
 ## Remaining work
 
-- Rename is marked ✅ in the README, but still needs `--experimental`, because it lacks two of the [requirements](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#experimental-refactorings):
+- Rename gets its ✅ when two missing steps of [hardening](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hardening.md) are done; the owner has already said yes to it:
   - Its preconditions are not all allow-lists.
     `Rename.checkRenameable` accepts every kind of symbol that it does not name, and `Roles` and `DynamicAccess` list the names and lookups of the JDK that are known to matter.
     They missed 11 (see [Adversarial passes](docs/hazards.md#adversarial-passes)).
   - An adversarial pass by another model has to find nothing on the version that has those fixes.
-  When both are met, stop requiring the option, and update the help, `doctor`, the MCP descriptions, the docs, and the specification's sentence about the core set.
+  When both are done, mark it ✅ here and in the organization profile, stop requiring the option, and update the help, `doctor`, the MCP descriptions, the docs, and the specification's sentence about the core set.
 - Needless refusals of common code, from the adversarial pass:
   - A selection that only assigns a local declared before it without a value (`String s;`, then extract `s = f();`): `would-introduce-errors`, "variable s might not have been initialized".
   - Every refactoring in a project that uses Lombok: `annotation-processor` (documented).

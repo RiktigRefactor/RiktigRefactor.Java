@@ -33,7 +33,7 @@ A call previews the edits, and writes them with `apply: true`.
 A successful call always has a suggested commit message in `commit`.
 Its prefix is `! r` when the result relied on an `allow…` option or has a warning that something may break, such as `framework-may-use`, and `. r` otherwise.
 With `visible-outside-workspace` as the only such warning it stays `. r`, and the body has a line that names it.
-Every call needs `"experimental": true` in `options`, for now that of Rename too.
+Every refactoring is experimental, so each call needs `"experimental": true` in `options`.
 Every location needs a `selectionPattern`.
 
 Opening a workspace runs its Maven or Gradle build, also for a preview.

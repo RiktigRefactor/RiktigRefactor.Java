@@ -6,7 +6,7 @@ Install it with npm, which brings its own Java runtime, or download the jar from
 The jar needs Java 25: run it with `java -jar riktigrefactor-java-VERSION.jar`, which the examples below call `riktig-java`.
 To build it from source instead, run `./mvnw package -DskipTests`, which puts the jar in `target/`.
 
-Every command needs `--experimental`, for now that of Rename too; without it the tool refuses with `experimental-refactoring`, before reading the workspace.
+Every refactoring is experimental, so each command needs `--experimental`; without it the tool refuses with `experimental-refactoring`, before reading the workspace.
 `rename` refuses when a string may be used to look the old or new name up by reflection, unless you pass `--allow-dynamic-access`.
 What a framework or library expects, such as a field that Jackson maps or a method that JUnit runs, is never a reason to refuse; a changed declaration that has an annotation of a library gets the warning `framework-may-use`.
 A refactoring that drops a comment succeeds with the warning `comment-lost`.
