@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "build"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §13.1 The Form of a Binary"
+  ],
+  "notes": "The name of the class and that of the method are in different texts, and the lookup gets neither directly."
+}

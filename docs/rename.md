@@ -27,8 +27,9 @@ Reflection can find a class or member by its name, or read the name and write it
 Rename refuses with `dynamic-access` where the code shows that it may:
 
 - A string that is given to a lookup of the JDK spells the old or the new name, such as `getMethod("total")`.
-- A string that goes to any other call of the JDK has the full name of the class, such as `System.setProperty("handler", "app.Main$Handler")`, or that and the name of the member.
-  Excepted are the calls that only show, compare or keep text, such as `println`, `String.format`, `List.of` and the message of an exception; [`TextCalls`](../src/main/java/io/github/riktigrefactor/java/analysis/TextCalls.java) lists them, one by one.
+- A string anywhere in the workspace has the full name of the class, such as `"app.Main$Handler"` in an array, a `Map.of` or a `switch`, wherever it goes from there.
+  For a member, one string has the full name of its class, and the same or another one the name of the member.
+  Excepted is a string that is written directly in a call that only shows or compares text, such as `println`, `equals`, a call of a logger and the message of an exception; [`Texts`](../src/main/java/io/github/riktigrefactor/java/analysis/Texts.java) lists them, one by one.
 - Reflection gets the class, or an object of it: `Order.class.getDeclaredMethods()`, `Introspector.getBeanInfo(Order.class)`, or a class that extends a type of `java.beans`.
   Any method or type of the JDK counts, unless it is known to read no names; [`HarmlessPlatform`](../src/main/java/io/github/riktigrefactor/java/analysis/HarmlessPlatform.java) lists those, such as `List`, `String.valueOf` and `Thread`.
 - An enum constant may be found by a name that is not spelled: `Color.valueOf(text)`.
@@ -37,6 +38,16 @@ Rename refuses with `dynamic-access` where the code shows that it may:
 `--allow-dynamic-access` accepts these, with a warning.
 
 Where reflection gets an object or class that the code does not tell, as in `object.getClass().getFields()` for a parameter of type `Object`, Rename only warns, if the object may be one of the renamed class.
+
+A name that is put together at run time is a [limitation](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md#reflection-and-dynamic-access): no string in the code has it.
+Rename accepts renaming `Handler` here, without the warning `string-matches-name`, and `forName` then throws `ClassNotFoundException`:
+
+```java
+String name = new StringBuilder("app.Main$").append("Hand").append("ler").toString();
+Class.forName(name);
+```
+
+The same goes for `"xapp.Main$Handler".substring(1)` and `String.format("app.Main$%s", kind)`.
 
 What libraries and frameworks do with names is a [limitation](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md#reflection-and-dynamic-access), and no reason to refuse.
 A renamed declaration that has an annotation of a library gets the warning `framework-may-use`.
