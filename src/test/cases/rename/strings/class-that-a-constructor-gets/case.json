@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "Maker"
+  },
+  "refuse": "dynamic-access",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §13.1 The Form of a Binary"
+  ],
+  "notes": "The text goes through a local variable."
+}

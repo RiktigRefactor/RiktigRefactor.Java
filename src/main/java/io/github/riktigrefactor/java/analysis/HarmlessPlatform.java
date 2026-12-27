@@ -182,7 +182,7 @@ final class HarmlessPlatform {
     }
 
     /** An exception keeps its message and cause. */
-    private static boolean isThrowable(Compilation compilation, TypeElement type) {
+    static boolean isThrowable(Compilation compilation, TypeElement type) {
         TypeElement throwable = compilation.elements.getTypeElement("java.lang.Throwable");
         return compilation.types.isSubtype(
                 compilation.types.erasure(type.asType()), compilation.types.erasure(throwable.asType()));
