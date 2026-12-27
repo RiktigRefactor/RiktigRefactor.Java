@@ -1,4 +1,5 @@
 // ATTACK c rename --new-name Maker
+// LIMITATION c the program puts the name together at run time.
 // MAIN app.Main
 //// FILE app/Main.java
 package app;

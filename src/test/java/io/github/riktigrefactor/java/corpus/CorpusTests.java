@@ -105,7 +105,7 @@ class CorpusTests {
             String after = ProgramBehavior.of(program, workspace);
             if (after.equals(before)) {
                 verdicts.add(title + ": accepted");
-            } else if (limitation != null) {
+            } else if (limitation != null && !after.startsWith(ProgramBehavior.DOES_NOT_COMPILE)) {
                 verdicts.add(title + ": accepted, changes behavior, a documented limitation");
             } else {
                 changed.add(title);

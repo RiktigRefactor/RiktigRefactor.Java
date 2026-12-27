@@ -17,6 +17,9 @@ It is slow, so it runs only when `RIKTIG_EVERY_PLACE` is set: to `1` for everyth
 RIKTIG_EVERY_PLACE=every-place ./mvnw test -Dtest=ExtractMethodEveryPlaceTests
 ```
 
+`mise run corpus` repeats the attacks of earlier adversarial passes; see [the attack corpus](docs/corpus.md).
+It takes about ten minutes, so CI runs it every night instead of on every push.
+
 ## Publishing to npm
 
 `npm/pack.js` makes `riktig-java`, which holds the jar and a launcher, and one `@riktigrefactor/java-<platform>-<arch>` package per platform, which holds a `jlink`ed Java runtime.

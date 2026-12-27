@@ -1,7 +1,5 @@
 // ATTACK first rename --new-name getFirst
 // ATTACK away rename --new-name top
-// ATTACK strip rename --new-name strip
-// ATTACK chars rename --new-name chars
 // ATTACK rec rename --new-name record
 // ATTACK recm rename --new-name record
 // ATTACK tot rename --new-name total

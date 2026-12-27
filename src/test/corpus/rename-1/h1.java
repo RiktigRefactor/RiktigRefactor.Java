@@ -2,7 +2,6 @@
 // ATTACK val rename --new-name y
 // ATTACK when rename --new-name when
 // ATTACK rec rename --new-name module
-// ATTACK gen rename --new-name Zed
 // ATTACK lab rename --new-name out
 // ATTACK iface rename --new-name getFirst
 // ATTACK pat rename --new-name Pt

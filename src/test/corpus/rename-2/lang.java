@@ -8,6 +8,7 @@
 // ATTACK h rename --new-name of
 // ATTACK i rename --new-name r
 // ATTACK j rename --new-name Shape
+// LIMITATION a a record's toString() shows its name.
 // MAIN app.Main
 //// FILE app/Base.java
 package app;

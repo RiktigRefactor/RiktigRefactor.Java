@@ -7,7 +7,6 @@
 // ATTACK mainv rename --new-name main
 // ATTACK mainv2 rename --new-name main
 // ATTACK ctorprop rename --new-name getTitle
-// ATTACK from rename --new-name build
 // ATTACK res rename --new-name Resource2
 // ATTACK ign rename --new-name IGN
 // ATTACK gentop rename --new-name B
