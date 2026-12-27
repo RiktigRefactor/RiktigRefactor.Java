@@ -280,7 +280,21 @@ public final class Rename {
     private DynamicAccess.Names spellings(Element target, String oldName) {
         Set<String> qualified = new LinkedHashSet<>(qualifiedNames(target, oldName));
         qualified.addAll(qualifiedNames(target, newName));
-        return new DynamicAccess.Names(Set.of(oldName, newName), qualified);
+        return new DynamicAccess.Names(Set.of(oldName, newName), qualified, ownersOf(target));
+    }
+
+    /** The full names of the classes that have the member, for texts that name one along with it. */
+    private Set<String> ownersOf(Element member) {
+        Set<String> owners = new LinkedHashSet<>();
+        if (!(member instanceof TypeElement) && member.getEnclosingElement() instanceof TypeElement) {
+            SourceTypes sourceTypes = new SourceTypes(compilation);
+            for (TypeElement type : sourceTypes.all) {
+                if (!type.getSimpleName().isEmpty() && sourceTypes.isMemberOf(member, type)) {
+                    owners.addAll(qualifiedNames(type, type.getSimpleName().toString()));
+                }
+            }
+        }
+        return owners;
     }
 
     /** The full names of a type, with dots and with {@code $}, when its own name is {@code name}. */

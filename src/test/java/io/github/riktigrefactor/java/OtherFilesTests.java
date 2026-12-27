@@ -76,6 +76,15 @@ class OtherFilesTests {
     }
 
     @Test
+    void aPropertyWhoseValueOrKeyNamesAClassOrAMember() throws IOException, InputException {
+        write("src/main/resources/logging.properties", "handlers=app.Boot$Fast\napp.Boot.start=1\n");
+
+        assertEquals("src/main/resources/logging.properties:9", refusalOf("class (Fast)"));
+        assertEquals("src/main/resources/logging.properties:32", refusalOf("void (start)"));
+        assertEquals("accepted", refusalOf("void (other)"));
+    }
+
+    @Test
     void theClassAroundTheNamedOne() throws IOException, InputException {
         write("app.properties", "start=app.Boot$Fast\n");
 

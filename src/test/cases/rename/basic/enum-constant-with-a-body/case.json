@@ -1,0 +1,8 @@
+{
+  "options": {
+    "newName": "SUBTRACT"
+  },
+  "spec": [
+    "Java §8.9.1 Enum Constants"
+  ]
+}

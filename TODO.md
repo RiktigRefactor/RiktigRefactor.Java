@@ -14,7 +14,6 @@
 - Needless refusals of common code, from the adversarial pass:
   - A selection that only assigns a local declared before it without a value (`String s;`, then extract `s = f();`): `would-introduce-errors`, "variable s might not have been initialized".
   - Every refactoring in a project that uses Lombok: `annotation-processor` (documented).
-  - Renaming an enum constant that has a body: `binding-would-change`.
   - A file with a Unicode escape in an identifier: every refactoring in it (`unicode-escape`).
   - Extract Method in an enum constant body, an interface default method or a field initializer: `unsupported-place` (documented), though Extract IIFE works there.
   - Move Static Member into a class whose name a local variable obscures at a call: `would-introduce-errors` instead of using the qualified name.

@@ -27,6 +27,8 @@ Reflection can find a class or member by its name, or read the name and write it
 Rename refuses with `dynamic-access` where the code shows that it may:
 
 - A string that is given to a lookup of the JDK spells the old or the new name, such as `getMethod("total")`.
+- A string that goes to any other call of the JDK has the full name of the class, such as `System.setProperty("handler", "app.Main$Handler")`, or that and the name of the member.
+  Excepted are the calls that only show, compare or keep text, such as `println`, `String.format`, `List.of` and the message of an exception; [`TextCalls`](../src/main/java/io/github/riktigrefactor/java/analysis/TextCalls.java) lists them, one by one.
 - Reflection gets the class, or an object of it: `Order.class.getDeclaredMethods()`, `Introspector.getBeanInfo(Order.class)`, or a class that extends a type of `java.beans`.
   Any method or type of the JDK counts, unless it is known to read no names; [`HarmlessPlatform`](../src/main/java/io/github/riktigrefactor/java/analysis/HarmlessPlatform.java) lists those, such as `List`, `String.valueOf` and `Thread`.
 - An enum constant may be found by a name that is not spelled: `Color.valueOf(text)`.

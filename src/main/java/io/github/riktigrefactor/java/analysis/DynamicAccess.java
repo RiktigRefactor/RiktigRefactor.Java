@@ -12,7 +12,10 @@ import com.sun.source.util.TreeScanner;
 import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.RefusalCodes;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -23,7 +26,7 @@ import javax.lang.model.element.VariableElement;
 
 /**
  * Code that reaches a declaration by spelling its name in a string: an argument of one of the JDK's lookups by name, or
- * of an annotation that no library declares. This is the one table of such lookups, for every refactoring. Names computed at
+ * of an annotation that no library declares, or a full name in what any other call of the JDK gets. This is the one table of such lookups, for every refactoring. Names computed at
  * run time are not detected, and neither are those in strings that a library gets.
  */
 public final class DynamicAccess {
@@ -82,8 +85,53 @@ public final class DynamicAccess {
      *
      * @param simple names of members and types
      * @param qualified full names of types, which the full names of the types nested in them start with
+     * @param owners full names of the types that have the members
      */
-    public record Names(Set<String> simple, Set<String> qualified) {
+    public record Names(Set<String> simple, Set<String> qualified, Set<String> owners) {
+        public Names(Set<String> simple, Set<String> qualified) {
+            this(simple, qualified, Set.of());
+        }
+
+        /** What texts that go to one call name together: a type in full, or a member along with its type. */
+        private String namedIn(Collection<String> texts) {
+            for (String text : texts) {
+                for (String type : qualified) {
+                    if (hasFullName(text, type)) {
+                        return type;
+                    }
+                }
+            }
+            boolean haveAnOwner =
+                    texts.stream().anyMatch(text -> owners.stream().anyMatch(o -> hasFullName(text, o)));
+            return haveAnOwner
+                    ? simple.stream()
+                            .filter(member -> texts.stream().anyMatch(text -> hasWord(text, member)))
+                            .findFirst()
+                            .orElse(null)
+                    : null;
+        }
+
+        /** The name of a class without a package around it is also an ordinary word, so it has to be the whole text. */
+        private static boolean hasFullName(String text, String name) {
+            return name.contains(".") || name.contains("$") ? hasWord(text.replace('/', '.'), name) : text.equals(name);
+        }
+
+        /** Whether the text has the name with nothing around it that would make it part of a longer one. */
+        private static boolean hasWord(String text, String name) {
+            for (int at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+                int end = at + name.length();
+                boolean starts = at == 0 || !Character.isJavaIdentifierPart(text.charAt(at - 1));
+                // The binary name of a nested type goes on with a $.
+                boolean ends = end == text.length()
+                        || text.charAt(end) == '$'
+                        || !Character.isJavaIdentifierPart(text.charAt(end));
+                if (starts && ends) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private String spelledBy(String text, boolean mayBeAProperty) {
             for (String name : simple) {
                 if (text.equals(name) || text.endsWith("#" + name)) {
@@ -158,6 +206,7 @@ public final class DynamicAccess {
                     } else if (findsAResource(method)) {
                         call.getArguments().forEach(argument -> find(argument, names::classFileAt));
                     }
+                    findInCallOfTheJdk(method, call.getArguments());
                     return super.visitMethodInvocation(call, unused);
                 }
 
@@ -168,6 +217,7 @@ public final class DynamicAccess {
                         creation.getArguments()
                                 .forEach(argument -> find(argument, text -> names.spelledBy(text, true)));
                     }
+                    findInCallOfTheJdk(constructor, creation.getArguments());
                     return super.visitNewClass(creation, unused);
                 }
 
@@ -185,6 +235,25 @@ public final class DynamicAccess {
                                 .forEach(argument -> find(argument, text -> names.spelledBy(text, namesProperties)));
                     }
                     return super.visitAnnotation(annotation, unused);
+                }
+
+                /** Whatever the JDK does with a text that has a full name, but for calls known to show or store it. */
+                private void findInCallOfTheJdk(Element called, List<? extends ExpressionTree> arguments) {
+                    if (called == null || !TextCalls.mayLookUpWhatItGets(compilation, called)) {
+                        return;
+                    }
+                    Map<ExpressionTree, String> texts = new LinkedHashMap<>();
+                    TextsOf textsOf = new TextsOf(compilation, texts);
+                    arguments.forEach(argument -> textsOf.add(new TreePath(getCurrentPath(), argument)));
+                    String name = names.namedIn(texts.values());
+                    if (name != null) {
+                        ExpressionTree place = arguments.getFirst();
+                        uses.add(new Use(
+                                entry.getKey(),
+                                (int) compilation.start(unit, place),
+                                (int) compilation.end(unit, arguments.getLast()),
+                                name));
+                    }
                 }
 
                 private void find(ExpressionTree argument, Function<String, String> nameIn) {

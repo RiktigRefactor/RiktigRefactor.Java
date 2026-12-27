@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
@@ -149,7 +150,10 @@ public final class Bindings {
 
     private String describe(Element element) {
         TreePath declaration = compilation.pathTo(element);
-        if (isInTheFiles(declaration)) {
+        // The class of the body of an enum constant has a constructor that is only at the constant's name.
+        boolean isWritten = element.getKind() != ElementKind.CONSTRUCTOR
+                || !element.getEnclosingElement().getSimpleName().isEmpty();
+        if (isWritten && isInTheFiles(declaration)) {
             CompilationUnitTree unit = declaration.getCompilationUnit();
             String file = compilation.fileOfUnit.get(unit);
             Tree leaf = declaration.getLeaf();
