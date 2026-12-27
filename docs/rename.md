@@ -20,3 +20,32 @@ It refuses when, for example:
 - the new name of a member or class contains `$`, which the compiler uses in names it generates, such as `$assertionsDisabled`.
 
 Rename warns when a string literal equals the old name.
+
+## What may read a name
+
+Code that is not in the workspace can find a class or member by its name, or read the name and write it somewhere, such as into JSON.
+The tool does not know libraries or frameworks.
+Instead it refuses with `name-may-be-read` whenever such code may get hold of the class, unless it is known to read no names:
+
+- The declaration, its class, or a member of its class has an annotation that is kept until run time.
+  Known to be harmless are those of `java.lang`, such as `@Override`, and those that only checking tools read, such as `@Nullable`.
+- Its class extends or implements a type of a library, or of the JDK.
+  Known to be harmless are the types in [`HarmlessPlatform`](../src/main/java/io/github/riktigrefactor/java/analysis/HarmlessPlatform.java), such as `Comparable`, `Runnable`, `List` and exceptions.
+- A library gets the class or an object of it, as an argument or in a type such as `List<Order>`.
+  The same types of the JDK are harmless here, so `List.add`, `String.valueOf` and `stream()` don't count.
+  An object that code uses as an `Object`, or through a type variable, counts as given to any library that gets one.
+- Such a class has fields or methods with the type of the declaration's class, or extends it.
+
+The names of locals and type parameters can't be read, and those of parameters only when the build passes `-parameters`.
+
+Two options accept this, each with the warning `framework-may-use`:
+
+- `--allow-annotation-access`: annotations are no reason to refuse.
+- `--allow-library-access`: libraries that get the class are no reason to refuse.
+
+`--allow-dynamic-access` is both, and also accepts strings and files that spell the name.
+
+The preconditions, in short, are allow-lists: the kinds of declaration that can be renamed, the annotations and the types of the JDK that are known to read no names, and nothing else.
+The names that the language and the virtual machine look up themselves, such as `main` and `readObject`, are complete lists from their specifications.
+
+What the tool does not see: a library that finds classes by searching the class path; an exception that a library catches; and names made at run time (`Class.forName(prefix + kind)`), which are a [limitation](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md#reflection-and-dynamic-access).

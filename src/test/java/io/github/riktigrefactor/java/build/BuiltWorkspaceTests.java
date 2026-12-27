@@ -499,19 +499,34 @@ class BuiltWorkspaceTests {
     }
 
     @Test
-    void namesThatAFrameworkExpectsAreNoReasonToRefuse() throws IOException, InputException {
+    void aNameThatAFrameworkMayReadIsRefusedUnlessThatIsAllowed() throws IOException, InputException {
         copy("maven-module");
+        String file = "src/main/java/shop/Price.java";
         replace(
-                "src/main/java/shop/Price.java",
+                file,
                 "    static int doubled",
                 "    private int cents;\n\n    @com.google.gson.annotations.Expose\n    private int pounds;\n\n"
                         + "    int cents() {\n        return cents + pounds;\n    }\n\n    static int doubled");
 
-        assertEquals(List.of(), warnings(rename("src/main/java/shop/Price.java", "int (cents);", "pennies")));
         assertEquals(
-                List.of("framework-may-use"),
-                warnings(rename("src/main/java/shop/Price.java", "int (pounds);", "quids")));
-        assertEquals(List.of(), warnings(rename("src/test/java/shop/PriceTest.java", "@Test\\s+void (\\w+)", "works")));
+                "name-may-be-read",
+                refusal(rename(file, "int (pounds);", "quids")).code());
+        // The framework can read the other members of the class too.
+        Refusal refusal = refusal(rename(file, "int (cents);", "pennies"));
+        assertEquals("name-may-be-read", refusal.code());
+        assertTrue(refusal.message().contains("@Expose"), refusal.message());
+        assertTrue(refusal.suggestion().contains("--allow-annotation-access"), refusal.suggestion());
+        assertEquals(
+                List.of("framework-may-use"), warnings(renameAllowingAnnotations(file, "int (cents);", "pennies")));
+    }
+
+    private Refactorings.Result renameAllowingAnnotations(String file, String pattern, String newName)
+            throws IOException, InputException {
+        return Refactorings.run(new Request(
+                "rename",
+                project.toString(),
+                new Request.Location(file, null, null, pattern),
+                Map.of("newName", newName, "experimental", true, "allowAnnotationAccess", true)));
     }
 
     @Test
