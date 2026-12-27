@@ -220,7 +220,7 @@ public final class DynamicAccess {
         return uses;
     }
 
-    private static boolean isReflective(Element method) {
+    static boolean isReflective(Element method) {
         if (method == null) {
             return false;
         }

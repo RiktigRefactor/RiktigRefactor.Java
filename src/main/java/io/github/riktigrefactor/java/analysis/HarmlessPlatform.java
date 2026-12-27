@@ -11,8 +11,9 @@ import javax.lang.model.element.TypeElement;
 
 /**
  * The types of the JDK whose code does nothing with an object that it gets but keep it, hand it on, and call the
- * methods of interfaces and of Object, as their documentation says. So it reads no names of the object's class, of its
- * members or of its annotations. A type that is not here may read them.
+ * methods of interfaces and of Object, as their documentation says. So it reads no names of the object's class or of its
+ * members. What ServiceLoader reads is in files that the tool reads too, the members of java.lang.reflect act on what is
+ * found already, and the names that serialization writes are a limitation (limitations.md). A type of the JDK that is not here may read names.
  */
 final class HarmlessPlatform {
     private static final Map<String, String> TYPES = Map.ofEntries(
@@ -24,15 +25,17 @@ final class HarmlessPlatform {
             Map.entry("java.lang.annotation", "Annotation"),
             Map.entry("java.lang.constant", "Constable ConstantDesc"),
             Map.entry("java.lang.ref", "Cleaner PhantomReference Reference ReferenceQueue SoftReference WeakReference"),
-            Map.entry("java.lang.reflect", "Array Constructor"),
+            Map.entry("java.lang.reflect", """
+                    AccessibleObject AnnotatedElement Array Constructor Executable Field GenericArrayType Member Method
+                    Modifier Parameter ParameterizedType Type TypeVariable WildcardType"""),
             Map.entry("java.util", """
                     AbstractCollection AbstractList AbstractMap AbstractQueue AbstractSequentialList AbstractSet ArrayDeque
                     ArrayList Arrays Base64 BitSet Calendar Collection Collections Comparator Currency Date Deque
-                    Dictionary DoubleSummaryStatistics EnumMap EnumSet Enumeration Formatter GregorianCalendar HashMap
+                    Dictionary DoubleSummaryStatistics EnumMap EnumSet Enumeration EventListener EventObject Formatter GregorianCalendar HashMap
                     HashSet Hashtable HexFormat IdentityHashMap IntSummaryStatistics Iterator LinkedHashMap LinkedHashSet
                     LinkedList List ListIterator Locale LongSummaryStatistics Map NavigableMap NavigableSet Objects
                     Optional OptionalDouble OptionalInt OptionalLong PrimitiveIterator PriorityQueue Properties Queue
-                    Random RandomAccess Scanner SequencedCollection SequencedMap SequencedSet Set SortedMap SortedSet
+                    Random RandomAccess Scanner SequencedCollection SequencedMap SequencedSet ServiceLoader Set SortedMap SortedSet
                     Spliterator Spliterators SplittableRandom Stack StringJoiner StringTokenizer TimeZone Timer TimerTask
                     TreeMap TreeSet UUID Vector WeakHashMap"""),
             Map.entry("java.util.function", "*"),
@@ -62,12 +65,42 @@ final class HarmlessPlatform {
                     ByteArrayOutputStream CharArrayReader CharArrayWriter Closeable Console DataInput DataInputStream
                     DataOutput DataOutputStream File FileFilter FileInputStream FileOutputStream FileReader FileWriter
                     FilenameFilter FilterInputStream FilterOutputStream FilterReader FilterWriter Flushable InputStream
-                    InputStreamReader LineNumberReader OutputStream OutputStreamWriter PipedInputStream PipedOutputStream
+                    InputStreamReader LineNumberReader ObjectInput
+                    ObjectInputStream ObjectOutput ObjectOutputStream OutputStream OutputStreamWriter PipedInputStream PipedOutputStream
                     PipedReader PipedWriter PrintStream PrintWriter PushbackInputStream PushbackReader RandomAccessFile
                     Reader SequenceInputStream Serializable StringReader StringWriter Writer"""),
             Map.entry("java.math", "BigDecimal BigInteger MathContext RoundingMode"),
             Map.entry("java.nio.file", "FileVisitor Files Path Paths PathMatcher SimpleFileVisitor"),
-            Map.entry("java.security", "PrivilegedAction PrivilegedExceptionAction"),
+            Map.entry("java.awt", "*"),
+            Map.entry("java.awt.event", "*"),
+            Map.entry("java.awt.geom", "*"),
+            Map.entry("java.awt.image", "*"),
+            Map.entry("java.net", "*"),
+            Map.entry("java.net.http", "*"),
+            Map.entry("java.nio", "*"),
+            Map.entry("java.nio.channels", "*"),
+            Map.entry("java.nio.charset", "*"),
+            Map.entry("java.nio.file.attribute", "*"),
+            Map.entry("java.security", "*"),
+            Map.entry("java.sql", "*"),
+            Map.entry("java.time.chrono", "*"),
+            Map.entry("java.time.format", "*"),
+            Map.entry("java.time.temporal", "*"),
+            Map.entry("java.util.jar", "*"),
+            Map.entry("java.util.logging", "*"),
+            Map.entry("java.util.zip", "*"),
+            Map.entry("javax.crypto", "*"),
+            Map.entry("javax.net.ssl", "*"),
+            Map.entry("javax.sql", "*"),
+            Map.entry("javax.swing", "*"),
+            Map.entry("javax.swing.border", "*"),
+            Map.entry("javax.swing.event", "*"),
+            Map.entry("javax.swing.table", "*"),
+            Map.entry("javax.swing.text", "*"),
+            Map.entry("javax.swing.tree", "*"),
+            Map.entry("org.w3c.dom", "*"),
+            Map.entry("org.xml.sax", "*"),
+            Map.entry("org.xml.sax.helpers", "*"),
             Map.entry("java.text", """
                     BreakIterator ChoiceFormat CollationKey Collator DateFormat DecimalFormat Format MessageFormat
                     NumberFormat SimpleDateFormat"""),
@@ -90,21 +123,35 @@ final class HarmlessPlatform {
             "getConstructor",
             "getDeclaredConstructor",
             "getEnumConstants",
+            "getAnnotation",
+            "getAnnotations",
+            "getDeclaringClass",
+            "getEnclosingClass",
+            "getGenericInterfaces",
+            "getGenericSuperclass",
+            "getInterfaces",
             "getModifiers",
+            "getModule",
             "getName",
             "getPackage",
             "getPackageName",
             "getResource",
             "getResourceAsStream",
             "getSimpleName",
+            "getSuperclass",
+            "getTypeParameters",
             "getTypeName",
             "hashCode",
+            "isAnnotation",
+            "isAnnotationPresent",
             "isAnonymousClass",
             "isArray",
             "isAssignableFrom",
             "isEnum",
             "isInstance",
             "isInterface",
+            "isLocalClass",
+            "isMemberClass",
             "isPrimitive",
             "isRecord",
             "toString");
@@ -129,6 +176,11 @@ final class HarmlessPlatform {
                 || isThrowable(compilation, type);
     }
 
+    /** Whether the type is one of the JDK that is not known to be harmless. */
+    static boolean mayReadNames(Compilation compilation, TypeElement type) {
+        return Libraries.isOfThePlatform(compilation, type) && !isHarmless(compilation, type);
+    }
+
     /** An exception keeps its message and cause. */
     private static boolean isThrowable(Compilation compilation, TypeElement type) {
         TypeElement throwable = compilation.elements.getTypeElement("java.lang.Throwable");
@@ -136,7 +188,7 @@ final class HarmlessPlatform {
                 compilation.types.erasure(type.asType()), compilation.types.erasure(throwable.asType()));
     }
 
-    /** Whether a method or constructor of a library or the JDK is known to read no names of what it gets. */
+    /** Whether a method or constructor of the JDK is known to read no names of what it gets. */
     static boolean isHarmlessCall(Compilation compilation, Element called) {
         if (!(called.getEnclosingElement() instanceof TypeElement owner)) {
             return false;

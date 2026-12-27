@@ -1,11 +1,10 @@
-import java.util.logging.Formatter;
-import java.util.logging.LogRecord;
+import java.beans.PropertyEditorSupport;
 
 public class Program {
-    static class Short extends Formatter {
+    static class Shortener extends PropertyEditorSupport {
         @Override
-        public String format(LogRecord entry) {
-            return /*|*/shorten(entry.getMessage());
+        public void setAsText(String text) {
+            setValue(/*|*/shorten(text));
         }
 
         private static String shorten(String text) {
@@ -14,7 +13,9 @@ public class Program {
     }
 
     public static void main(String[] args) {
-        if (!new Short().format(new LogRecord(java.util.logging.Level.INFO, "text")).equals("t")) {
+        var shortener = new Shortener();
+        shortener.setAsText("text");
+        if (!shortener.getValue().equals("t")) {
             throw new AssertionError();
         }
     }

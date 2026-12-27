@@ -62,37 +62,38 @@ public final class Rename {
     }
 
     public static Outcome run(Map<String, String> sources, String file, int cursor, String newName) {
-        return run(sources, file, cursor, newName, false, new Allowed(false, false, false));
+        return run(sources, file, cursor, newName, false, false);
     }
 
     /**
-     * What may find the declaration by its name, or read the name, without a refusal, but with a warning.
-     *
-     * @param dynamicAccess all of these, and a string or a file that may be used to look the old or the new name up
-     * @param annotationAccess code that reads an annotation of the declaration or its class
-     * @param libraryAccess code outside the workspace that gets the class or an object of it
+     * @param allowDynamicAccess rename although reflection, or a string or file that spells the old or the new name, may
+     *     find the declaration by its name, with a warning.
      */
-    public record Allowed(boolean dynamicAccess, boolean annotationAccess, boolean libraryAccess) {}
-
-    public static Outcome run(Map<String, String> sources, String file, int cursor, String newName, Allowed allowed) {
-        return run(sources, file, cursor, newName, false, allowed);
+    public static Outcome run(
+            Map<String, String> sources, String file, int cursor, String newName, boolean allowDynamicAccess) {
+        return run(sources, file, cursor, newName, false, allowDynamicAccess);
     }
 
     /** The deliberately naive rename: edits the references of the one symbol at the cursor, with no checks. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor, String newName) {
-        return run(sources, file, cursor, newName, true, new Allowed(true, true, true));
+        return run(sources, file, cursor, newName, true, true);
     }
 
     private static Outcome run(
-            Map<String, String> sources, String file, int cursor, String newName, boolean naive, Allowed allowed) {
+            Map<String, String> sources,
+            String file,
+            int cursor,
+            String newName,
+            boolean naive,
+            boolean allowDynamicAccess) {
         Prepared prepared = Prepared.analyze(sources);
         if (prepared.refusal() != null) {
             return prepared.refusal();
         }
-        return new Rename(prepared.compilation(), newName).rename(file, cursor, naive, allowed);
+        return new Rename(prepared.compilation(), newName).rename(file, cursor, naive, allowDynamicAccess);
     }
 
-    private Outcome rename(String file, int cursor, boolean naive, Allowed allowed) {
+    private Outcome rename(String file, int cursor, boolean naive, boolean allowDynamicAccess) {
         List<Occurrence> occurrences = Occurrences.find(compilation);
         Occurrence atCursor = null;
         for (Occurrence occurrence : occurrences) {
@@ -220,7 +221,7 @@ public final class Rename {
         if (classOfLostLambdas != null) {
             String message = "Serialized lambdas and method references of " + classOfLostLambdas
                     + " are found by a name that the rename would change, so those serialized before it could no longer be read.";
-            if (!allowed.dynamicAccess()) {
+            if (!allowDynamicAccess) {
                 return Outcome.refuse(
                         RefusalCodes.DYNAMIC_ACCESS,
                         message,
@@ -233,7 +234,7 @@ public final class Rename {
         }
         if (!isLocal(target)) {
             for (DynamicAccess.Use use : DynamicAccess.of(compilation, spellings(target, oldName))) {
-                if (!allowed.dynamicAccess()) {
+                if (!allowDynamicAccess) {
                     return Outcome.refuse(
                             RefusalCodes.DYNAMIC_ACCESS,
                             "This string may be used to look up '" + use.name()
@@ -252,29 +253,24 @@ public final class Rename {
             }
         }
         NameReaders readers = NameReaders.of(compilation);
-        for (NameReaders.Kind kind : NameReaders.Kind.values()) {
-            NameReaders.Reader reader = readers.readerOf(targets, kind);
-            if (reader == null) {
-                continue;
-            }
-            boolean isAnnotation = kind == NameReaders.Kind.ANNOTATION;
-            String message = "Code outside the workspace, or reflection, may read the name '" + oldName
-                    + "' when the program runs: " + reader.description() + ".";
-            if (!allowed.dynamicAccess() && !(isAnnotation ? allowed.annotationAccess() : allowed.libraryAccess())) {
-                return Outcome.refuse(
-                        RefusalCodes.NAME_MAY_BE_READ,
-                        message,
-                        reader.file(),
-                        reader.start(),
-                        reader.end(),
-                        "If nothing depends on the name, pass "
-                                + (isAnnotation
-                                        ? "allowAnnotationAccess (--allow-annotation-access)"
-                                        : "allowLibraryAccess (--allow-library-access)")
-                                + " to rename anyway.");
-            }
-            warnings.add(
-                    new Warning(WarningCodes.FRAMEWORK_MAY_USE, message, reader.file(), reader.start(), reader.end()));
+        NameReaders.Reader reader = readers.readerOf(targets);
+        if (reader != null && !allowDynamicAccess) {
+            return Outcome.refuse(
+                    RefusalCodes.DYNAMIC_ACCESS,
+                    "Reflection may find or read the name '" + oldName + "': " + reader.description() + ".",
+                    reader.file(),
+                    reader.start(),
+                    reader.end(),
+                    "If nothing depends on the name, pass allowDynamicAccess (--allow-dynamic-access) to rename anyway.");
+        }
+        NameReaders.Reader possible = reader == null ? readers.possibleReaderOf(targets) : reader;
+        if (possible != null) {
+            warnings.add(new Warning(
+                    WarningCodes.DYNAMIC_ACCESS,
+                    "Reflection here may read the name '" + oldName + "'.",
+                    possible.file(),
+                    possible.start(),
+                    possible.end()));
         }
         warnings.addAll(OutsideVisibility.warningsOfRename(compilation, targets, newName));
         return Results.success(compilation, edits, warnings);

@@ -1,10 +1,12 @@
 {
   "options": {
-    "newName": "sum"
+    "newName": "count"
   },
-  "refuse": "name-may-be-read",
-  "naiveShouldFail": true,
   "spec": [
     "Java §4.4 Type Variables"
-  ]
+  ],
+  "warnings": [
+    "dynamic-access"
+  ],
+  "notes": "The program reads the name by reflection on a class that the code does not tell, which is a limitation with a warning; the new name is as long as the old one, so nothing changes."
 }

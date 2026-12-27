@@ -23,8 +23,6 @@ import com.sun.source.tree.VariableTree;
 import com.sun.source.tree.YieldTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -34,8 +32,8 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
-import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
@@ -53,38 +51,35 @@ import javax.lang.model.type.WildcardType;
 import javax.lang.model.util.ElementFilter;
 
 /**
- * Which declarations code that is not in the workspace may find by name, or whose names it may read. It can do so only
- * for a class that it gets hold of, and it gets hold of one in these ways:
+ * Which declarations reflection may find by name, or read the names of, though no string in the code spells them. The JDK
+ * can do so only for a class that it gets hold of, and it gets hold of one in these ways:
  *
  * <ul>
- *   <li>the class, or a member of it, has an annotation that is kept until run time;
- *   <li>the class extends or implements one of the code's types;
- *   <li>the code is given an object of the class, the class itself, or something with a type that has the class in it;
+ *   <li>the class extends or implements one of the JDK's types;
+ *   <li>a method of the JDK is given an object of the class, the class itself, or something with a type that has the
+ *       class in it;
  *   <li>it gets hold of a class that has fields or methods of that type.
  * </ul>
  *
- * Code of the JDK that is known to read no names ({@link HarmlessPlatform}) does not count, and neither do annotations
- * that only checking tools read. An object whose type is lost, such as in a variable of type {@code Object}, may be
- * given to anything after that.
+ * Code of the JDK that is known to read no names ({@link HarmlessPlatform}) does not count. An object whose type is lost,
+ * such as in a variable of type {@code Object}, may be what any such method gets. What libraries and frameworks do is not
+ * accounted for (the specification's limitations.md).
  */
 public final class NameReaders {
-    /** The construct that lets the names be read. */
-    public enum Kind {
-        ANNOTATION,
-        LIBRARY
-    }
-
     /** What may read the names of a class, and where the code says so. */
-    public record Reader(Kind kind, String description, String file, int start, int end) {}
-
-    private record Read(TypeElement type, Kind by) {}
+    public record Reader(String description, String file, int start, int end) {}
 
     private final Compilation compilation;
     private final SourceTypes sourceTypes;
-    /** One of each kind for a class, because each kind is allowed on its own. */
-    private final Map<Read, Reader> readers = new LinkedHashMap<>();
+    private final Map<TypeElement, Reader> readers = new LinkedHashMap<>();
 
-    private final Deque<Read> toFollow = new ArrayDeque<>();
+    /** Those that the code gives the class by its type, or a class that it extends. */
+    private final Map<TypeElement, Reader> readersOfTheType;
+
+    /** Where a constant of an enum is found by a name that is not spelled. */
+    private final Map<TypeElement, Reader> searchesOfConstants = new LinkedHashMap<>();
+
+    private final Deque<TypeElement> toFollow = new ArrayDeque<>();
 
     /** The classes of objects that code of the workspace treats as something else, such as an Object. */
     private final Set<TypeElement> treatedAsAnotherType = new HashSet<>();
@@ -101,10 +96,13 @@ public final class NameReaders {
             addThoseOfTheDeclaration(type);
         }
         compilation.unitsByFile.forEach((file, unit) -> new Scanner(file, unit).scan(new TreePath(unit), null));
+        followSubclasses();
+        readersOfTheType = Map.copyOf(readers);
         for (TypeElement type : treatedAsAnotherType) {
             givenTypes.values().stream()
                     .filter(given -> canBe(type, given.type()))
-                    .forEach(given -> add(type, given.reader()));
+                    .findFirst()
+                    .ifPresent(given -> add(type, given.reader()));
         }
         follow();
     }
@@ -113,10 +111,13 @@ public final class NameReaders {
         return new NameReaders(compilation);
     }
 
-    /** What may read the name of one of the declarations by such a construct, or null when nothing can. */
-    public Reader readerOf(Collection<? extends Element> declarations, Kind by) {
+    /** What reads the names of the class of one of the declarations, or null when the code shows nothing that does. */
+    public Reader readerOf(Collection<? extends Element> declarations) {
         for (Element declaration : declarations) {
-            Reader reader = readerOf(declaration, by);
+            Reader search = declaration.getKind() == ElementKind.ENUM_CONSTANT
+                    ? searchesOfConstants.get(declaration.getEnclosingElement())
+                    : null;
+            Reader reader = search != null ? search : readerIn(readersOfTheType, declaration);
             if (reader != null) {
                 return reader;
             }
@@ -124,30 +125,35 @@ public final class NameReaders {
         return null;
     }
 
-    private Reader readerOf(Element declaration, Kind by) {
+    /**
+     * What may read the name of one of the declarations though the code does not tell, or null: it gets an object whose
+     * class is not known, or one from which an object of the class can be reached.
+     */
+    public Reader possibleReaderOf(Collection<? extends Element> declarations) {
+        return declarations.stream()
+                .map(declaration -> readerIn(readers, declaration))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Reader readerIn(Map<TypeElement, Reader> known, Element declaration) {
         ElementKind kind = declaration.getKind();
-        boolean isParameterOfAMethod =
-                kind == ElementKind.PARAMETER && declaration.getEnclosingElement() instanceof ExecutableElement;
-        if (!isParameterOfAMethod && !kind.isDeclaredType() && !kind.isField() && kind != ElementKind.METHOD) {
+        if (kind == ElementKind.PARAMETER && declaration.getEnclosingElement() instanceof ExecutableElement method) {
+            boolean isNameKept = compilation.program.settings().options().contains("-parameters");
+            return isNameKept ? readerIn(known, method) : null;
+        }
+        if (!kind.isDeclaredType()
+                && !kind.isField()
+                && kind != ElementKind.METHOD
+                && kind != ElementKind.CONSTRUCTOR) {
             // The name of a local or a type parameter is not in the class, but for debuggers.
             return null;
         }
-        Reader annotation = by == Kind.ANNOTATION ? annotationThatCanBeRead(declaration) : null;
-        if (annotation != null) {
-            return annotation;
-        }
-        if (isParameterOfAMethod) {
-            boolean isNameKept = compilation.program.settings().options().contains("-parameters");
-            return isNameKept ? readerOf(declaration.getEnclosingElement(), by) : null;
-        }
-        for (var entry : readers.entrySet()) {
-            if (entry.getKey().by() != by) {
-                continue;
-            }
-            TypeElement read = entry.getKey().type();
+        for (var entry : known.entrySet()) {
             boolean isRead = declaration instanceof TypeElement type
-                    ? isInOrIs(read, type)
-                    : sourceTypes.isMemberOf(declaration, read);
+                    ? isInOrIs(entry.getKey(), type)
+                    : sourceTypes.isMemberOf(declaration, entry.getKey());
             if (isRead) {
                 return entry.getValue();
             }
@@ -165,15 +171,13 @@ public final class NameReaders {
     }
 
     private void add(TypeElement type, Reader reader) {
-        Read read = new Read(type, reader.kind());
-        if (readers.putIfAbsent(read, reader) == null) {
-            toFollow.add(read);
+        if (readers.putIfAbsent(type, reader) == null) {
+            toFollow.add(type);
         }
     }
 
     private void addAll(TypeMirror type, Reader reader) {
-        otherTypesIn(type)
-                .forEach(other -> givenTypes.putIfAbsent(reader.kind() + " " + other, new Given(other, reader)));
+        otherTypesIn(type).forEach(other -> givenTypes.putIfAbsent(other.toString(), new Given(other, reader)));
         typesIn(type).forEach(mentioned -> add(mentioned, reader));
     }
 
@@ -186,11 +190,21 @@ public final class NameReaders {
                         compilation.types.erasure(subclass.asType()), compilation.types.erasure(another)));
     }
 
+    private void followSubclasses() {
+        for (var entry : Map.copyOf(readers).entrySet()) {
+            for (TypeElement type : sourceTypes.all) {
+                if (sourceTypes.supertypes(type).contains(entry.getKey())) {
+                    add(type, entry.getValue());
+                }
+            }
+        }
+    }
+
     /** From a class, its subclasses and the types of its members can be reached. */
     private void follow() {
         while (!toFollow.isEmpty()) {
-            Reader reader = readers.get(toFollow.peek());
-            TypeElement read = toFollow.remove().type();
+            TypeElement read = toFollow.remove();
+            Reader reader = readers.get(read);
             for (TypeElement type : sourceTypes.all) {
                 if (sourceTypes.supertypes(type).contains(read)) {
                     add(type, reader);
@@ -217,29 +231,11 @@ public final class NameReaders {
     // ---- What a declaration shows ----
 
     private void addThoseOfTheDeclaration(TypeElement type) {
-        Reader annotation = annotationThatCanBeRead(type);
-        for (Element member : type.getEnclosedElements()) {
-            if (annotation == null) {
-                annotation = annotationThatCanBeRead(member);
-            }
-            if (annotation == null && member instanceof ExecutableElement method) {
-                annotation = method.getParameters().stream()
-                        .map(this::annotationThatCanBeRead)
-                        .filter(found -> found != null)
-                        .findFirst()
-                        .orElse(null);
-            }
-        }
-        if (annotation != null) {
-            add(type, annotation);
-        }
         for (TypeMirror supertype : allSupertypes(type)) {
             TypeElement declared = (TypeElement) ((DeclaredType) supertype).asElement();
-            if (!sourceTypes.isInSource(declared) && !HarmlessPlatform.isHarmless(compilation, declared)) {
-                Reader reader = at(
-                        Kind.LIBRARY,
-                        "'" + nameOf(type) + "' extends or implements '" + declared.getQualifiedName() + "'",
-                        type);
+            if (HarmlessPlatform.mayReadNames(compilation, declared)) {
+                Reader reader =
+                        at("'" + nameOf(type) + "' extends or implements '" + declared.getQualifiedName() + "'", type);
                 add(type, reader);
                 addAll(supertype, reader);
             }
@@ -261,31 +257,6 @@ public final class NameReaders {
         return all;
     }
 
-    /** An annotation of the declaration that code can read when the program runs, unless only checking tools do. */
-    private Reader annotationThatCanBeRead(Element declaration) {
-        for (AnnotationMirror annotation : declaration.getAnnotationMirrors()) {
-            if (canBeRead(annotation)) {
-                return at(
-                        Kind.ANNOTATION,
-                        "'" + nameOf(declaration) + "' has the annotation @"
-                                + annotation.getAnnotationType().asElement().getSimpleName(),
-                        declaration);
-            }
-        }
-        return null;
-    }
-
-    private boolean canBeRead(AnnotationMirror annotation) {
-        Element type = annotation.getAnnotationType().asElement();
-        Retention retention = type.getAnnotation(Retention.class);
-        return retention != null
-                && retention.value() == RetentionPolicy.RUNTIME
-                && !Roles.isHarmless(type)
-                // About annotations themselves, such as @Documented.
-                && !type.toString().startsWith("java.lang.annotation.")
-                && !Libraries.isReadByCheckingToolsAlone(type.toString());
-    }
-
     private static String nameOf(Element element) {
         return element.getSimpleName().isEmpty()
                 ? "an anonymous class"
@@ -294,16 +265,16 @@ public final class NameReaders {
                         : element.getSimpleName().toString();
     }
 
-    private Reader at(Kind kind, String description, Element declaration) {
+    private Reader at(String description, Element declaration) {
         TreePath path = compilation.pathTo(declaration);
         if (path == null) {
             return declaration.getEnclosingElement() == null
-                    ? new Reader(kind, description, null, 0, 0)
-                    : at(kind, description, declaration.getEnclosingElement());
+                    ? new Reader(description, null, 0, 0)
+                    : at(description, declaration.getEnclosingElement());
         }
         CompilationUnitTree unit = path.getCompilationUnit();
         int start = (int) compilation.start(unit, path.getLeaf());
-        return new Reader(kind, description, compilation.fileOfUnit.get(unit), start, start);
+        return new Reader(description, compilation.fileOfUnit.get(unit), start, start);
     }
 
     // ---- The types in a type ----
@@ -411,8 +382,8 @@ public final class NameReaders {
         }
 
         private Reader reader(String description, Tree place) {
-            return new Reader(Kind.LIBRARY, description, file, (int) compilation.start(unit, place), (int)
-                    compilation.end(unit, place));
+            return new Reader(
+                    description, file, (int) compilation.start(unit, place), (int) compilation.end(unit, place));
         }
 
         /** An object that goes where its type does not tell its class any more can be given to code from there. */
@@ -433,7 +404,12 @@ public final class NameReaders {
                 return;
             }
             boolean isInSource = sourceTypes.isInSource(called) || sourceTypes.isInSource(called.getEnclosingElement());
-            boolean isHarmless = isInSource || HarmlessPlatform.isHarmlessCall(compilation, called);
+            if (!isInSource && !Libraries.isOfThePlatform(compilation, called)) {
+                return;
+            }
+            boolean isHarmless = isInSource
+                    || HarmlessPlatform.isHarmlessCall(compilation, called)
+                    || spellsTheName(called, arguments);
             List<? extends TypeMirror> given =
                     calledType instanceof ExecutableType executable ? executable.getParameterTypes() : List.of();
             for (int i = 0; i < arguments.size(); i++) {
@@ -469,6 +445,14 @@ public final class NameReaders {
             }
         }
 
+        /** Such as getMethod("total"), which finds that name alone; DynamicAccess compares the string. */
+        private boolean spellsTheName(Element called, List<? extends ExpressionTree> arguments) {
+            return DynamicAccess.isReflective(called)
+                    && arguments.stream()
+                            .anyMatch(argument ->
+                                    argument instanceof LiteralTree literal && literal.getValue() instanceof String);
+        }
+
         @Override
         public Void visitMethodInvocation(MethodInvocationTree call, Void unused) {
             Element called = compilation.trees.getElement(getCurrentPath());
@@ -479,6 +463,7 @@ public final class NameReaders {
                     && owner.getQualifiedName().contentEquals("java.lang.Class");
             if (isOfAClassObject
                     && !HarmlessPlatform.isHarmlessCall(compilation, called)
+                    && !spellsTheName(called, call.getArguments())
                     && call.getMethodSelect() instanceof MemberSelectTree select) {
                 addAll(
                         typeOf(select.getExpression()),
@@ -489,7 +474,8 @@ public final class NameReaders {
                     && owner.getKind() == ElementKind.ENUM
                     && called.getSimpleName().contentEquals("valueOf")
                     && !(call.getArguments().getFirst() instanceof LiteralTree)) {
-                addAll(owner.asType(), reader("'" + nameOf(owner) + ".valueOf' finds a constant by its name", call));
+                searchesOfConstants.putIfAbsent(
+                        owner, reader("'" + nameOf(owner) + ".valueOf' finds a constant by its name", call));
             }
             return super.visitMethodInvocation(call, unused);
         }
@@ -508,35 +494,6 @@ public final class NameReaders {
                 give(constructor, type, creation.getArguments(), creation);
             }
             return super.visitNewClass(creation, unused);
-        }
-
-        @Override
-        public Void visitAnnotation(AnnotationTree annotation, Void unused) {
-            Element type = compilation.trees.getElement(new TreePath(getCurrentPath(), annotation.getAnnotationType()));
-            Retention retention = type == null ? null : type.getAnnotation(Retention.class);
-            if (retention != null && retention.value() == RetentionPolicy.RUNTIME && !Roles.isHarmless(type)) {
-                for (ExpressionTree argument : annotation.getArguments()) {
-                    new TreePathScanner<Void, Void>() {
-                        @Override
-                        public Void visitMemberSelect(MemberSelectTree select, Void none) {
-                            TypeMirror literal = compilation.trees.getTypeMirror(getCurrentPath());
-                            if (select.getIdentifier().contentEquals("class")) {
-                                addAll(
-                                        literal,
-                                        new Reader(
-                                                Kind.ANNOTATION,
-                                                "the annotation @" + type.getSimpleName() + " names '"
-                                                        + withoutPackages(literal) + "'",
-                                                file,
-                                                (int) compilation.start(unit, select),
-                                                (int) compilation.end(unit, select)));
-                            }
-                            return super.visitMemberSelect(select, none);
-                        }
-                    }.scan(new TreePath(getCurrentPath(), argument), null);
-                }
-            }
-            return super.visitAnnotation(annotation, unused);
         }
 
         /** In a generic class of the workspace, an object of a type argument has the type of the type variable. */
