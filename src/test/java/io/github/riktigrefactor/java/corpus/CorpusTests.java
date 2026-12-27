@@ -109,8 +109,8 @@ class CorpusTests {
                 verdicts.add(title + ": accepted, changes behavior, a documented limitation");
             } else {
                 changed.add(title);
-                String diff = UnifiedDiff.of(
-                        result.workspace().sources(), ((Outcome.Success) result.outcome()).edits());
+                String diff =
+                        UnifiedDiff.of(result.workspace().sources(), ((Outcome.Success) result.outcome()).edits());
                 report(program, title, "Before:\n" + before + "\nAfter:\n" + after, diff);
             }
         }
@@ -119,8 +119,7 @@ class CorpusTests {
     }
 
     private static void compareVerdicts(List<AttackProgram> programs, List<String> verdicts) throws IOException {
-        Set<String> approved =
-                new TreeSet<>(Files.exists(APPROVED) ? Files.readAllLines(APPROVED) : List.<String>of());
+        Set<String> approved = new TreeSet<>(Files.exists(APPROVED) ? Files.readAllLines(APPROVED) : List.<String>of());
         Set<String> received = new TreeSet<>(approved);
         for (AttackProgram program : programs) {
             received.removeIf(verdict -> verdict.startsWith(program.name() + " "));
@@ -140,8 +139,9 @@ class CorpusTests {
 
     private static void report(AttackProgram program, String title, String result, String diff) throws IOException {
         System.out.println(title + "\n" + result + "\n" + diff);
-        append("## " + title + "\n\n```text\n" + result + "\n```\n\n```diff\n" + diff + "\n```\n\nThe program:\n\n```java\n"
-                + Files.readString(CORPUS.resolve(program.name() + ".java")) + "\n```\n\n");
+        append("## " + title + "\n\n```text\n" + result + "\n```\n\n```diff\n" + diff
+                + "\n```\n\nThe program:\n\n```java\n" + Files.readString(CORPUS.resolve(program.name() + ".java"))
+                + "\n```\n\n");
     }
 
     private static void append(String markdown) throws IOException {
@@ -151,7 +151,8 @@ class CorpusTests {
     static void delete(Path directory) throws IOException {
         if (Files.exists(directory)) {
             try (Stream<Path> files = Files.walk(directory)) {
-                for (Path file : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                for (Path file :
+                        files.sorted(java.util.Comparator.reverseOrder()).toList()) {
                     Files.delete(file);
                 }
             }
