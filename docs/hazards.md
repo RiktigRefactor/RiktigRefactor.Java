@@ -61,6 +61,7 @@ Test cases are named by their directory under `src/test/cases/`.
 
 An adversarial pass looks for ways to change behavior that the tables above miss.
 It is made by a different model than the one that wrote the checks, which gets the specification and the tool, but not the source, the tests, or this page.
+A pass is not finished until its attacks, also those that found nothing, are in the [corpus](corpus.md), which repeats them every night.
 
 | Date | Attacks | Found |
 | --- | --- | --- |

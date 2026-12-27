@@ -1,0 +1,545 @@
+core/ext1 a extract-method: refused, invalid-selection
+core/ext1 a2 extract-iife: refused, invalid-selection
+core/ext1 b extract-method: refused, invalid-selection
+core/ext1 b2 extract-iife: refused, invalid-selection
+core/ext1 c extract-method: refused, invalid-selection
+core/ext1 c2 extract-iife: refused, invalid-selection
+core/ext1 d extract-method: refused, writes-lost-on-exception
+core/ext1 d2 extract-iife: refused, writes-lost-on-exception
+core/ext1 e extract-method: refused, writes-lost-on-exception
+core/ext1 e2 extract-iife: refused, writes-lost-on-exception
+core/ext1 f extract-method: refused, type-not-nameable
+core/ext1 f2 extract-iife: refused, type-not-nameable
+core/ext1 g extract-method: accepted
+core/ext1 g2 extract-iife: accepted
+core/ext1 h extract-method: refused, type-not-nameable
+core/ext1 h2 extract-iife: refused, type-not-nameable
+core/ext1 i extract-method: accepted
+core/ext1 i2 extract-iife: accepted
+core/ext1 j extract-method: accepted
+core/ext1 j2 extract-iife: accepted
+core/ext1 k extract-method: refused, declaration-escapes
+core/ext1 k2 extract-iife: refused, declaration-escapes
+core/ext1 l extract-method: accepted
+core/ext1 l2 extract-iife: accepted
+core/ext1 m extract-method: refused, constant-expression
+core/ext1 m2 extract-iife: refused, constant-expression
+core/ext1 n extract-method: accepted
+core/ext1 n2 extract-iife: accepted
+core/ext1 o extract-method: accepted
+core/ext1 o2 extract-iife: accepted
+core/ext1 p extract-method: accepted
+core/ext1 p2 extract-iife: accepted
+core/ext1 q extract-method: accepted
+core/ext1 q2 extract-iife: accepted
+core/ext1 r extract-method: accepted
+core/ext1 r2 extract-iife: accepted
+core/ext1 s extract-method: accepted
+core/ext1 s2 extract-iife: refused, would-introduce-errors
+core/ext1 t extract-method: accepted
+core/ext1 t2 extract-iife: accepted
+core/ext1 u extract-method: refused, non-local-control-flow
+core/ext1 u2 extract-iife: refused, non-local-control-flow
+core/ext2 a extract-method: accepted
+core/ext2 a2 extract-iife: accepted
+core/ext2 b extract-method: accepted
+core/ext2 b2 extract-iife: accepted
+core/ext2 c extract-method: accepted
+core/ext2 c2 extract-iife: accepted
+core/ext2 d extract-method: accepted
+core/ext2 d2 extract-iife: accepted
+core/ext2 e extract-method: refused, checked-exception
+core/ext2 e2 extract-iife: refused, checked-exception
+core/ext2 f extract-method: accepted
+core/ext2 f2 extract-iife: accepted
+core/ext2 g extract-method: accepted
+core/ext2 g2 extract-iife: accepted
+core/ext2 h extract-method: accepted
+core/ext2 h2 extract-iife: accepted
+core/ext2 i extract-method: refused, conflicting-declaration
+core/ext2 j extract-method: accepted
+core/ext2 j2 extract-iife: refused, super-access
+core/ext2 k extract-method: refused, would-introduce-errors
+core/ext2 k2 extract-iife: refused, would-introduce-errors
+core/ext2 l extract-method: refused, unsupported-place
+core/ext2 l2 extract-iife: accepted
+core/ext2 m extract-method: accepted
+core/ext2 m2 extract-iife: accepted
+core/ext2 n extract-method: accepted
+core/ext2 n2 extract-iife: accepted
+core/ext2 o extract-method: accepted
+core/ext2 o2 extract-iife: accepted
+core/files1 a rename: refused, dynamic-access
+core/files1 b rename: refused, dynamic-access
+core/files1 c rename: refused, dynamic-access
+core/files1 d rename: refused, dynamic-access
+core/files1 e rename: refused, dynamic-access
+core/files1 f rename: accepted
+core/files1 g rename: refused, dynamic-access
+core/files1 h rename: refused, name-used-by-runtime
+core/files1 i rename: refused, name-used-by-runtime
+core/files1 j rename: refused, dynamic-access
+core/files1 k rename: refused, serial-version-would-change
+core/files1 l move-static-member: refused, dynamic-access
+core/files1 m rename: refused, entry-point
+core/files1 n rename: refused, name-used-by-runtime
+core/grd1 a rename: accepted
+core/grd1 b rename: accepted
+core/grd1 c extract-method: accepted
+core/grd1 d move-static-member: accepted
+core/grd1 e move-static-member: accepted
+core/grd1 f rename: refused, would-introduce-errors
+core/inner4 a extract-method: accepted
+core/inner4 a2 extract-iife: refused, outer-instance-access
+core/inner4 b extract-method: accepted
+core/inner4 b2 extract-iife: accepted
+core/inner4 c extract-method: accepted
+core/inner4 c2 extract-iife: accepted
+core/inner4 d extract-method: accepted
+core/inner4 d2 extract-iife: accepted
+core/inner4 e extract-method: refused, type-not-nameable
+core/inner4 e2 extract-iife: refused, type-not-nameable
+core/inner4 f extract-method: refused, unsupported-place
+core/inner4 f2 extract-iife: refused, outer-instance-access
+core/inner4 g extract-method: refused, unsupported-place
+core/inner4 g2 extract-iife: accepted
+core/inner4 h extract-method: refused, unsupported-place
+core/inner4 h2 extract-iife: accepted
+core/inner4 i extract-method: accepted
+core/inner4 i2 extract-iife: accepted
+core/inner4 j extract-method: refused, unsupported-place
+core/inner4 j2 extract-iife: accepted
+core/inner4 k extract-method: accepted
+core/inner4 k2 extract-iife: accepted
+core/inner4 l extract-method: accepted
+core/inner4 l2 extract-iife: accepted
+core/inner4 m extract-method: accepted
+core/inner4 m2 extract-iife: accepted
+core/inner4 n extract-method: accepted
+core/inner4 n2 extract-iife: accepted
+core/inner4 o extract-method: accepted
+core/inner4 o2 extract-iife: accepted
+core/inner4 p extract-method: refused, would-introduce-errors
+core/inner4 p2 extract-iife: refused, would-introduce-errors
+core/inner4 q extract-method: accepted
+core/inner4 q2 extract-iife: accepted
+core/inner4 r extract-method: accepted
+core/inner4 r2 extract-iife: accepted
+core/inner4 s extract-method: accepted
+core/inner4 s2 extract-iife: accepted
+core/inner4 t extract-method: accepted
+core/inner4 t2 extract-iife: accepted
+core/inner4 u extract-method: accepted
+core/inner4 u2 extract-iife: accepted
+core/inner4 v extract-method: accepted
+core/inner4 v2 extract-iife: accepted
+core/inner4 w extract-method: accepted
+core/inner4 w2 extract-iife: accepted
+core/mod1 a rename: accepted
+core/mod1 b rename: accepted
+core/mod1 c move-static-member: accepted
+core/mod1 d move-static-member: accepted
+core/mod1 e rename: accepted
+core/mov1 a move-static-member: accepted
+core/mov1 b move-static-member: accepted
+core/mov1 c move-static-member: refused, binding-would-change
+core/mov1 d move-static-member: refused, binding-would-change
+core/mov1 e move-static-member: accepted
+core/mov1 f move-static-member: accepted
+core/mov1 g move-static-member: accepted
+core/mov1 h move-static-member: refused, static-initialization
+core/mov1 i move-static-member: refused, static-initialization
+core/mov1 j move-static-member: refused, binding-would-change
+core/mov1 k move-static-member: refused, static-initialization
+core/mov1 l move-static-member: refused, static-initialization
+core/mov1 l2 move-static-member: refused, static-initialization
+core/mov1 m move-static-member: accepted
+core/mov1 n move-static-member: accepted
+core/mov1 o move-static-member: refused, static-initialization
+core/mov1 p move-static-member: accepted
+core/mov1 r move-static-member: accepted
+core/mov1 s move-static-member: refused, would-introduce-errors
+core/mov1 t move-static-member: refused, static-initialization
+core/mov2 a move-static-member: accepted
+core/mov2 b move-static-member: accepted
+core/mov2 c move-static-member: accepted
+core/mov2 d move-static-member: accepted
+core/mov2 e move-static-member: refused, receiver-has-effects
+core/mov2 f move-static-member: refused, inaccessible
+core/mov2 g move-static-member: accepted
+core/mov2 h move-static-member: accepted
+core/mov2 i move-static-member: accepted
+core/mov2 j move-static-member: refused, would-introduce-errors
+core/mov2 k move-static-member: accepted
+core/mov2 l move-static-member: refused, conflicting-declaration
+core/mov2 m move-static-member: accepted
+core/mov2 n move-static-member: refused, would-introduce-errors
+core/mvn1 a rename: accepted
+core/mvn1 c rename: refused, would-introduce-errors
+core/mvn1 d rename: refused, generated-code
+core/mvn1 e rename: accepted
+core/mvn1 f extract-method: refused, generated-code
+core/mvn1 g move-static-member: accepted
+core/mvn1 h move-static-member: accepted
+core/mvn1 i rename: accepted
+core/mvn2 d extract-method: accepted
+core/mvn2 d2 extract-iife: accepted
+core/mvn2 e extract-method: refused, would-introduce-errors
+core/mvn2 e2 extract-iife: refused, would-introduce-errors
+core/mvn4 a move-static-member: accepted
+core/mvn4 b move-static-member: accepted
+core/mvn4 c move-static-member: accepted
+core/mvn4 d extract-method: accepted
+core/mvn4 d2 extract-iife: accepted
+core/mvn4 e extract-method: accepted
+core/mvn4 e2 extract-iife: accepted
+core/ren1 a rename: refused, overriding-would-change
+core/ren1 ac rename: accepted
+core/ren1 ad rename: accepted
+core/ren1 ae rename: refused, would-introduce-errors
+core/ren1 af rename: accepted
+core/ren1 b rename: refused, overriding-would-change
+core/ren1 d rename: refused, binding-would-change
+core/ren1 e rename: refused, binding-would-change
+core/ren1 f rename: refused, binding-would-change
+core/ren1 g rename: refused, binding-would-change
+core/ren1 h rename: refused, binding-would-change
+core/ren1 i rename: refused, binding-would-change
+core/ren1 j rename: refused, binding-would-change
+core/ren1 l rename: refused, would-introduce-errors
+core/ren1 q rename: refused, overriding-would-change
+core/ren1 y rename: refused, record-component
+core/ren1 z rename: refused, overriding-would-change
+core/ren2 a rename: refused, name-used-by-runtime
+core/ren2 b rename: refused, name-used-by-runtime
+core/ren2 c rename: refused, name-used-by-runtime
+core/ren2 d rename: accepted
+core/ren2 e rename: refused, overriding-would-change
+core/ren2 f rename: accepted
+core/ren2 g rename: refused, binding-would-change
+core/ren2 h rename: refused, binding-would-change
+core/ren2 i rename: refused, binding-would-change
+core/ren2 j rename: refused, would-introduce-errors
+core/ren2 k rename: refused, conflicting-declaration
+core/ren2 l rename: refused, annotation-member
+core/ren2 m rename: accepted
+core/ren2 n rename: refused, would-introduce-errors
+core/ren2 o rename: refused, name-used-by-runtime
+core/smoke a rename: accepted
+core/smoke b extract-method: accepted
+core/smoke c extract-iife: accepted
+core/smoke d move-static-member: accepted
+core/werror a extract-method: accepted
+core/werror a2 extract-iife: accepted
+core/werror b extract-method: accepted
+core/werror b2 extract-iife: accepted
+core/werror c extract-method: accepted
+core/werror c2 extract-iife: accepted
+core/werror d extract-method: accepted
+core/werror d2 extract-iife: accepted
+core/werror e extract-method: accepted
+core/werror e2 extract-iife: accepted
+core/werror f extract-method: accepted
+core/werror f2 extract-iife: accepted
+core/werror g extract-method: accepted
+core/werror g2 extract-iife: accepted
+core/werror h extract-method: accepted
+core/werror h2 extract-iife: accepted
+core/werror i rename: accepted
+core/werror j move-static-member: refused, would-introduce-errors
+core/werror k extract-method: accepted
+core/werror k2 extract-iife: accepted
+rename-1/cons noentry rename: refused, entry-point
+rename-1/h1 anon rename: refused, serial-version-would-change
+rename-1/h1 cap rename: refused, would-introduce-errors
+rename-1/h1 close rename: refused, conflicting-declaration
+rename-1/h1 compact rename: refused, conflicting-declaration
+rename-1/h1 dflt rename: accepted
+rename-1/h1 enumc rename: refused, conflicting-declaration
+rename-1/h1 iface rename: refused, would-introduce-errors
+rename-1/h1 iter rename: accepted
+rename-1/h1 lab rename: refused, no-symbol
+rename-1/h1 pat rename: refused, conflicting-declaration
+rename-1/h1 priv rename: accepted
+rename-1/h1 rec rename: accepted
+rename-1/h1 ref rename: refused, binding-would-change
+rename-1/h1 sealed rename: refused, conflicting-declaration
+rename-1/h1 sw rename: refused, conflicting-declaration
+rename-1/h1 syn rename: refused, would-introduce-errors
+rename-1/h1 tv rename: refused, binding-would-change
+rename-1/h1 val rename: refused, conflicting-declaration
+rename-1/h1 when rename: accepted
+rename-1/h4 bean rename: refused, name-used-by-runtime
+rename-1/h4 bundle rename: refused, dynamic-access
+rename-1/h4 ctorprop rename: refused, dynamic-access
+rename-1/h4 editor rename: refused, name-used-by-runtime
+rename-1/h4 entry rename: refused, entry-point
+rename-1/h4 entry2 rename: refused, entry-point
+rename-1/h4 gentop rename: refused, dynamic-access
+rename-1/h4 ign rename: accepted
+rename-1/h4 inh rename: refused, entry-point
+rename-1/h4 mainv rename: refused, entry-point
+rename-1/h4 mainv2 rename: refused, entry-point
+rename-1/h4 res rename: refused, dynamic-access
+rename-1/h4 slam rename: refused, dynamic-access
+rename-1/h4b bean rename: refused, name-used-by-runtime
+rename-1/h4b beancls rename: refused, name-used-by-runtime
+rename-1/h4b clone rename: refused, overriding-would-change
+rename-1/h4b close rename: accepted
+rename-1/h4b edited rename: refused, name-used-by-runtime
+rename-1/h4b editor rename: refused, name-used-by-runtime
+rename-1/h4b enumv rename: accepted
+rename-1/h4b eq rename: refused, binding-would-change
+rename-1/h4b evt rename: refused, dynamic-access
+rename-1/h4b ex rename: refused, serial-version-would-change
+rename-1/h4b fin rename: refused, name-used-by-runtime
+rename-1/h4b mref rename: refused, dynamic-access
+rename-1/h4b mx rename: refused, name-used-by-runtime
+rename-1/h4b mxattr rename: refused, dynamic-access
+rename-1/h4b prox rename: accepted
+rename-1/h4b run rename: refused, overriding-would-change
+rename-1/h4b scap rename: refused, dynamic-access
+rename-1/h4b tostr rename: refused, binding-would-change
+rename-1/h4b ui rename: refused, name-used-by-runtime
+rename-1/latin asc rename: refused, dynamic-access
+rename-1/latin greek rename: refused, dynamic-access
+rename-1/latin uml rename: refused, dynamic-access
+rename-1/rel11 a rename: accepted
+rename-1/rel11 b rename: accepted
+rename-1/rel8 anon rename: refused, binding-would-change
+rename-1/rel8 away rename: accepted
+rename-1/rel8 cap rename: refused, conflicting-declaration
+rename-1/rel8 first rename: accepted
+rename-1/rel8 isEmpty rename: refused, overriding-would-change
+rename-1/rel8 rec rename: refused, invalid-identifier
+rename-1/rel8 recm rename: refused, invalid-identifier
+rename-1/rel8 str rename: accepted
+rename-1/rel8 tot rename: refused, conflicting-declaration
+rename-1/val val rename: refused, conflicting-declaration
+rename-2/impl a rename: refused, overriding-would-change
+rename-2/impl b rename: refused, overrides-external
+rename-2/impl c rename: refused, overrides-external
+rename-2/impl d rename: refused, record-component
+rename-2/impl e rename: refused, conflicting-declaration
+rename-2/impl f rename: refused, overriding-would-change
+rename-2/impl g rename: accepted
+rename-2/impl h rename: refused, overriding-would-change
+rename-2/impl i rename: refused, binding-would-change
+rename-2/impl j rename: refused, binding-would-change
+rename-2/impl k rename: refused, binding-would-change
+rename-2/impl l rename: refused, would-introduce-errors
+rename-2/impl m rename: refused, binding-would-change
+rename-2/impl n rename: refused, conflicting-declaration
+rename-2/impl o rename: accepted
+rename-2/impl q rename: refused, conflicting-declaration
+rename-2/impl r rename: refused, would-introduce-errors
+rename-2/impl s rename: refused, conflicting-declaration
+rename-2/jdk a rename: refused, dynamic-access
+rename-2/jdk b rename: refused, name-used-by-runtime
+rename-2/jdk c rename: refused, name-used-by-runtime
+rename-2/jdk d rename: refused, dynamic-access
+rename-2/jdk e rename: refused, dynamic-access
+rename-2/jdk f rename: refused, dynamic-access
+rename-2/jdk g rename: refused, dynamic-access
+rename-2/jdk h rename: accepted
+rename-2/jdk i rename: accepted
+rename-2/jdk j rename: accepted
+rename-2/jdk k rename: refused, entry-point
+rename-2/jdk l rename: refused, entry-point
+rename-2/jdk m rename: refused, name-used-by-runtime
+rename-2/jdk n rename: refused, name-used-by-runtime
+rename-2/jdk o rename: refused, dynamic-access
+rename-2/jdk p rename: refused, dynamic-access
+rename-2/jdk q rename: accepted
+rename-2/jdk2 a rename: refused, dynamic-access
+rename-2/jdk2 b rename: refused, dynamic-access
+rename-2/jdk2 c rename: refused, dynamic-access
+rename-2/jdk2 d rename: refused, dynamic-access
+rename-2/jdk2 e rename: refused, dynamic-access
+rename-2/jdk2 f rename: refused, dynamic-access
+rename-2/lang a rename: accepted, changes behavior, a documented limitation
+rename-2/lang b rename: accepted
+rename-2/lang c rename: refused, would-introduce-errors
+rename-2/lang d rename: refused, binding-would-change
+rename-2/lang e rename: accepted
+rename-2/lang f rename: refused, conflicting-declaration
+rename-2/lang g rename: accepted
+rename-2/lang h rename: accepted
+rename-2/lang i rename: accepted
+rename-2/lang j rename: refused, would-introduce-errors
+rename-2/mod a rename: refused, name-used-by-runtime
+rename-2/mod b rename: refused, name-used-by-runtime
+rename-2/mod c rename: accepted
+rename-3/bridge a rename: refused, conflicting-declaration
+rename-3/bridge b rename: accepted
+rename-3/bridge c rename: refused, conflicting-declaration
+rename-3/bridge d rename: accepted
+rename-3/bridge e rename: refused, conflicting-declaration
+rename-3/bridge f rename: refused, conflicting-declaration
+rename-3/bridge g rename: refused, conflicting-declaration
+rename-3/bridge h rename: refused, would-introduce-errors
+rename-3/bridge i rename: refused, would-introduce-errors
+rename-3/bridge j rename: refused, binding-would-change
+rename-3/doc a rename: accepted
+rename-3/doc b rename: accepted
+rename-3/doc c rename: accepted
+rename-3/doc d rename: accepted
+rename-3/doc e rename: accepted
+rename-3/enumbody a rename: accepted
+rename-3/enumbody b rename: refused, conflicting-declaration
+rename-3/enumbody c rename: refused, conflicting-declaration
+rename-3/enumbody d rename: refused, conflicting-declaration
+rename-3/enumbody e rename: accepted
+rename-3/enumbody f rename: accepted
+rename-3/enumbody g rename: accepted
+rename-3/enumbody h rename: accepted
+rename-3/enumbody i rename: accepted
+rename-3/enumbody j rename: accepted
+rename-3/grd1 a rename: accepted
+rename-3/grd1 b rename: accepted
+rename-3/grd1 d rename: refused, conflicting-declaration
+rename-3/grd1 e rename: accepted
+rename-3/grd1 f rename: refused, would-introduce-errors
+rename-3/mvn1 a rename: accepted
+rename-3/mvn1 c rename: refused, would-introduce-errors
+rename-3/mvn1 d rename: refused, generated-code
+rename-3/mvn1 e rename: accepted
+rename-3/mvn1 g rename: accepted
+rename-3/mvn1 h rename: accepted
+rename-3/mvn1 i rename: accepted
+rename-3/pkgmod a rename: refused, not-renameable
+rename-3/pkgmod b rename: refused, no-symbol
+rename-3/pkgmod c rename: accepted
+rename-3/pkgmod d rename: accepted
+rename-3/pkgmod e rename: accepted
+rename-3/pkgmod f rename: refused, would-introduce-errors
+rename-3/pkgmod g rename: accepted
+rename-3/pkgmod h rename: accepted
+rename-3/s_annot_forname c rename: refused, dynamic-access
+rename-3/s_annot_getmethod m rename: refused, dynamic-access
+rename-3/s_annot_proxy c rename: refused, dynamic-access
+rename-3/s_annot_proxy m rename: refused, dynamic-access
+rename-3/s_array_forname c rename: refused, dynamic-access
+rename-3/s_array_getmethod m rename: refused, dynamic-access
+rename-3/s_array_proxy c rename: refused, dynamic-access
+rename-3/s_array_proxy m rename: refused, dynamic-access
+rename-3/s_builder_forname c rename: accepted, changes behavior, a documented limitation
+rename-3/s_builder_getmethod m rename: refused, dynamic-access
+rename-3/s_builder_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_builder_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_canonical_forname c rename: refused, dynamic-access
+rename-3/s_canonical_getmethod m rename: refused, dynamic-access
+rename-3/s_canonical_proxy c rename: refused, dynamic-access
+rename-3/s_canonical_proxy m rename: refused, dynamic-access
+rename-3/s_charplus_forname c rename: refused, dynamic-access
+rename-3/s_charplus_getmethod m rename: refused, dynamic-access
+rename-3/s_charplus_proxy c rename: refused, dynamic-access
+rename-3/s_charplus_proxy m rename: refused, dynamic-access
+rename-3/s_chars_forname c rename: accepted, changes behavior, a documented limitation
+rename-3/s_chars_getmethod m rename: refused, dynamic-access
+rename-3/s_chars_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_chars_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_concatvar_forname c rename: refused, dynamic-access
+rename-3/s_concatvar_getmethod m rename: refused, dynamic-access
+rename-3/s_concatvar_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_concatvar_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_const_forname c rename: refused, dynamic-access
+rename-3/s_const_getmethod m rename: refused, dynamic-access
+rename-3/s_const_proxy c rename: refused, dynamic-access
+rename-3/s_const_proxy m rename: refused, dynamic-access
+rename-3/s_enumfield_forname c rename: refused, dynamic-access
+rename-3/s_enumfield_getmethod m rename: refused, dynamic-access
+rename-3/s_enumfield_proxy c rename: refused, dynamic-access
+rename-3/s_enumfield_proxy m rename: refused, dynamic-access
+rename-3/s_escape_forname c rename: refused, dynamic-access
+rename-3/s_escape_getmethod m rename: refused, dynamic-access
+rename-3/s_escape_proxy c rename: refused, dynamic-access
+rename-3/s_escape_proxy m rename: refused, dynamic-access
+rename-3/s_field_forname c rename: refused, dynamic-access
+rename-3/s_field_getmethod m rename: refused, dynamic-access
+rename-3/s_field_proxy c rename: refused, dynamic-access
+rename-3/s_field_proxy m rename: refused, dynamic-access
+rename-3/s_folded2_forname c rename: refused, dynamic-access
+rename-3/s_folded2_getmethod m rename: refused, dynamic-access
+rename-3/s_folded2_proxy c rename: refused, dynamic-access
+rename-3/s_folded2_proxy m rename: refused, dynamic-access
+rename-3/s_folded_forname c rename: refused, dynamic-access
+rename-3/s_folded_getmethod m rename: refused, dynamic-access
+rename-3/s_folded_proxy c rename: refused, dynamic-access
+rename-3/s_folded_proxy m rename: refused, dynamic-access
+rename-3/s_format_forname c rename: refused, dynamic-access
+rename-3/s_format_getmethod m rename: refused, dynamic-access
+rename-3/s_format_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_format_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_formatted_forname c rename: refused, dynamic-access
+rename-3/s_formatted_getmethod m rename: refused, dynamic-access
+rename-3/s_formatted_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_formatted_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_helper_forname c rename: refused, dynamic-access
+rename-3/s_helper_getmethod m rename: refused, dynamic-access
+rename-3/s_helper_proxy c rename: refused, dynamic-access
+rename-3/s_helper_proxy m rename: refused, dynamic-access
+rename-3/s_join_forname c rename: refused, dynamic-access
+rename-3/s_join_getmethod m rename: refused, dynamic-access
+rename-3/s_join_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_join_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_listof_forname c rename: refused, dynamic-access
+rename-3/s_listof_getmethod m rename: refused, dynamic-access
+rename-3/s_listof_proxy c rename: refused, dynamic-access
+rename-3/s_listof_proxy m rename: refused, dynamic-access
+rename-3/s_local_forname c rename: refused, dynamic-access
+rename-3/s_local_getmethod m rename: refused, dynamic-access
+rename-3/s_local_proxy c rename: refused, dynamic-access
+rename-3/s_local_proxy m rename: refused, dynamic-access
+rename-3/s_mapof_forname c rename: refused, dynamic-access
+rename-3/s_mapof_getmethod m rename: refused, dynamic-access
+rename-3/s_mapof_proxy c rename: refused, dynamic-access
+rename-3/s_mapof_proxy m rename: refused, dynamic-access
+rename-3/s_optional_forname c rename: refused, dynamic-access
+rename-3/s_optional_getmethod m rename: refused, dynamic-access
+rename-3/s_optional_proxy c rename: refused, dynamic-access
+rename-3/s_optional_proxy m rename: refused, dynamic-access
+rename-3/s_props_forname c rename: refused, dynamic-access
+rename-3/s_props_getmethod m rename: refused, dynamic-access
+rename-3/s_props_proxy c rename: refused, dynamic-access
+rename-3/s_props_proxy m rename: refused, dynamic-access
+rename-3/s_replace_forname c rename: refused, dynamic-access
+rename-3/s_replace_getmethod m rename: refused, dynamic-access
+rename-3/s_replace_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_replace_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_staticinit_forname c rename: refused, dynamic-access
+rename-3/s_staticinit_getmethod m rename: refused, dynamic-access
+rename-3/s_staticinit_proxy c rename: refused, dynamic-access
+rename-3/s_staticinit_proxy m rename: refused, dynamic-access
+rename-3/s_substring_forname c rename: accepted, changes behavior, a documented limitation
+rename-3/s_substring_getmethod m rename: refused, dynamic-access
+rename-3/s_substring_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_substring_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_supplier_forname c rename: refused, dynamic-access
+rename-3/s_supplier_getmethod m rename: refused, dynamic-access
+rename-3/s_supplier_proxy c rename: refused, dynamic-access
+rename-3/s_supplier_proxy m rename: refused, dynamic-access
+rename-3/s_switchx_forname c rename: refused, dynamic-access
+rename-3/s_switchx_getmethod m rename: refused, dynamic-access
+rename-3/s_switchx_proxy c rename: refused, dynamic-access
+rename-3/s_switchx_proxy m rename: refused, dynamic-access
+rename-3/s_sysprop_forname c rename: refused, dynamic-access
+rename-3/s_sysprop_getmethod m rename: refused, dynamic-access
+rename-3/s_sysprop_proxy c rename: refused, dynamic-access
+rename-3/s_sysprop_proxy m rename: refused, dynamic-access
+rename-3/s_ternary_forname c rename: refused, dynamic-access
+rename-3/s_ternary_getmethod m rename: refused, dynamic-access
+rename-3/s_ternary_proxy c rename: refused, dynamic-access
+rename-3/s_ternary_proxy m rename: refused, dynamic-access
+rename-3/s_textblock_forname c rename: refused, dynamic-access
+rename-3/s_textblock_getmethod m rename: refused, dynamic-access
+rename-3/s_textblock_proxy c rename: refused, dynamic-access
+rename-3/s_textblock_proxy m rename: refused, dynamic-access
+rename-3/s_trim_forname c rename: refused, dynamic-access
+rename-3/s_trim_getmethod m rename: refused, dynamic-access
+rename-3/s_trim_proxy c rename: refused, dynamic-access
+rename-3/s_trim_proxy m rename: accepted, changes behavior, a documented limitation
+rename-3/s_upper_forname c rename: accepted, changes behavior, a documented limitation
+rename-3/s_upper_getmethod m rename: refused, dynamic-access
+rename-3/s_upper_proxy c rename: accepted, changes behavior, a documented limitation
+rename-3/s_upper_proxy m rename: accepted, changes behavior, a documented limitation

@@ -8,6 +8,10 @@ gh = "2.108.0"
 description = "Compile and run all tests"
 run = "bash ./mvnw --batch-mode --no-transfer-progress verify"
 
+[tasks.corpus]
+description = "Repeat the attacks of earlier adversarial passes; RIKTIG_CORPUS=PART runs those whose path contains it"
+run = 'RIKTIG_CORPUS="${RIKTIG_CORPUS:-1}" bash ./mvnw --batch-mode --no-transfer-progress test -Dtest=CorpusTests'
+
 [tasks.tidy-code]
 description = "Format the code"
 run = [

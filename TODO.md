@@ -21,6 +21,7 @@
   - `--commit`, the MCP server and `request` (tried only a little, with Rename), and the refactorings other than Rename, Extract Method, Extract IIFE and Move Static Member.
   - Spring and other real frameworks, annotation processors of others than Lombok, Kotlin or Groovy sources beside Java, and Gradle with generated sources.
   - `--release` 8, 11 and 17 projects, Windows, Javadoc under `-Xdoclint`, and real projects other than JSON-java.
+- The [corpus](docs/corpus.md) only repeats attacks that a model wrote; a generator of new random programs, run every night, would find what nobody thought of.
 
 - Rename limits found while choosing the performance projects (`perf/config.json`):
   - `would-rename-file`: a public top-level class cannot be renamed yet, so the performance projects rename a method.
