@@ -42,9 +42,6 @@
 - Options of the specification that are not supported yet: `allowFewerEvaluations` for Extract Variable.
 - Extract IIFE writes the full names of types, such as `java.lang.String`; the other refactorings write simple names, with an import where that captures nothing (`TypeNames`).
 - MCP server and `explain-refusal`: `explain_refusal` gives no `example`.
-- Rename refuses most members with `name-may-be-read`: of the fields, methods and types in the main code, 87% in commons-cli, 95% in commons-csv, 81% in JSON-java, and all in spring-petclinic (locals and parameters are not affected, but for parameters when a build passes `-parameters`).
-  Test code causes most of it in the first three: JUnit reads the names of test classes, and gets objects of the others from fields and assertions.
-  Decide whether what only test code hands out should be a warning, because a test that reads the name fails and shows it.
 - Decide whether these belong in the specification's limitations; the tool accepts them, some with the warning `string-matches-name`:
   a name compared with `Method.getName()`, as in a `Proxy` handler or a `switch`; a constant of a non-Java file that names a member alone, or that code matches with a listing (`getFields`, `Introspector`); the names `Main$1`, `Main$2` of anonymous classes, which Extract Method can swap; and code that walks the stack to find its class.
 - `class-dependent-code` refuses every `Method.invoke`, `Field.get` and similar call in code that moves to another class.

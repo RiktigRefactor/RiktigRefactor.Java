@@ -2,7 +2,7 @@
   "options": {
     "newName": "describe"
   },
-  "refuse": "name-may-be-read",
+  "refuse": "dynamic-access",
   "spec": [
     "Java §8.1.4 Superclasses and Subclasses"
   ],

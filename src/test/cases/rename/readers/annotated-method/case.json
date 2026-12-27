@@ -2,7 +2,7 @@
   "options": {
     "newName": "begin"
   },
-  "refuse": "name-may-be-read",
+  "refuse": "dynamic-access",
   "naiveShouldFail": true,
   "spec": [
     "Java §9.6.4.2 @Retention"

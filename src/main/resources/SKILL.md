@@ -17,7 +17,7 @@ Where `riktig-java` is not installed but npm is, run it as `npx -y riktig-java`.
 
 | Command | Location | What it does |
 | --- | --- | --- |
-| `rename --new-name NAME [--allow-dynamic-access] [--allow-annotation-access] [--allow-library-access]` | cursor | Renames a symbol and every reference to it across the workspace. |
+| `rename --new-name NAME [--allow-dynamic-access]` | cursor | Renames a symbol and every reference to it across the workspace. |
 | `extract-iife` | range | Wraps an expression or whole statements of one block in an immediately-invoked lambda. |
 | `extract-method --new-name NAME` | range | Moves an expression or whole statements of one block into a new private method, and calls it there. |
 | `move-static-member --target QUALIFIED.NAME` | cursor on the member | Moves a static method or field to another class or record in the workspace, and rewrites every reference. |

@@ -1,10 +1,10 @@
 {
   "options": {
     "newName": "sum",
-    "allowLibraryAccess": true
+    "allowDynamicAccess": true
   },
   "warnings": [
-    "framework-may-use"
+    "dynamic-access"
   ],
   "spec": [
     "Java §4.3.2 The Class Object"

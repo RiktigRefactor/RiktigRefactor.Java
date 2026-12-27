@@ -43,7 +43,7 @@ public final class Main {
 
     private static final String USAGE = """
             Usage:
-              riktig-java rename --experimental --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--allow-dynamic-access] [--allow-annotation-access] [--allow-library-access] [--apply] [--commit] [--json] [--commit-message]
+              riktig-java rename --experimental --workspace DIR --file FILE --at LINE:COLUMN --new-name NAME [--allow-dynamic-access] [--apply] [--commit] [--json] [--commit-message]
               riktig-java extract-iife --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
               riktig-java extract-method --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-name NAME [--apply] [--commit] [--json] [--commit-message]
               riktig-java move-static-member --experimental --workspace DIR --file FILE --at LINE:COLUMN --target QUALIFIED.NAME [--apply] [--commit] [--json] [--commit-message]
@@ -105,8 +105,6 @@ public final class Main {
             "--commit-message",
             "--experimental",
             "--allow-dynamic-access",
-            "--allow-annotation-access",
-            "--allow-library-access",
             // Java has no caller information, so this option of the specification changes nothing.
             "--allow-caller-info-changes");
     private static final String ALSO = "--also";
@@ -315,8 +313,6 @@ public final class Main {
             Map.entry("--parameter-name", "parameterName"),
             Map.entry("--experimental", "experimental"),
             Map.entry("--allow-dynamic-access", "allowDynamicAccess"),
-            Map.entry("--allow-annotation-access", "allowAnnotationAccess"),
-            Map.entry("--allow-library-access", "allowLibraryAccess"),
             Map.entry("--allow-caller-info-changes", "allowCallerInfoChanges"));
 
     private static final Set<String> COMMON_FLAGS = Set.of(
@@ -420,11 +416,7 @@ public final class Main {
                 options.put(
                         entry.getValue(),
                         switch (entry.getValue()) {
-                            case "experimental",
-                                    "allowDynamicAccess",
-                                    "allowAnnotationAccess",
-                                    "allowLibraryAccess",
-                                    "allowCallerInfoChanges" -> true;
+                            case "experimental", "allowDynamicAccess", "allowCallerInfoChanges" -> true;
                             case "parameters" -> List.of(value.split(","));
                             default -> value;
                         });

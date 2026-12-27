@@ -62,7 +62,6 @@ public final class RefusalCodes {
     public static final String IMPORT_USED_IN_DOCUMENTATION = "import-used-in-documentation";
     public static final String TEXT_BLOCK_WOULD_CHANGE = "text-block-would-change";
     public static final String DYNAMIC_ACCESS = "dynamic-access";
-    public static final String NAME_MAY_BE_READ = "name-may-be-read";
     public static final String EXPERIMENTAL_REFACTORING = "experimental-refactoring";
     public static final String NO_USES = "no-uses";
     public static final String VARIABLE_IS_READ = "variable-is-read";
