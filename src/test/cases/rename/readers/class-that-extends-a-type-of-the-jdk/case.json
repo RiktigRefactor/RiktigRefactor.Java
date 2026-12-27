@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "describe"
+  },
+  "refuse": "name-may-be-read",
+  "spec": [
+    "Java §8.1.4 Superclasses and Subclasses"
+  ],
+  "notes": "The JDK can read the names of a class that extends one of its own; the tool knows no reason for this one."
+}

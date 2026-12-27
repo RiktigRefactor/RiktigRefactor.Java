@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "getSum",
+    "allowAnnotationAccess": true
+  },
+  "refuse": "name-may-be-read",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §4.3.2 The Class Object"
+  ]
+}

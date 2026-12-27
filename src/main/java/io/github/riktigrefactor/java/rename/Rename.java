@@ -16,6 +16,7 @@ import io.github.riktigrefactor.java.analysis.DocLinks;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
 import io.github.riktigrefactor.java.analysis.Hierarchy;
 import io.github.riktigrefactor.java.analysis.NameLocator;
+import io.github.riktigrefactor.java.analysis.NameReaders;
 import io.github.riktigrefactor.java.analysis.Names;
 import io.github.riktigrefactor.java.analysis.NewerPlatform;
 import io.github.riktigrefactor.java.analysis.Occurrences;
@@ -61,38 +62,37 @@ public final class Rename {
     }
 
     public static Outcome run(Map<String, String> sources, String file, int cursor, String newName) {
-        return run(sources, file, cursor, newName, false, false);
+        return run(sources, file, cursor, newName, false, new Allowed(false, false, false));
     }
 
     /**
-     * @param allowDynamicAccess rename although a string may be used to look the old or the new name up, with a
-     *     warning at each such string.
+     * What may find the declaration by its name, or read the name, without a refusal, but with a warning.
+     *
+     * @param dynamicAccess all of these, and a string or a file that may be used to look the old or the new name up
+     * @param annotationAccess code that reads an annotation of the declaration or its class
+     * @param libraryAccess code outside the workspace that gets the class or an object of it
      */
-    public static Outcome run(
-            Map<String, String> sources, String file, int cursor, String newName, boolean allowDynamicAccess) {
-        return run(sources, file, cursor, newName, false, allowDynamicAccess);
+    public record Allowed(boolean dynamicAccess, boolean annotationAccess, boolean libraryAccess) {}
+
+    public static Outcome run(Map<String, String> sources, String file, int cursor, String newName, Allowed allowed) {
+        return run(sources, file, cursor, newName, false, allowed);
     }
 
     /** The deliberately naive rename: edits the references of the one symbol at the cursor, with no checks. */
     public static Outcome runNaive(Map<String, String> sources, String file, int cursor, String newName) {
-        return run(sources, file, cursor, newName, true, true);
+        return run(sources, file, cursor, newName, true, new Allowed(true, true, true));
     }
 
     private static Outcome run(
-            Map<String, String> sources,
-            String file,
-            int cursor,
-            String newName,
-            boolean naive,
-            boolean allowDynamicAccess) {
+            Map<String, String> sources, String file, int cursor, String newName, boolean naive, Allowed allowed) {
         Prepared prepared = Prepared.analyze(sources);
         if (prepared.refusal() != null) {
             return prepared.refusal();
         }
-        return new Rename(prepared.compilation(), newName).rename(file, cursor, naive, allowDynamicAccess);
+        return new Rename(prepared.compilation(), newName).rename(file, cursor, naive, allowed);
     }
 
-    private Outcome rename(String file, int cursor, boolean naive, boolean allowDynamicAccess) {
+    private Outcome rename(String file, int cursor, boolean naive, Allowed allowed) {
         List<Occurrence> occurrences = Occurrences.find(compilation);
         Occurrence atCursor = null;
         for (Occurrence occurrence : occurrences) {
@@ -220,7 +220,7 @@ public final class Rename {
         if (classOfLostLambdas != null) {
             String message = "Serialized lambdas and method references of " + classOfLostLambdas
                     + " are found by a name that the rename would change, so those serialized before it could no longer be read.";
-            if (!allowDynamicAccess) {
+            if (!allowed.dynamicAccess()) {
                 return Outcome.refuse(
                         RefusalCodes.DYNAMIC_ACCESS,
                         message,
@@ -233,7 +233,7 @@ public final class Rename {
         }
         if (!isLocal(target)) {
             for (DynamicAccess.Use use : DynamicAccess.of(compilation, spellings(target, oldName))) {
-                if (!allowDynamicAccess) {
+                if (!allowed.dynamicAccess()) {
                     return Outcome.refuse(
                             RefusalCodes.DYNAMIC_ACCESS,
                             "This string may be used to look up '" + use.name()
@@ -250,6 +250,31 @@ public final class Rename {
                         use.start(),
                         use.end()));
             }
+        }
+        NameReaders readers = NameReaders.of(compilation);
+        for (NameReaders.Kind kind : NameReaders.Kind.values()) {
+            NameReaders.Reader reader = readers.readerOf(targets, kind);
+            if (reader == null) {
+                continue;
+            }
+            boolean isAnnotation = kind == NameReaders.Kind.ANNOTATION;
+            String message = "Code outside the workspace, or reflection, may read the name '" + oldName
+                    + "' when the program runs: " + reader.description() + ".";
+            if (!allowed.dynamicAccess() && !(isAnnotation ? allowed.annotationAccess() : allowed.libraryAccess())) {
+                return Outcome.refuse(
+                        RefusalCodes.NAME_MAY_BE_READ,
+                        message,
+                        reader.file(),
+                        reader.start(),
+                        reader.end(),
+                        "If nothing depends on the name, pass "
+                                + (isAnnotation
+                                        ? "allowAnnotationAccess (--allow-annotation-access)"
+                                        : "allowLibraryAccess (--allow-library-access)")
+                                + " to rename anyway.");
+            }
+            warnings.add(
+                    new Warning(WarningCodes.FRAMEWORK_MAY_USE, message, reader.file(), reader.start(), reader.end()));
         }
         warnings.addAll(OutsideVisibility.warningsOfRename(compilation, targets, newName));
         return Results.success(compilation, edits, warnings);
@@ -275,6 +300,23 @@ public final class Rename {
             }
         }
         return names;
+    }
+
+    /** The kinds of declaration whose every use the checks of names, overriding and readers know. */
+    private static boolean isOfASupportedKind(Element element) {
+        return isLocal(element)
+                || switch (element.getKind()) {
+                    case FIELD,
+                            ENUM_CONSTANT,
+                            METHOD,
+                            CLASS,
+                            INTERFACE,
+                            ENUM,
+                            RECORD,
+                            ANNOTATION_TYPE,
+                            RECORD_COMPONENT -> true;
+                    default -> false;
+                };
     }
 
     private static boolean isLocal(Element element) {
@@ -315,10 +357,9 @@ public final class Rename {
                     at.end());
         }
         TreePath declaration = compilation.trees.getPath(target);
-        if (declaration == null
+        if (!isOfASupportedKind(target)
+                || declaration == null
                 || !compilation.fileOfUnit.containsKey(declaration.getCompilationUnit())
-                || target.getKind() == ElementKind.PACKAGE
-                || target.getKind() == ElementKind.MODULE
                 || compilation.positions.getEndPosition(declaration.getCompilationUnit(), declaration.getLeaf()) < 0) {
             return Outcome.refuse(
                     RefusalCodes.NOT_RENAMEABLE,

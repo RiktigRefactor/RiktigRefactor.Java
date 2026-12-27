@@ -78,7 +78,16 @@ class CaseTests {
                                 testCase.markedFile(),
                                 testCase.selectionStart(),
                                 newName,
-                                testCase.options().path("allowDynamicAccess").asBoolean(false));
+                                new Rename.Allowed(
+                                        testCase.options()
+                                                .path("allowDynamicAccess")
+                                                .asBoolean(false),
+                                        testCase.options()
+                                                .path("allowAnnotationAccess")
+                                                .asBoolean(false),
+                                        testCase.options()
+                                                .path("allowLibraryAccess")
+                                                .asBoolean(false)));
             }
             case "extract-iife" ->
                 naive

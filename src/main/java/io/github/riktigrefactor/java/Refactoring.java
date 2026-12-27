@@ -33,12 +33,21 @@ public enum Refactoring {
                     + " symbols, and misses overrides.",
             "The location is the identifier of the symbol: its declaration or a reference.",
             "The workspace compiles, the symbol is declared in it, and the new name changes no binding or overriding.",
-            List.of("conflicting-declaration", "binding-would-change", "overrides-external", "dynamic-access"),
+            List.of("conflicting-declaration", "binding-would-change", "overrides-external", "name-may-be-read"),
             List.of(
                     Option.newName("The new name."),
                     Option.flag(
                             "allowDynamicAccess",
-                            "Rename although a string that reflection may use spells the name; ask the user first."))),
+                            "Rename although something may find the declaration by its name when the program runs: all"
+                                    + " that the other allow options lift, and strings and files that spell the name;"
+                                    + " ask the user first."),
+                    Option.flag(
+                            "allowAnnotationAccess",
+                            "Rename although code that reads an annotation may read the name; ask the user first."),
+                    Option.flag(
+                            "allowLibraryAccess",
+                            "Rename although a library that gets objects of the class may read the name; ask the user"
+                                    + " first."))),
     EXTRACT_IIFE(
             "extract-iife",
             LocationKind.RANGE,
@@ -322,7 +331,15 @@ public enum Refactoring {
         String newName = (String) options.get("newName");
         return switch (this) {
             case RENAME ->
-                Rename.run(sources, file, start, newName, Boolean.TRUE.equals(options.get("allowDynamicAccess")));
+                Rename.run(
+                        sources,
+                        file,
+                        start,
+                        newName,
+                        new Rename.Allowed(
+                                Boolean.TRUE.equals(options.get("allowDynamicAccess")),
+                                Boolean.TRUE.equals(options.get("allowAnnotationAccess")),
+                                Boolean.TRUE.equals(options.get("allowLibraryAccess"))));
             case EXTRACT_IIFE -> ExtractIife.run(sources, file, start, end);
             case EXTRACT_METHOD -> ExtractMethod.run(sources, file, start, end, newName);
             case MOVE_STATIC_MEMBER -> MoveStaticMember.run(sources, file, start, (String) options.get("target"));

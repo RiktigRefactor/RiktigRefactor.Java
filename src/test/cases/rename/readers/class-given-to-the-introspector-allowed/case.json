@@ -1,0 +1,12 @@
+{
+  "options": {
+    "newName": "sum",
+    "allowLibraryAccess": true
+  },
+  "warnings": [
+    "framework-may-use"
+  ],
+  "spec": [
+    "Java §4.3.2 The Class Object"
+  ]
+}

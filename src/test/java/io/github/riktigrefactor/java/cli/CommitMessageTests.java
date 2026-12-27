@@ -760,7 +760,7 @@ class CommitMessageTests {
                 ! r Rename `Order.total` -> `Order.sum`
 
                 Rename.
-                Behavior may change: relied on allowDynamicAccess; warned dynamic-access, string-matches-name.
+                Behavior may change: relied on allowDynamicAccess; warned dynamic-access, framework-may-use, string-matches-name.
 
                 Refactor: rename java Order.java:2:16 {"allowDynamicAccess":true,"newName":"sum"}
                 Refactor-Tool: riktig-java unknown
@@ -775,6 +775,35 @@ class CommitMessageTests {
         assertEquals(
                 "Behavior may change: relied on allowDynamicAccess; warned dynamic-access.",
                 riskyMessage("Order.java", "int |total(", "sum")
+                        .lines()
+                        .toList()
+                        .get(3));
+    }
+
+    @Test
+    void onlyTheOptionForWhatMayReadTheNameIsReliedOn() throws IOException {
+        write("Order.java", """
+                public class Order {
+                    @Deprecated
+                    static int total() {
+                        return 3;
+                    }
+
+                    static int read = Order.class.getDeclaredMethods().length;
+                }
+                """);
+
+        assertEquals(
+                "Behavior may change: relied on allowLibraryAccess; warned framework-may-use.",
+                message(
+                                "Order.java",
+                                "rename",
+                                "--at",
+                                at("Order.java", "int |total("),
+                                "--new-name",
+                                "sum",
+                                "--allow-library-access",
+                                "--allow-annotation-access")
                         .lines()
                         .toList()
                         .get(3));
@@ -797,7 +826,7 @@ class CommitMessageTests {
     @Test
     void everyAllowOptionHasTests() {
         assertEquals(
-                Set.of("allowCallerInfoChanges", "allowDynamicAccess"),
+                Set.of("allowAnnotationAccess", "allowCallerInfoChanges", "allowDynamicAccess", "allowLibraryAccess"),
                 Stream.of(Refactoring.values())
                         .flatMap(refactoring -> refactoring.options().stream())
                         .map(Refactoring.Option::name)
