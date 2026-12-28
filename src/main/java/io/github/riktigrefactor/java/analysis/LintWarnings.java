@@ -7,12 +7,15 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.ModifiersTree;
 import com.sun.source.tree.NewArrayTree;
 import com.sun.source.tree.Tree;
+import io.github.riktigrefactor.java.Outcome;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -35,6 +38,19 @@ public final class LintWarnings {
     }
 
     record Warning(String category, Range place) {}
+
+    /** What a refactoring did, and the warnings that it added, which only a success has to tell. */
+    public record Attempt(Outcome outcome, Supplier<List<String>> added) {}
+
+    /** Refactors, and if that added warnings, refactors again, suppressing them. */
+    public static Outcome suppressingAdded(Function<List<String>, Attempt> refactoring) {
+        Attempt first = refactoring.apply(List.of());
+        if (!(first.outcome() instanceof Outcome.Success)) {
+            return first.outcome();
+        }
+        List<String> added = first.added().get();
+        return added.isEmpty() ? first.outcome() : refactoring.apply(added).outcome();
+    }
 
     /** The categories of the warnings in the new code of which the code that it replaces has none. */
     public static List<String> added(

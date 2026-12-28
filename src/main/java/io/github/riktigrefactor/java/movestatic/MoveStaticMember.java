@@ -7,7 +7,6 @@ import com.sun.source.tree.ImportTree;
 import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
-import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
@@ -88,24 +87,14 @@ public final class MoveStaticMember {
             return new MoveStaticMember(compilation, TypeNames.qualified(compilation), List.of())
                     .move(file, cursor, target, naive);
         }
-        return TypeNames.shortestThat(compilation, Outcome.Success.class::isInstance, names -> {
-            var move = new MoveStaticMember(compilation, names, List.of());
-            Outcome outcome = move.move(file, cursor, target, naive);
-            List<String> added = outcome instanceof Outcome.Success ? move.addedWarnings() : List.of();
-            return added.isEmpty()
-                    ? outcome
-                    : new MoveStaticMember(compilation, names, added).move(file, cursor, target, naive);
-        });
-    }
-
-    /** The warnings that the member gives in the target, though it gave none of the kind where it was. */
-    private List<String> addedWarnings() {
-        TextEdit moved = edits.stream().filter(TextEdit::isCopy).findFirst().orElseThrow();
-        return LintWarnings.added(
+        return TypeNames.shortestThat(
                 compilation,
-                new LintWarnings.Range(sourceFile, declarationStart, declarationEnd),
-                TextEdit.apply(compilation.sources, edits),
-                List.of(LintWarnings.placeOf(moved, edits)));
+                Outcome.Success.class::isInstance,
+                names -> LintWarnings.suppressingAdded(suppressed -> {
+                    var move = new MoveStaticMember(compilation, names, suppressed);
+                    Outcome outcome = move.move(file, cursor, target, naive);
+                    return new LintWarnings.Attempt(outcome, () -> move.mover.addedWarnings(move.edits));
+                }));
     }
 
     private void refuse(String code, String message, String file, long start, long end, String suggestion) {
@@ -182,18 +171,7 @@ public final class MoveStaticMember {
         if (refusal != null && !naive) {
             return refusal;
         }
-        if (!suppressed.isEmpty()) {
-            var modifiers = declaration instanceof MethodTree method
-                    ? method.getModifiers()
-                    : ((VariableTree) declaration).getModifiers();
-            mover.innerEdits.addAll(LintWarnings.suppress(
-                    compilation,
-                    sourceUnit,
-                    modifiers,
-                    declarationStart,
-                    suppressed,
-                    "\n" + mover.indentationInTheTarget()));
-        }
+        mover.suppress(suppressed);
         mover.moveDeclaration(edits);
         edits.addAll(typeNames.imports());
         if (naive) {

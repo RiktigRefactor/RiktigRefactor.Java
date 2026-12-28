@@ -3,6 +3,8 @@ package io.github.riktigrefactor.java.analysis;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import java.util.ArrayList;
@@ -31,6 +33,9 @@ public final class MemberMove {
     public final List<TextEdit> innerEdits = new ArrayList<>();
 
     private final TypeNames typeNames;
+
+    /** The edit that inserts the declaration into the target. */
+    private TextEdit movedCopy;
 
     public MemberMove(Compilation compilation, Element member, TypeElement target, TypeNames typeNames) {
         this.compilation = compilation;
@@ -145,6 +150,36 @@ public final class MemberMove {
         return declarationEnd;
     }
 
+    /** Has the moved declaration suppress warnings of the categories too. */
+    public void suppress(List<String> categories) {
+        if (categories.isEmpty()) {
+            return;
+        }
+        var declaration = compilation.pathTo(member).getLeaf();
+        var modifiers = declaration instanceof MethodTree method
+                ? method.getModifiers()
+                : ((VariableTree) declaration).getModifiers();
+        innerEdits.addAll(LintWarnings.suppress(
+                compilation, sourceUnit, modifiers, declarationStart, categories, "\n" + indentationInTheTarget()));
+    }
+
+    /**
+     * The warnings that the moved declaration gives in the target, though it gave none of the kind where it was; none
+     * if it was not moved.
+     *
+     * @param edits all edits of the refactoring, those of {@link #moveDeclaration} among them
+     */
+    public List<String> addedWarnings(List<TextEdit> edits) {
+        if (movedCopy == null) {
+            return List.of();
+        }
+        return LintWarnings.added(
+                compilation,
+                new LintWarnings.Range(sourceFile, declarationStart, declarationEnd),
+                TextEdit.apply(compilation.sources, edits),
+                List.of(LintWarnings.placeOf(movedCopy, edits)));
+    }
+
     /**
      * Deletes the declaration (with its line and its comments) and inserts its edited copy at the end of the target's
      * body.
@@ -216,7 +251,7 @@ public final class MemberMove {
             suffix = "\n" + closingIndent;
         }
         indent(text, movedStart, movedEnd, memberIndent);
-        edits.add(TextEdit.copy(
+        movedCopy = TextEdit.copy(
                 compilation.sources,
                 targetFile,
                 insertAt,
@@ -226,11 +261,12 @@ public final class MemberMove {
                 movedEnd,
                 prefix,
                 suffix,
-                innerEdits));
+                innerEdits);
+        edits.add(movedCopy);
     }
 
     /** The indentation that members of the target get. */
-    public String indentationInTheTarget() {
+    private String indentationInTheTarget() {
         ClassTree targetTree = (ClassTree) compilation.pathTo(target).getLeaf();
         int closingBrace = (int) compilation.end(compilation.unitsByFile.get(targetFile), targetTree) - 1;
         String text = compilation.sources.get(targetFile);

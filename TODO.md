@@ -1,11 +1,5 @@
 # To do
 
-## Bugs
-
-- Convert to Instance Method drops what the source class's `@SuppressWarnings` suppressed for the moved method, which breaks a build with `-Xlint:all -Werror` that passed before.
-  Example: move `static String old(Target t) { return Legacy.old(); }`, where `old` is `@Deprecated`, out of a `@SuppressWarnings("deprecation") class Source`.
-  Move Static Member had the same bug; `LintWarnings` is the fix.
-
 ## Remaining work
 
 - Rename gets its ✅ when the missing step of [hardening](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hardening.md) is done; the owner has already said yes to it:
@@ -29,6 +23,7 @@
   - Rename: record components, and a static import that also imports members that keep their name (`static-import-shared`).
   - Move Static Member: interfaces and enums as targets.
   - Convert to Instance Method: generic methods, generic target classes, and a recursive call with another receiver than the parameter.
+  - Convert to Instance Method and Move Static Member: a method that needs another warning suppressed and whose own `@SuppressWarnings(NAME)` names a constant of the old class; both refuse it with `would-introduce-errors`.
   - Make Method Static: the specification's `members` mode.
   - Extract Constant: into an enum, and occurrences in other files.
   - Extract Object from Arguments: other layouts than a new record, generic records, an existing type, and choosing where the record goes.

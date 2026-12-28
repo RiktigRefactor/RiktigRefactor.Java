@@ -21,6 +21,7 @@ import io.github.riktigrefactor.java.analysis.Bindings;
 import io.github.riktigrefactor.java.analysis.ClassDependentCode;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.DynamicAccess;
+import io.github.riktigrefactor.java.analysis.LintWarnings;
 import io.github.riktigrefactor.java.analysis.MemberMove;
 import io.github.riktigrefactor.java.analysis.Occurrences;
 import io.github.riktigrefactor.java.analysis.OutsideVisibility;
@@ -64,6 +65,7 @@ public final class ConvertToInstanceMethod {
     private MemberMove mover;
     private Outcome refusal;
     private boolean staysInItsClass;
+    private final List<String> suppressed;
 
     private record Range(String file, long start, long end) {}
 
@@ -73,7 +75,8 @@ public final class ConvertToInstanceMethod {
      */
     private final Set<Range> treesReplaced = new HashSet<>();
 
-    private ConvertToInstanceMethod(Compilation compilation, TypeNames typeNames) {
+    private ConvertToInstanceMethod(Compilation compilation, TypeNames typeNames, List<String> suppressed) {
+        this.suppressed = suppressed;
         this.typeNames = typeNames;
         this.compilation = compilation;
         this.support = new Support(compilation);
@@ -96,13 +99,17 @@ public final class ConvertToInstanceMethod {
         }
         Compilation compilation = prepared.compilation();
         if (naive) {
-            return new ConvertToInstanceMethod(compilation, TypeNames.qualified(compilation))
+            return new ConvertToInstanceMethod(compilation, TypeNames.qualified(compilation), List.of())
                     .move(file, cursor, receiverName, naive);
         }
         return TypeNames.shortestThat(
                 compilation,
                 Outcome.Success.class::isInstance,
-                names -> new ConvertToInstanceMethod(compilation, names).move(file, cursor, receiverName, naive));
+                names -> LintWarnings.suppressingAdded(suppressed -> {
+                    var conversion = new ConvertToInstanceMethod(compilation, names, suppressed);
+                    Outcome outcome = conversion.move(file, cursor, receiverName, naive);
+                    return new LintWarnings.Attempt(outcome, () -> conversion.mover.addedWarnings(conversion.edits));
+                }));
     }
 
     private void refuse(String code, String message, String file, long start, long end, String suggestion) {
@@ -194,6 +201,7 @@ public final class ConvertToInstanceMethod {
                     new Range(file, compilation.start(unit, declaration), compilation.end(unit, declaration)));
             edits.addAll(mover.innerEdits);
         } else {
+            mover.suppress(suppressed);
             mover.moveDeclaration(edits);
         }
         edits.addAll(typeNames.imports());
