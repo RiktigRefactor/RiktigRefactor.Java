@@ -1,11 +1,5 @@
 # To do
 
-## Bugs
-
-- Convert to Instance Method drops what the source class's `@SuppressWarnings` suppressed for the moved method, which breaks a build with `-Xlint:all -Werror` that passed before.
-  Example: move `static String old(Target t) { return Legacy.old(); }`, where `old` is `@Deprecated`, out of a `@SuppressWarnings("deprecation") class Source`.
-  Move Static Member had the same bug; `LintWarnings` is the fix.
-
 ## Remaining work
 
 - Rename gets its ✅ when the missing step of [hardening](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hardening.md) is done; the owner has already said yes to it:

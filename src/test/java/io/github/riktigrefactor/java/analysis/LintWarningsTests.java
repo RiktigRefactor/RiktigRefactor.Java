@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import io.github.riktigrefactor.java.Outcome;
+import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
 import io.github.riktigrefactor.java.extractmethod.ExtractMethod;
 import io.github.riktigrefactor.java.movestatic.MoveStaticMember;
@@ -182,6 +183,110 @@ class LintWarningsTests {
     @Test
     void aMemberOfADeprecatedClassMayUseDeprecatedCodeWhereverItMoves() throws IOException {
         assertCompiles(move("@Deprecated", "static String moved() { return Legacy.old(); }"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "static String moved(Target t) { return Legacy.old(); }",
+                "static String moved(Target t) { return Legacy.gone(); }",
+                "static String moved(Target t) { List l = new ArrayList(); l.add(\"r\"); return l.toString(); }",
+                "@SuppressWarnings(\"unchecked\") static String moved(Target t) { List l = new ArrayList(); l.add(\"r\"); return l.toString(); }",
+                "/** A list. */\n    static List moved(Target t) { return null; }"
+            })
+    void aConvertedMethodKeepsWhatItsClassSuppressed(String method) throws IOException {
+        convert("@SuppressWarnings({\"deprecation\", \"removal\", \"rawtypes\", \"unchecked\"})", method);
+    }
+
+    @Test
+    void aConvertedMethodSuppressesOnlyWhatItNeeds() throws IOException {
+        String after = convert(
+                "@SuppressWarnings({\"deprecation\", \"rawtypes\"})",
+                "static String moved(Target t) { return Legacy.old(); }");
+
+        assertEquals("""
+                class Target {
+                    @SuppressWarnings("deprecation")
+                    String moved() { return Legacy.old(); }
+                }
+                """, after.substring(after.indexOf("class Target")));
+    }
+
+    @Test
+    void aMethodOfADeprecatedClassMayUseDeprecatedCodeWhenConverted() throws IOException {
+        convert("@Deprecated", "static String moved(Target t) { return Legacy.old(); }");
+    }
+
+    @Test
+    void aMethodOfANestedClassKeepsWhatTheOuterClassSuppressed() throws IOException {
+        convert(TYPES + """
+                @SuppressWarnings("deprecation")
+                class Outer {
+                    static class Source {
+                        static String moved(Target t) { return Legacy.old(); }
+                    }
+                }
+
+                class Target {
+                }
+                """);
+    }
+
+    @Test
+    void aConvertedMethodWithACallElsewhereKeepsWhatItsClassSuppressed() throws IOException {
+        String after = convert(TYPES + """
+                class Shop {
+                    static String show() { return Source.moved(new Target()); }
+                }
+
+                @SuppressWarnings("deprecation")
+                class Source {
+                    static String moved(Target t) { return Legacy.old(); }
+                }
+
+                class Target {
+                }
+                """);
+
+        assertEquals("""
+                class Target {
+                    @SuppressWarnings("deprecation")
+                    String moved() { return Legacy.old(); }
+                }
+                """, after.substring(after.indexOf("class Target")));
+    }
+
+    @Test
+    void aConvertedMethodNeedsNothingThatItsNewClassSuppresses() throws IOException {
+        String after = convert(TYPES + """
+                @SuppressWarnings("deprecation")
+                class Source {
+                    static String moved(Target t) { return Legacy.old(); }
+                }
+
+                @SuppressWarnings("deprecation")
+                class Target {
+                }
+                """);
+
+        assertEquals("""
+                class Target {
+                    String moved() { return Legacy.old(); }
+                }
+                """, after.substring(after.indexOf("class Target")));
+    }
+
+    private String convert(String annotation, String method) throws IOException {
+        return convert(TYPES + annotation + "\nclass Source {\n    " + method + "\n}\n\nclass Target {\n}\n");
+    }
+
+    private String convert(String source) throws IOException {
+        assertCompiles(source);
+        int cursor = source.lastIndexOf("moved");
+        String after =
+                result(source, ConvertToInstanceMethod.run(Map.of("Shop.java", source), "Shop.java", cursor, "t"));
+        assertCompiles(after);
+        return after;
     }
 
     private String move(String annotation, String member) throws IOException {
