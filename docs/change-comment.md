@@ -57,7 +57,8 @@ Remove Comment deletes what the comment leaves behind:
   Of the blank lines before and after it, only the larger group stays, and none at the start or the end of the file.
 - A comment after code goes with the whitespace before it.
 - A comment before the code of its line goes with the whitespace after it.
-- A comment inside code goes with the whitespace on both sides after `(` or `[` and before `)`, `]`, `;` or `,`, and else with that before it.
+- A comment inside code goes with the whitespace on both sides after `(` or `[` and before `)`, `]`, `;` or `,`.
+  Otherwise it goes with the whitespace before it when there is whitespace on both sides; whitespace on one side only stays.
   One space stays where the code would otherwise be other code, as in `return/* the count */total;`.
 
 ## Why it preserves behavior

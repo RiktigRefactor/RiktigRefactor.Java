@@ -57,7 +57,11 @@ final class CommentLayout {
             return new Span(comment.start(), after);
         }
         boolean needsNoSpace = "([".indexOf(text.charAt(before - 1)) >= 0 || ")];,".indexOf(text.charAt(after)) >= 0;
-        return new Span(before, needsNoSpace ? after : comment.end());
+        if (needsNoSpace) {
+            return new Span(before, after);
+        }
+        // Whitespace on one side only stays.
+        return new Span(after > comment.end() ? before : comment.start(), comment.end());
     }
 
     /**
