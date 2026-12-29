@@ -1,0 +1,9 @@
+{
+  "options": {},
+  "refuse": "comment-read-by-language",
+  "spec": [
+    "Java §3.7 Comments",
+    "Java §9.6.4.6 @Deprecated"
+  ],
+  "notes": "Without the comment, the two Markdown comments are one, and the tag is in a block of code."
+}

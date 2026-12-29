@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newText": "// \ud83d"
+  },
+  "refuse": "code-would-change",
+  "spec": [
+    "Java \u00a73.7 Comments"
+  ],
+  "notes": "UTF-8 has no such character."
+}

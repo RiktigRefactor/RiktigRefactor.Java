@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "// new"
+  },
+  "refuse": "new-text-not-one-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §3.7 Comments"
+  ],
+  "notes": "The naive version comments out the code after it."
+}

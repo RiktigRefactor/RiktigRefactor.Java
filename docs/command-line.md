@@ -9,7 +9,7 @@ To build it from source instead, run `./mvnw package -DskipTests`, which puts th
 Every refactoring is experimental, so each command needs `--experimental`; without it the tool refuses with `experimental-refactoring`, before reading the workspace.
 `rename` refuses when a string may be used to look the old or new name up by reflection, unless you pass `--allow-dynamic-access`.
 What a framework or library expects, such as a field that Jackson maps or a method that JUnit runs, is never a reason to refuse; a changed declaration that has an annotation of a library gets the warning `framework-may-use`.
-A refactoring that drops a comment succeeds with the warning `comment-lost`.
+A refactoring that drops a comment, other than `remove-comment` and `change-comment`, succeeds with the warning `comment-lost`.
 `rename` also updates the references in documentation comments that the compiler resolves, such as `{@link #total(int)}`, `@see`, `@throws` and `@param`; one that would no longer be to the same declaration, after any refactoring, gets the warning `link-not-updated`.
 One that renames, removes, moves or re-signs what code outside the workspace could be using succeeds with the warning `visible-outside-workspace`.
 
@@ -69,6 +69,7 @@ Positions are 1-based, and columns count Unicode scalar values.
   A result that relied on an `allow…` option has the prefix `! r` instead of `. r`, and its body names the option.
   So does one with a warning that something may break, and its body names the codes: `framework-may-use`, `dynamic-access`, `string-matches-name` and `name-in-string`.
   `visible-outside-workspace` alone leaves the prefix `. r`; the body then says that code outside the workspace may be affected.
+  A change of comments only has `c` instead of `r`, and `tool-may-read-comment` leaves its prefix `. c`; the body then says that other tools may be affected.
   Its trailers are `Refactor:`, with the refactoring, the location and the request's options as JSON, to replay it, and `Refactor-Tool:`, with the tool's version.
 - `--commit` implies `--apply`, then commits with that message; see [committing](#committing).
 - `--selection-pattern REGEX` checks the location against the code you mean to change, and can replace `--at` and `--range` (see below).
@@ -180,6 +181,13 @@ Replace a duplicate method (`--at` on the duplicate, which is deleted, and `--ke
 
 ```shell
 riktig-java replace-duplicate-method --experimental --workspace . --file src/main/java/shop/Order.java --at 20:17 --keep-at 12:17
+```
+
+Replace a comment, or delete it, given exactly [one whole comment](change-comment.md#one-whole-comment); `--new-text -` reads the new one from stdin, as UTF-8:
+
+```shell
+riktig-java change-comment --experimental --workspace . --file src/main/java/shop/Order.java --range 12:9-12:21 --new-text "// Ties keep their order."
+riktig-java remove-comment --experimental --workspace . --file src/main/java/shop/Order.java --range 12:9-12:21
 ```
 
 Print a draft issue body, with the version and environment filled in, for you or an AI agent to complete and file (it sends nothing):

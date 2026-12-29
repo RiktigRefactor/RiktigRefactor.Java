@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "/// Adds."
+  },
+  "refuse": "comment-read-by-language",
+  "spec": [
+    "Java §3.7 Comments",
+    "Java §9.6.4.6 @Deprecated"
+  ],
+  "notes": "javac 25 does not write the attribute for a Markdown comment, though it reads the tag as one."
+}

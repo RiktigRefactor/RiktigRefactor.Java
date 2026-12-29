@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// Has no dependencies."
+  },
+  "spec": [
+    "Java §3.7 Comments"
+  ],
+  "notes": "JBang reads only lines that start with it."
+}

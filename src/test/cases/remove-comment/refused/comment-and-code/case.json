@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "not-one-whole-comment",
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

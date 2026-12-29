@@ -33,6 +33,7 @@ A call previews the edits, and writes them with `apply: true`.
 A successful call always has a suggested commit message in `commit`.
 Its prefix is `! r` when the result relied on an `allow…` option or has a warning that something may break, such as `framework-may-use`, and `. r` otherwise.
 With `visible-outside-workspace` as the only such warning it stays `. r`, and the body has a line that names it.
+`change_comment` and `remove_comment` have `c` instead of `r`, and with `tool-may-read-comment` the body has a line that names it.
 Every refactoring is experimental, so each call needs `"experimental": true` in `options`.
 Every location needs a `selectionPattern`.
 

@@ -29,11 +29,13 @@
   - Extract Object from Arguments: other layouts than a new record, generic records, an existing type, and choosing where the record goes.
   - Inline Variable: fields, parameters, only some uses, and an initializer with effects that is used once.
   - Inline Function: `inlineAll` and `newLocalNames`.
+  - Change Comment and Remove Comment: a new text with a Unicode escape for a quote, backslash, `*`, `/` or line break, and the `module-info.java` of a build of several parts.
   - Introduce Guard Clause: an `if` with an `else` or with statements after it, in a method that returns a value, in a `switch` case or `try`, and the opposite direction.
   - Replace Duplicate Method: methods of different classes, with other signatures or modifiers, or that can be overridden.
   - Replace Parameter with Value: constants as arguments, and parameters of constructors, lambdas and interface methods.
   - Everywhere: Unicode escapes outside literals and comments.
 - [docs/hazards.md](docs/hazards.md) answers the hazards for Rename and Extract Method only; write the answers of the other refactorings down.
+- A build with `-Werror` or `-Xdoclint` can fail after Change Comment or Remove Comment, since the tool leaves these options out of a Maven or Gradle build; decide whether to pass them.
 - Options of the specification that are not supported yet: `allowFewerEvaluations` for Extract Variable.
 - Extract IIFE writes the full names of types, such as `java.lang.String`; the other refactorings write simple names, with an import where that captures nothing (`TypeNames`).
 - MCP server and `explain-refusal`: `explain_refusal` gives no `example`.

@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "unicode-escape",
+  "spec": [
+    "Java §3.7 Comments",
+    "Java §3.3 Unicode Escapes"
+  ]
+}

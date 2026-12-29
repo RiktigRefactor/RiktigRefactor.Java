@@ -17,6 +17,8 @@ import io.github.riktigrefactor.java.protocol.UnifiedDiff;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CharsetEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -63,6 +65,8 @@ public final class Main {
               riktig-java replace-duplicate-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --keep-at LINE:COLUMN [--keep-file FILE] [--apply] [--commit] [--json] [--commit-message]
               riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
               riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME [--parameter-name NAME] [--apply] [--commit] [--json] [--commit-message]
+              riktig-java change-comment --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-text TEXT [--apply] [--commit] [--json] [--commit-message]
+              riktig-java remove-comment --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
 
               riktig-java explain-refusal CODE [--json]
               riktig-java mcp
@@ -84,6 +88,7 @@ public final class Main {
             --keep-selection-pattern REGEX.
             --also LINE:COLUMN-LINE:COLUMN, or --also-selection-pattern REGEX, names one more occurrence in --file for
             extract-constant or extract-variable to replace; both may be repeated.
+            --new-text - reads the new comment from stdin, as UTF-8.
             replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
             By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
             --commit applies the change and commits only the edited files, with the message of --commit-message. It
@@ -305,6 +310,7 @@ public final class Main {
 
     private static final Map<String, String> OPTION_FLAGS = Map.ofEntries(
             Map.entry("--new-name", "newName"),
+            Map.entry("--new-text", "newText"),
             Map.entry("--receiver-name", "receiverName"),
             Map.entry("--receiver", "receiver"),
             Map.entry("--target", "target"),
@@ -408,7 +414,7 @@ public final class Main {
 
     private static Request request(
             Refactoring refactoring, Map<String, String> flags, List<Map.Entry<String, String>> also)
-            throws UsageException {
+            throws UsageException, IOException {
         Map<String, Object> options = new HashMap<>();
         for (var entry : OPTION_FLAGS.entrySet()) {
             String value = flags.get(entry.getKey());
@@ -418,6 +424,7 @@ public final class Main {
                         switch (entry.getValue()) {
                             case "experimental", "allowDynamicAccess", "allowCallerInfoChanges" -> true;
                             case "parameters" -> List.of(value.split(","));
+                            case "newText" -> "-".equals(value) ? textFromStdin() : value;
                             default -> value;
                         });
             }
@@ -439,6 +446,17 @@ public final class Main {
             return replaceDuplicateRequest(refactoring, flags, location, options);
         }
         return new Request(refactoring.commandName(), flags.get("--workspace"), location, options);
+    }
+
+    private static String textFromStdin() throws IOException, UsageException {
+        try {
+            return StandardCharsets.UTF_8
+                    .newDecoder()
+                    .decode(ByteBuffer.wrap(System.in.readAllBytes()))
+                    .toString();
+        } catch (CharacterCodingException e) {
+            throw new UsageException("The text on stdin is not UTF-8");
+        }
     }
 
     /**

@@ -1,0 +1,8 @@
+{
+  "options": {
+    "newText": "/*\n   * Adds:\n   *\n   *   one.\n   */"
+  },
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

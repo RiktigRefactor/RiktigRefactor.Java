@@ -39,6 +39,8 @@ This is the Java implementation of the [RiktigRefactor specification](https://gi
     * [Inline Function](#inline-function)
     * [Replace Duplicate Method](#replace-duplicate-method)
     * [Extract Object from Arguments](#extract-object-from-arguments)
+    * [Change Comment](#change-comment)
+    * [Remove Comment](#remove-comment)
   * [Using it](#using-it)
   * [Java version](#java-version)
   * [Reporting issues](#reporting-issues)
@@ -84,6 +86,8 @@ The tool has these refactorings:
 | [Remove Dead Assignment](docs/remove-dead-assignment.md) | 🟡 |
 | [Remove Unused Import](docs/remove-unused-import.md) | 🟡 |
 | [Introduce Guard Clause](docs/introduce-guard-clause.md) | 🟡 |
+| [Change Comment](docs/change-comment.md) | 🟡 |
+| [Remove Comment](docs/change-comment.md) | 🟡 |
 | Move to Module Level | N/A: Java has no module-level functions; use Move Static Member |
 | Move to Module | N/A: Java has no modules of functions; use Move Static Member |
 | Extract Generator | N/A: Java has no generator functions |
@@ -622,6 +626,46 @@ record Size(int width, int height) {}
 ```
 
 See more details in [docs/extract-object-from-arguments.md](docs/extract-object-from-arguments.md).
+
+### Change Comment
+
+Change Comment replaces a comment with another one, and proves that the program stays the same.
+The tool makes no claim that the new text is true.
+
+#### Before
+
+```java
+// get the rows
+// and sort them
+rows.sort(byLength);
+```
+
+#### After
+
+```java
+// Ties keep their order.
+rows.sort(byLength);
+```
+
+See more details in [docs/change-comment.md](docs/change-comment.md).
+
+### Remove Comment
+
+Remove Comment deletes a comment, with the lines or the whitespace that it leaves behind, and proves that the program stays the same.
+
+#### Before
+
+```java
+return rows.getLast(); // last one
+```
+
+#### After
+
+```java
+return rows.getLast();
+```
+
+See more details in [docs/change-comment.md](docs/change-comment.md).
 
 ## Using it
 

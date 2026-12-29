@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "  // get the count\n// and add one\n"
+  },
+  "refuse": "comment-unchanged",
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

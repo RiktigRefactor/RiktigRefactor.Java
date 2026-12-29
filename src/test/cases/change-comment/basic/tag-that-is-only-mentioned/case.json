@@ -1,0 +1,8 @@
+{
+  "options": {
+    "newText": "/** As good as a @deprecated one. */"
+  },
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

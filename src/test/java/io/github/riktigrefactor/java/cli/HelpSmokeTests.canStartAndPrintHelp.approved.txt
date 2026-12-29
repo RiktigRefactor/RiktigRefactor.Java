@@ -21,6 +21,8 @@ Usage:
   riktig-java replace-duplicate-method --experimental --workspace DIR --file FILE --at LINE:COLUMN --keep-at LINE:COLUMN [--keep-file FILE] [--apply] [--commit] [--json] [--commit-message]
   riktig-java inline-function --experimental --workspace DIR --file FILE --at LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
   riktig-java extract-object-from-arguments --experimental --workspace DIR --file FILE --at LINE:COLUMN --parameters NAME,NAME --type-name NAME [--parameter-name NAME] [--apply] [--commit] [--json] [--commit-message]
+  riktig-java change-comment --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN --new-text TEXT [--apply] [--commit] [--json] [--commit-message]
+  riktig-java remove-comment --experimental --workspace DIR --file FILE --range LINE:COLUMN-LINE:COLUMN [--apply] [--commit] [--json] [--commit-message]
 
   riktig-java explain-refusal CODE [--json]
   riktig-java mcp
@@ -42,6 +44,7 @@ Every refactoring takes --selection-pattern REGEX, which checks the location, or
 --keep-selection-pattern REGEX.
 --also LINE:COLUMN-LINE:COLUMN, or --also-selection-pattern REGEX, names one more occurrence in --file for
 extract-constant or extract-variable to replace; both may be repeated.
+--new-text - reads the new comment from stdin, as UTF-8.
 replace-duplicate-method deletes the method at --at and makes its calls use the method at --keep-at.
 By default the change is printed as a diff; --apply writes it, and --json prints the protocol result.
 --commit applies the change and commits only the edited files, with the message of --commit-message. It

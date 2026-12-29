@@ -83,6 +83,11 @@ public final class RefusalCodes {
     public static final String USES_LOCAL_TYPE = "uses-local-type";
     public static final String SEPARATE_AT_EACH_PLACE = "separate-at-each-place";
     public static final String SERIAL_VERSION_WOULD_CHANGE = "serial-version-would-change";
+    public static final String NOT_ONE_WHOLE_COMMENT = "not-one-whole-comment";
+    public static final String NEW_TEXT_NOT_ONE_COMMENT = "new-text-not-one-comment";
+    public static final String COMMENT_UNCHANGED = "comment-unchanged";
+    public static final String COMMENT_READ_BY_LANGUAGE = "comment-read-by-language";
+    public static final String CODE_WOULD_CHANGE = "code-would-change";
     public static final String SELECTION_PATTERN_MISMATCH = "selection-pattern-mismatch";
     public static final String INVALID_SELECTION_PATTERN = "invalid-selection-pattern";
     public static final String PATTERN_NOT_FOUND = "pattern-not-found";

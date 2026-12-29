@@ -11,6 +11,7 @@ public final class WarningCodes {
     public static final String FRAMEWORK_MAY_USE = "framework-may-use";
     public static final String NAME_IN_STRING = "name-in-string";
     public static final String LINK_NOT_UPDATED = "link-not-updated";
+    public static final String TOOL_MAY_READ_COMMENT = "tool-may-read-comment";
 
     public static final String COMMIT_FAILED = "commit-failed";
 
@@ -20,6 +21,8 @@ public final class WarningCodes {
         SOMETHING_MAY_BREAK,
         /** The change is safe in the workspace, and only code outside it may have to change too. */
         OUTSIDE_THE_WORKSPACE,
+        /** The program is the same, and only tools such as linters may notice the change. */
+        OTHER_TOOLS,
         /** It is about comments and documentation, which the program does not have. */
         NOTHING_BREAKS
     }
@@ -33,7 +36,8 @@ public final class WarningCodes {
             // Added after the commit message is made.
             COMMIT_FAILED, Kind.NOTHING_BREAKS,
             COMMENT_LOST, Kind.NOTHING_BREAKS,
-            LINK_NOT_UPDATED, Kind.NOTHING_BREAKS);
+            LINK_NOT_UPDATED, Kind.NOTHING_BREAKS,
+            TOOL_MAY_READ_COMMENT, Kind.OTHER_TOOLS);
 
     private WarningCodes() {}
 

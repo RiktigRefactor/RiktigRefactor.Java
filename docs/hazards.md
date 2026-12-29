@@ -2,7 +2,7 @@
 
 The specification lists the [hazards](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/behavior-change-hazards.md): the ways a refactoring can change behavior while every name still refers to the same declaration.
 Every refactoring answers every hazard.
-This file holds the answers of Rename and Extract Method; the other refactorings have none written down yet.
+This file holds the answers of Rename, Extract Method, and Change Comment and Remove Comment; the other refactorings have none written down yet.
 [Adversarial passes](#adversarial-passes) lists the attempts to break them.
 
 Test cases are named by their directory under `src/test/cases/`.
@@ -56,6 +56,17 @@ Test cases are named by their directory under `src/test/cases/`.
 | H-18 Attributes and markers tied to a declaration | **Warning.** An annotation on the enclosing method stays there, and the method's name and signature do not change. A type annotation that the new signature repeats does not change what the code does unless a framework reads it, which gets the warning `framework-may-use`, but for those of checking tools such as `@Nullable`. One of the JDK that the tool does not know is refused. What the build's annotation processors generate is compared. The warnings that the enclosing method or a local declaration around the selection suppresses, and deprecation warnings in a `@Deprecated` method, are suppressed on the new method too (`extract-method/statements/suppressed-warnings`), and so are those that only its signature brings (`LintWarningsTests`). `synchronized` acts around the body and needs no check (H-16). `extract-method/annotations/annotation-on-enclosing-method`, `type-annotation-in-signature`. |
 | H-19 Code the tool does not see in this configuration | **Cannot arise.** Java has no conditional compilation, the new method is private to one file, and a workspace that does not compile is refused before any refactoring (`input-has-errors`). |
 | H-20 Where code runs, seen from inside | **Limitation.** Stack frames, line numbers and the members reflection lists change; see the specification's [limitations](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/limitations.md). Caller-sensitive methods of the JDK (`MethodHandles.lookup()`, `Class.forName`) look at the calling class, which is the same class. |
+
+## Change Comment and Remove Comment
+
+[Their page](change-comment.md) has the details.
+
+| Hazard | Answer |
+| --- | --- |
+| H-1 to H-18 | **Cannot arise.** The compiler reads the same tokens and the same syntax tree before and after, and the program is compiled again, so every name, call and expression is the one that it was. |
+| H-19 Code the tool does not see in this configuration | **Refused.** Java has no conditional compilation. What the annotation processors of the build generate from the comments is compared: `BuiltWorkspaceTests.refusesAChangeOfACommentThatAnAnnotationProcessorReads`. |
+| H-20 Where code runs, seen from inside | **Limitation.** Line numbers change; Java has no other caller information. |
+| H-21 Comments that something reads | **Refused** where it changes the program: `change-comment/refused/deprecated-tag`, `new-deprecated-tag`, `documentation-comment-below-a-deprecated-tag`, `native-code-of-gwt`, `directive-of-jbang`; `remove-comment/refused/comment-before-a-directive-of-jbang`. **Warning** for a comment that another tool reads. A text that ends the comment early or hides code is refused: `change-comment/refused/new-text-that-ends-early`, `line-comment-before-code`, `unicode-escape-that-ends-a-block-comment`. Tokens stay apart: `remove-comment/basic/between-words`, `between-operators`. `EveryCommentTests` removes and replaces every comment of the test cases, and compares the class files. |
 
 ## Adversarial passes
 
