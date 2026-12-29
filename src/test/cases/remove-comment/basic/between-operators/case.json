@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "naiveShouldFail": true,
+  "spec": [
+    "Java §3.7 Comments",
+    "Java §3.5 Input Elements and Tokens"
+  ]
+}

@@ -25,6 +25,8 @@ import java.util.stream.Stream;
  * The names in the subject come from the sources as they were before the change.
  */
 public final class CommitMessages {
+    private static final Set<Refactoring> ONLY_COMMENTS =
+            Set.of(Refactoring.CHANGE_COMMENT, Refactoring.REMOVE_COMMENT);
     private static final Set<String> SMALL_WORDS = Set.of("from", "with", "to", "into");
 
     /** A request that has succeeded, with its location as offsets. */
@@ -64,12 +66,12 @@ public final class CommitMessages {
         String command = target.refactoring().commandName();
         String subject = messages.subject(command);
         String body = titleCase(command) + ".";
-        List<String> warned = success.warnings().stream()
-                .map(Warning::code)
-                .filter(code -> WarningCodes.kindOf(code) != WarningCodes.Kind.NOTHING_BREAKS)
-                .distinct()
-                .sorted()
-                .toList();
+        List<String> warned =
+                codes(success, Set.of(WarningCodes.Kind.SOMETHING_MAY_BREAK, WarningCodes.Kind.OUTSIDE_THE_WORKSPACE));
+        List<String> forTools = codes(success, Set.of(WarningCodes.Kind.OTHER_TOOLS));
+        String tools =
+                forTools.isEmpty() ? "" : "\nOther tools may be affected: warned " + String.join(", ", forTools) + ".";
+        String intention = ONLY_COMMENTS.contains(target.refactoring()) ? "c " : "r ";
         boolean isProven = reliedOn.isEmpty()
                 && warned.stream()
                         .allMatch(code -> WarningCodes.kindOf(code) == WarningCodes.Kind.OUTSIDE_THE_WORKSPACE);
@@ -77,7 +79,8 @@ public final class CommitMessages {
             String outside = warned.isEmpty()
                     ? ""
                     : "\nCode outside the workspace may be affected: warned " + String.join(", ", warned) + ".";
-            return new CommitMessage(". r " + subject, "Behavior-preserving " + body + outside, messages.trailer());
+            return new CommitMessage(
+                    ". " + intention + subject, "Behavior-preserving " + body + outside + tools, messages.trailer());
         }
         List<String> reasons = new ArrayList<>();
         if (!reliedOn.isEmpty()) {
@@ -87,9 +90,18 @@ public final class CommitMessages {
             reasons.add("warned " + String.join(", ", warned));
         }
         return new CommitMessage(
-                "! r " + subject,
-                body + "\nBehavior may change: " + String.join("; ", reasons) + ".",
+                "! " + intention + subject,
+                body + "\nBehavior may change: " + String.join("; ", reasons) + "." + tools,
                 messages.trailer());
+    }
+
+    private static List<String> codes(Outcome.Success success, Set<WarningCodes.Kind> kinds) {
+        return success.warnings().stream()
+                .map(Warning::code)
+                .filter(code -> kinds.contains(WarningCodes.kindOf(code)))
+                .distinct()
+                .sorted()
+                .toList();
     }
 
     /**
@@ -161,6 +173,8 @@ public final class CommitMessages {
             case "remove-unused-import" -> "Remove Unused Import `" + names.imported(file, cursor) + "`";
             case "return-from-each-branch", "introduce-guard-clause", "unroll-loop" ->
                 titleCase(command) + " in `" + names.enclosingMember(file, cursor) + "`";
+            case "change-comment", "remove-comment" ->
+                titleCase(command) + " in `" + names.commented(file, target.start()) + "`";
             default -> throw new IllegalArgumentException("No commit subject for " + command);
         };
     }

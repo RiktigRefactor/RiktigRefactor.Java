@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// a\n/// b"
+  },
+  "refuse": "new-text-not-one-comment",
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

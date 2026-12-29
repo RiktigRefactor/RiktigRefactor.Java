@@ -7,10 +7,12 @@ import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.ImportTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import io.github.riktigrefactor.java.analysis.Compilation;
 import io.github.riktigrefactor.java.analysis.Occurrences;
+import io.github.riktigrefactor.java.changecomment.ChangeComment;
 import io.github.riktigrefactor.java.inlinevariable.InlineVariable;
 import io.github.riktigrefactor.java.removedeadassignment.RemoveDeadAssignment;
 import io.github.riktigrefactor.java.replaceduplicate.ReplaceDuplicateMethod;
@@ -115,6 +117,36 @@ final class SourceNames {
         }
         String name = member.getSimpleName().toString();
         return "Move `" + from + "." + name + "` -> `" + to + "." + name + "`";
+    }
+
+    /** The member or type directly below the comment at the position, or else the innermost around it, or else the file. */
+    String commented(String file, int position) {
+        CompilationUnitTree unit = unit(file);
+        int below = ChangeComment.placeOfDeclarationBelow(text(file), position);
+        TreePath[] found = new TreePath[2];
+        new TreePathScanner<Void, Void>() {
+            @Override
+            public Void scan(Tree tree, Void unused) {
+                if (tree != null && isNamedDeclaration(tree, getCurrentPath().getLeaf())) {
+                    TreePath path = new TreePath(getCurrentPath(), tree);
+                    if (found[0] == null && compilation.start(unit, tree) == below) {
+                        found[0] = path;
+                    }
+                    if (contains(unit, tree, position)) {
+                        found[1] = path;
+                    }
+                }
+                return super.scan(tree, unused);
+            }
+        }.scan(new TreePath(unit), null);
+        TreePath declaration = found[0] == null ? found[1] : found[0];
+        return declaration == null ? file : qualified(compilation.trees.getElement(declaration));
+    }
+
+    private static boolean isNamedDeclaration(Tree tree, Tree parent) {
+        return tree instanceof MethodTree
+                || tree instanceof ClassTree type && !type.getSimpleName().isEmpty()
+                || tree instanceof VariableTree && parent instanceof ClassTree;
     }
 
     private CompilationUnitTree unit(String file) {

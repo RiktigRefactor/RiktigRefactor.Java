@@ -1,5 +1,6 @@
 package io.github.riktigrefactor.java;
 
+import io.github.riktigrefactor.java.changecomment.ChangeComment;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
 import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
@@ -204,7 +205,28 @@ public enum Refactoring {
                     new Option("parameters", OptionType.NAMES, "The parameters to group.", true),
                     Option.text("typeName", "The name of the new record.", true),
                     Option.text(
-                            "parameterName", "The name of the new parameter; by default typeName as a local.", false)));
+                            "parameterName", "The name of the new parameter; by default typeName as a local.", false))),
+    CHANGE_COMMENT(
+            "change-comment",
+            LocationKind.RANGE,
+            "Replaces a comment with another one, and proves that the program stays the same.",
+            "Use it when a comment is wrong, stale or unclear. The tool does not check that the new text is true.",
+            "The range is exactly one block comment, or all the line comments on consecutive lines in one column.",
+            "The compiler reads the same code before and after, and neither comment is one that it reads itself.",
+            List.of("not-one-whole-comment", "new-text-not-one-comment", "comment-read-by-language"),
+            List.of(Option.text(
+                    "newText",
+                    "The new comment with its delimiters, such as `// Sorted by date.`, on one line or several.",
+                    true))),
+    REMOVE_COMMENT(
+            "remove-comment",
+            LocationKind.RANGE,
+            "Deletes a comment, and proves that the program stays the same.",
+            "Use it when a comment says only what the code says. To keep a part of it, use change-comment.",
+            "The range is exactly one block comment, or all the line comments on consecutive lines in one column.",
+            "The compiler reads the same code before and after, and the comment is not one that it reads itself.",
+            List.of("not-one-whole-comment", "comment-read-by-language"),
+            List.of());
 
     /** What a location of a refactoring marks. */
     public enum LocationKind {
@@ -350,6 +372,8 @@ public enum Refactoring {
                         (List<String>) options.get("parameters"),
                         (String) options.get("typeName"),
                         (String) options.get("parameterName"));
+            case CHANGE_COMMENT -> ChangeComment.run(sources, file, start, end, (String) options.get("newText"));
+            case REMOVE_COMMENT -> ChangeComment.run(sources, file, start, end, null);
         };
     }
 }

@@ -11,6 +11,7 @@ import io.github.riktigrefactor.java.Outcome;
 import io.github.riktigrefactor.java.Place;
 import io.github.riktigrefactor.java.Warning;
 import io.github.riktigrefactor.java.analysis.TextEdit;
+import io.github.riktigrefactor.java.changecomment.ChangeComment;
 import io.github.riktigrefactor.java.converttoinstance.ConvertToInstanceMethod;
 import io.github.riktigrefactor.java.extractconstant.ExtractConstant;
 import io.github.riktigrefactor.java.extractiife.ExtractIife;
@@ -250,6 +251,22 @@ class CaseTests {
                                 grouped,
                                 typeName,
                                 parameterName);
+            }
+            case "change-comment", "remove-comment" -> {
+                String newText = testCase.options().path("newText").asString(null);
+                yield naive
+                        ? ChangeComment.runNaive(
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                testCase.selectionEnd(),
+                                newText)
+                        : ChangeComment.run(
+                                testCase.input(),
+                                testCase.markedFile(),
+                                testCase.selectionStart(),
+                                testCase.selectionEnd(),
+                                newText);
             }
             default -> throw new IllegalStateException("Unknown refactoring " + testCase.refactoring());
         };

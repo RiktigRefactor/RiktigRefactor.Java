@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "//DEPS org.example:lib:1.0"
+  },
+  "refuse": "comment-read-by-language",
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

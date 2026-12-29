@@ -24,5 +24,7 @@ Refactorings:
   replace-duplicate-method (experimental: needs --experimental)
   inline-function (experimental: needs --experimental)
   extract-object-from-arguments (experimental: needs --experimental)
+  change-comment (experimental: needs --experimental)
+  remove-comment (experimental: needs --experimental)
 Git: ok - git is on the path and the workspace is in the repository at ROOT/workspace
 Skill: skipped - not checked, because this is not running under Claude Code (CLAUDECODE is not 1)

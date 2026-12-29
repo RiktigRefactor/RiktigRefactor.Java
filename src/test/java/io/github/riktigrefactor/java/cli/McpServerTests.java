@@ -114,7 +114,7 @@ class McpServerTests {
 
         List<String> names = new ArrayList<>();
         tools.forEach(tool -> names.add(tool.path("name").asString()));
-        assertEquals(20, names.size(), names.toString());
+        assertEquals(22, names.size(), names.toString());
         assertTrue(names.containsAll(List.of("rename", "extract_method", "explain_refusal", "list_refactorings")));
         tools.forEach(tool -> {
             if (!tool.path("name").asString().contains("_refusal")
@@ -277,6 +277,22 @@ class McpServerTests {
         assertEquals("rename", first.path("name").asString());
         assertEquals("cursor", first.path("location").asString());
         assertTrue(first.path("experimental").asBoolean());
+    }
+
+    @Test
+    void changeCommentTakesTheNewText() throws IOException {
+        Files.writeString(workspace.resolve("Program.java"), "/* old */\n" + PROGRAM);
+
+        JsonNode result = call("change_comment", """
+                {"workspace": %s, "location": {"file": "Program.java", "selectionPattern": "(/\\\\* old \\\\*/)"}, \
+                "options": {"newText": "// NOSONAR", "experimental": true}, \
+                "apply": true}""".formatted(json.writeValueAsString(workspace.toString())));
+
+        assertEquals("success", result.at("/structuredContent/status").asString(), result.toString());
+        assertEquals(
+                "tool-may-read-comment",
+                result.at("/structuredContent/warnings/0/code").asString());
+        assertEquals("// NOSONAR\n" + PROGRAM, program());
     }
 
     @Test

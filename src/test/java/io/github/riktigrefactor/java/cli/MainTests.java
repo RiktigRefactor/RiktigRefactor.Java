@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -42,6 +44,81 @@ class MainTests {
                 new PrintStream(out, true, StandardCharsets.UTF_8),
                 new PrintStream(err, true, StandardCharsets.UTF_8));
         return new Result(exitCode, out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8));
+    }
+
+    private Result changeTheTotal(String newText, String stdin) throws IOException {
+        InputStream before = System.in;
+        System.setIn(new ByteArrayInputStream(stdin.getBytes(StandardCharsets.ISO_8859_1)));
+        try {
+            return run(
+                    "change-comment",
+                    "--experimental",
+                    "--workspace",
+                    workspace.toString(),
+                    "--file",
+                    "Commented.java",
+                    "--selection-pattern",
+                    "(// old)",
+                    "--new-text",
+                    newText,
+                    "--apply");
+        } finally {
+            System.setIn(before);
+        }
+    }
+
+    private Path writeCommented() throws IOException {
+        return Files.writeString(
+                workspace.resolve("Commented.java"), "class Commented {\n    // old\n    int total;\n}\n");
+    }
+
+    @Test
+    void theNewCommentIsAnArgument() throws IOException {
+        Path file = writeCommented();
+
+        Result result = changeTheTotal("// new", "// not read");
+
+        assertEquals(0, result.exitCode(), result.err());
+        assertEquals("class Commented {\n    // new\n    int total;\n}\n", Files.readString(file));
+    }
+
+    @Test
+    void theNewCommentIsReadFromStdinAsUtf8() throws IOException {
+        Path file = writeCommented();
+
+        // The bytes of an e with an acute accent.
+        Result result = changeTheTotal("-", "// new\n// caf\u00c3\u00a9\n");
+
+        assertEquals(0, result.exitCode(), result.err());
+        assertEquals("class Commented {\n    // new\n    // caf\u00e9\n    int total;\n}\n", Files.readString(file));
+    }
+
+    @Test
+    void textOnStdinThatIsNotUtf8IsAnError() throws IOException {
+        writeCommented();
+
+        Result result = changeTheTotal("-", "// caf\u00e9");
+
+        assertEquals(2, result.exitCode());
+        assertEquals("The text on stdin is not UTF-8\n", result.err().replace("\r\n", "\n"));
+    }
+
+    @Test
+    void changeCommentWithoutNewTextIsAnError() throws IOException {
+        writeCommented();
+
+        Result result = run(
+                "change-comment",
+                "--experimental",
+                "--workspace",
+                workspace.toString(),
+                "--file",
+                "Commented.java",
+                "--selection-pattern",
+                "(// old)");
+
+        assertEquals(2, result.exitCode());
+        assertTrue(result.err().startsWith("Missing --new-text\n"), result.err());
     }
 
     @Test

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newText": "// Uses a library."
+  },
+  "refuse": "comment-read-by-language",
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "// @formatter:off"
+  },
+  "warnings": [
+    "tool-may-read-comment"
+  ],
+  "spec": [
+    "Java §3.7 Comments"
+  ]
+}

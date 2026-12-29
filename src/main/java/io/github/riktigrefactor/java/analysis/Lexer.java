@@ -2,6 +2,7 @@ package io.github.riktigrefactor.java.analysis;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -12,7 +13,24 @@ public final class Lexer {
     private static final Pattern UNICODE_ESCAPE = Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*\\\\u+[0-9a-fA-F]{4}");
     private static final String CAN_END_A_LITERAL_OR_COMMENT = "\"'\\*/\r\n";
 
+    /** One without four hexadecimal digits, which the compiler reports also in a comment. */
+    private static final Pattern INVALID_UNICODE_ESCAPE =
+            Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*\\\\u+(?!u|[0-9a-fA-F]{4})");
+
     private Lexer() {}
+
+    public static boolean hasInvalidUnicodeEscape(String text) {
+        return INVALID_UNICODE_ESCAPE.matcher(text).find();
+    }
+
+    /** The text as the compiler reads it. */
+    public static String withoutUnicodeEscapes(String text) {
+        return UNICODE_ESCAPE.matcher(text).replaceAll(match -> {
+            String found = match.group();
+            String character = String.valueOf((char) Integer.parseInt(found.substring(found.length() - 4), 16));
+            return Matcher.quoteReplacement(found.substring(0, found.indexOf("\\u")) + character);
+        });
+    }
 
     /**
      * The first Unicode escape that could make these tokens differ from the compiler's, or -1. An escape inside a

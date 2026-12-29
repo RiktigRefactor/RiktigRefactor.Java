@@ -1,0 +1,8 @@
+{
+  "options": {},
+  "refuse": "comment-read-by-language",
+  "spec": [
+    "Java §3.7 Comments"
+  ],
+  "notes": "Without the comment, JBang would read the directive."
+}

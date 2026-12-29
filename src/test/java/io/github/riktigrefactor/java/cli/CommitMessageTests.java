@@ -272,6 +272,85 @@ class CommitMessageTests {
                 at("Order.java", "println(|count"));
     }
 
+    private static final String COMMENTED = """
+            // license
+
+            package shop;
+
+            // the type
+            class Order {
+                /** The price. */
+                @Deprecated
+                static int price = 3;
+
+                // apart
+
+                static int total() {
+                    return price; // of one
+                }
+
+                static int sum = /* in the field */ 4;
+                Runnable run = new Runnable() {
+                    // in the anonymous class
+
+                    public void run() {}
+                };
+
+                enum Size {
+                    // small
+                    S
+                }
+            }
+            """;
+
+    private String subjectOfRemoving(String comment) throws IOException {
+        write("shop/Order.java", COMMENTED);
+        return subject("shop/Order.java", "remove-comment", "--range", range("shop/Order.java", "|" + comment + "|"));
+    }
+
+    @Test
+    void aCommentDirectlyAboveADeclarationIsNamedByIt() throws IOException {
+        assertEquals(". c Remove Comment in `Order`", subjectOfRemoving("// the type"));
+        assertEquals(". c Remove Comment in `Order.price`", subjectOfRemoving("/** The price. */"));
+        assertEquals(". c Remove Comment in `Order.Size.S`", subjectOfRemoving("// small"));
+    }
+
+    @Test
+    void anotherCommentIsNamedByTheInnermostDeclarationAroundIt() throws IOException {
+        assertEquals(". c Remove Comment in `Order`", subjectOfRemoving("// apart"));
+        assertEquals(". c Remove Comment in `Order.total`", subjectOfRemoving("// of one"));
+        assertEquals(". c Remove Comment in `Order.sum`", subjectOfRemoving("/* in the field */"));
+        assertEquals(". c Remove Comment in `Order.run`", subjectOfRemoving("// in the anonymous class"));
+    }
+
+    @Test
+    void aCommentOutsideDeclarationsIsNamedByTheFile() throws IOException {
+        assertEquals(". c Remove Comment in `shop/Order.java`", subjectOfRemoving("// license"));
+    }
+
+    @Test
+    void aCommentThatAnotherToolMayReadKeepsThePrefix() throws IOException {
+        write("Order.java", ORDER.replace("return count;", "return count; // old"));
+
+        assertEquals(
+                """
+                . c Change Comment in `Order.total`
+
+                Behavior-preserving Change Comment.
+                Other tools may be affected: warned tool-may-read-comment.
+
+                Refactor: change-comment java Order.java:4:23-4:29 {"newText":"// NOSONAR"}
+                Refactor-Tool: riktig-java unknown
+                """,
+                message(
+                        "Order.java",
+                        "change-comment",
+                        "--range",
+                        range("Order.java", "|// old|"),
+                        "--new-text",
+                        "// NOSONAR"));
+    }
+
     @Test
     void extractConstant() throws IOException {
         write("Order.java", ORDER);
@@ -903,7 +982,7 @@ class CommitMessageTests {
         Result result = run(file, command, withMessage.toArray(String[]::new));
         String out = result.out().replace("\r\n", "\n");
         assertEquals(0, result.exitCode(), out);
-        Matcher message = Pattern.compile("(?m)^[.!] r ").matcher(out);
+        Matcher message = Pattern.compile("(?m)^[.!] [rc] ").matcher(out);
         assertTrue(message.find(), out);
         return out.substring(message.start());
     }

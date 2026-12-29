@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newText": "/** Adds. */"
+  },
+  "refuse": "comment-read-by-language",
+  "spec": [
+    "Java §3.7 Comments",
+    "Java §9.6.4.6 @Deprecated"
+  ],
+  "notes": "Only the last documentation comment is that of the method for Elements.getDocComment."
+}

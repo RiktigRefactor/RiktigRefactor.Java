@@ -24,6 +24,8 @@ Refactorings:
   replace-duplicate-method (experimental: needs --experimental)
   inline-function (experimental: needs --experimental)
   extract-object-from-arguments (experimental: needs --experimental)
+  change-comment (experimental: needs --experimental)
+  remove-comment (experimental: needs --experimental)
 Git: skipped - no --workspace given
 Skill: found
   ROOT/home/.claude/skills/riktig-java/SKILL.md

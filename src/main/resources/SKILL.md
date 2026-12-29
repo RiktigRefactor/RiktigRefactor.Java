@@ -35,6 +35,11 @@ Where `riktig-java` is not installed but npm is, run it as `npx -y riktig-java`.
 | `unroll-loop` | cursor on the loop | Replaces a counting `for` over integer literals, or an enhanced `for` over an array of literals, with one block per iteration. |
 | `replace-duplicate-method --keep-at LINE:COLUMN [--keep-file FILE]` | cursor on the duplicate to delete | Points every reference to the duplicate to the identical method at `--keep-at`, and deletes the duplicate. |
 | `extract-object-from-arguments --parameters NAME,NAME --type-name NAME [--parameter-name NAME]` | cursor on the method name | Groups parameters into a new nested record and updates every call. |
+| `change-comment --new-text TEXT` | range on one whole comment | Replaces a comment with `TEXT`, which has its delimiters; `--new-text -` reads it from stdin. |
+| `remove-comment` | range on one whole comment | Deletes a comment and the lines or whitespace that it leaves behind. |
+
+One whole comment is a block comment, or all `//` comments on consecutive lines in one column, where only the first may have code before it.
+The tool proves that a changed comment leaves the program the same, not that its text is true.
 
 ## When to refactor
 
@@ -53,6 +58,7 @@ Take small steps, and when the user asked only for a fix or a feature, make only
 | Untangle conditions | `introduce-guard-clause`, `return-from-each-branch` |
 | Specialize code for one case, then simplify it | `inline-function`, `unroll-loop` |
 | Remove a needless layer | `inline-function`, `inline-variable` |
+| Correct or drop a comment | `change-comment`, `remove-comment` |
 | Remove code that does nothing | `remove-dead-assignment`, `remove-unused-import` |
 
 See [when and why to refactor](https://github.com/RiktigRefactor/RiktigRefactor.Spec/blob/main/refactorings/when-and-why.md) for when to leave the code alone.
@@ -107,6 +113,7 @@ A success can carry warnings; tell the user about them.
 `comment-lost` means that a comment was dropped.
 `link-not-updated` means that a reference in a documentation comment, such as `{@link #name()}`, no longer finds its declaration; correct it.
 `framework-may-use` means that the declaration has an annotation of a library, so a framework may no longer find or run it: a test method that becomes static, for example, no longer runs in JUnit.
+`tool-may-read-comment` means that a linter, formatter or other tool may read the old or the new comment; run that tool.
 
 ## Commits
 
