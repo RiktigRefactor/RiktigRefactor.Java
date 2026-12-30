@@ -160,7 +160,7 @@ public final class CommitMessages {
             case "move-static-member" ->
                 names.move(file, cursor, (String) target.options().get("target"));
             case "replace-duplicate-method" ->
-                "Replace `" + names.method(file, cursor) + "` with `"
+                "Replace Duplicate `" + names.method(file, cursor) + "` with `"
                         + names.method(target.keepFile(), target.keepStart()) + "`";
             case "replace-parameter-with-value" -> {
                 String parameter = names.parameter(file, cursor);

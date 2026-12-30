@@ -605,7 +605,7 @@ class CommitMessageTests {
                 """);
 
         assertSubject(
-                "Replace `Order.sum` with `Order.total`",
+                "Replace Duplicate `Order.sum` with `Order.total`",
                 "Replace Duplicate Method",
                 "replace-duplicate-method",
                 "--at",
