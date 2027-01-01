@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "language": "java",
   "refactoring": "rename",
-  "generatedAt": "2026-12-31T09:37:51Z",
+  "generatedAt": "2027-01-01T09:56:38Z",
   "tool": {
     "name": "riktig-java",
     "repository": "RiktigRefactor/RiktigRefactor.Java",
-    "commit": "6d74c87f6945a17aaf5ce2b9012e6e8c69645b94",
+    "commit": "02f1bf2b677c06a33bdbb9b9d1e32a37ec1b8475",
     "version": null
   },
   "environment": {
     "os": "Linux 7.0.0-1024-azure",
-    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
     "cores": 4,
     "runner": "GitHub Actions",
-    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/runs/52941003779"
+    "runUrl": "https://github.com/RiktigRefactor/RiktigRefactor.Java/actions/runs/53122276787"
   },
   "projects": [
     {
@@ -28,13 +28,13 @@
       "status": "ok",
       "runs": 5,
       "seconds": [
-        0.585,
-        0.603,
-        0.601,
-        0.581,
-        0.587
+        0.49,
+        0.51,
+        0.497,
+        0.5,
+        0.476
       ],
-      "medianSeconds": 0.587
+      "medianSeconds": 0.497
     },
     {
       "id": "10k",
@@ -47,13 +47,13 @@
       "status": "ok",
       "runs": 5,
       "seconds": [
-        3.29,
-        3.413,
-        3.386,
-        3.345,
-        3.198
+        2.668,
+        2.484,
+        2.647,
+        2.58,
+        2.396
       ],
-      "medianSeconds": 3.345
+      "medianSeconds": 2.58
     },
     {
       "id": "100k",
@@ -66,13 +66,13 @@
       "status": "ok",
       "runs": 5,
       "seconds": [
-        20.062,
-        18.951,
-        19.77,
-        21.031,
-        19.457
+        14.835,
+        14.749,
+        14.718,
+        15.201,
+        14.115
       ],
-      "medianSeconds": 19.77
+      "medianSeconds": 14.749
     }
   ]
 }
